@@ -1,7 +1,7 @@
 # Sprint issue-13
 
 Uppdrag: GitHub-issue #13 "Uppgradera Next.js till senaste 14.2.x" (`gh issue view 13`).
-Paket-kandidater: #14 (avgörs i förfiningen)
+Paket: inget (#14 valdes bort, se dialog.md)
 Branch: `team/issue-13`
 Tracker: lokal, `.scratch/issue-13/` (repot har ingen `docs/agents/issue-tracker.md`)
 
@@ -13,12 +13,17 @@ Tracker: lokal, `.scratch/issue-13/` (repot har ingen `docs/agents/issue-tracker
 ## Roster
 | Roll | Agent-id |
 |---|---|
+| po | a0002ddb879bc43ba |
+| architect | a6ca8be13a0160780 |
+| tester | a1fdd73d6affd8c81 |
 
 ## Körningar
 - id 18e969c0, startad 2026-12-28
 
 ## Läge
 - förberedd: branch och teamyta skapade
+- förfinad: spec och ticket 01 i .scratch/issue-13/ (2d0a03d)
+- ticket 01: testaren skriver acceptansprov
 
 ## Miljö
 - Värden har inte node/npm: kör dem i docker (`node:20-alpine`, som Dockerfile och CI). Följ reglerna för testcontainrar i WORKING_AGREEMENT.md (namn `korjournal-issue13-*`, `--rm`, minnesgräns, inga fasta portar). Andra tjänster på maskinen rörs inte; `korjournal-*`-containrar i drift rörs aldrig.
