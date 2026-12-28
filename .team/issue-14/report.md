@@ -28,7 +28,7 @@ Kan mergas utan granskning: nej, releasenivån är major och ändringen rör beh
 - CI-jobbet `web`: bygget går igenom.
 - Sviten tar drygt två minuter på en belastad maskin.
 - Testerna fallerar när beteendet bryts, visat med en tillfällig mutation för var och en av issuets fem punkter.
-- CI på GitHub var inte körd när rapporten skrevs.
+- CI på GitHub i PR #24: `api` grön (3 min 28 s) och `web` grön (42 s).
 
 ## Dyrt att ändra
 
