@@ -163,6 +163,13 @@ curl -sX POST "$BASE/auth/token" -H "$CT" \
 
 **Skyddade anrop:** `Authorization: Bearer <token>`
 
+### API-token (för automationer)
+
+Skapas med `POST /auth/tokens` (`{"name": "...", "expires_days": 90}`, utan `expires_days`
+går den aldrig ut; annars minst 1). Klartexten lämnas bara en gång, i svarshuvudet `X-Plain-API-Token`, och
+används sedan som `Bearer`. `GET /auth/tokens` listar och `DELETE /auth/tokens/{id}` återkallar.
+Att skapa och återkalla kräver inloggning; en API-token får `403`.
+
 ---
 
 ## API-översikt
@@ -186,6 +193,11 @@ CT="Content-Type: application/json"
 | `PUT` | `/trips/{id}` | Uppdatera resa |
 | `DELETE` | `/trips/{id}` | Ta bort resa |
 
+Tider med tidszon räknas om till UTC innan de sparas; en tid utan tidszon tolkas som UTC.
+Sluttid före eller lika med starttiden, slutmätarställning under startvärdet och negativ
+sträcka ger `400`. `PUT` ersätter hela resan, så utelämnad sträcka räknas om från
+mätarställningarna eller blir tom.
+
 ### Mallar
 
 | Metod | Endpoint | Beskrivning |
@@ -208,7 +220,7 @@ CT="Content-Type: application/json"
 |-------|----------|-------------|
 | `GET` | `/admin/users` | Lista användare |
 | `POST` | `/admin/users` | Skapa användare |
-| `DELETE` | `/admin/users/{id}` | Ta bort användare |
+| `DELETE` | `/admin/users/{id}` | Ta bort användare (`409` om den har resor, mallar, API-token (även återkallade) eller sparade inställningar, t.ex. för HA) |
 
 ### Home Assistant
 
@@ -230,6 +242,9 @@ CT="Content-Type: application/json"
 ---
 
 ## Home Assistant (exempel)
+
+Svarar HA inte i tid ger API:t `504`; går HA inte att nå, svarar med fel eller inte med
+ett tal blir det `502`.
 
 ### Bilar utan Home Assistant
 
@@ -284,11 +299,38 @@ HA-inställningar (URL, token, odometer-entity) kan konfigureras per användare 
 
 ---
 
+## Tester
+
+API-testerna kör mot en riktig MariaDB, som i drift. Du behöver Docker och Python 3.12 eller senare.
+Skapa en virtuell miljö en gång:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r api/requirements-dev.txt
+```
+
+Kör sedan sviten med ett kommando. Argumenten går vidare till pytest:
+
+```bash
+PYTHON=.venv/bin/python scripts/test-api.sh
+PYTHON=.venv/bin/python scripts/test-api.sh -k resor
+```
+
+Skriptet startar en tillfällig MariaDB-container och tar bort den efteråt. Driftens databas och
+Home Assistant rörs inte: testerna läser varken `DATABASE_URL` eller `HA_*`. CI kör samma svit
+på varje PR.
+
+---
+
 ## Felsökning
 
 - **401 Unauthorized** – kontrollera `Authorization: Bearer <token>`.
 - **CORS-fel** – lägg till frontend-origin i `CORS_ORIGINS` i `.env`.
-- **DB/migration** – `docker exec -it korjournal-api alembic upgrade head`.
+- **DB/migration** – API:t skapar saknade tabeller vid start men lägger aldrig till kolumner,
+  och `alembic.ini` och migrationerna finns inte i imagen. Saknas `ha_settings.vehicle_reg` men
+  `users.is_admin` finns, kör `scripts/migrate-ha-vehicle-reg.sh`. Saknas även `users.is_admin`,
+  kör bara `alembic upgrade head` (från `api/` i ett utcheckat repo, med `DATABASE_URL` satt).
+  På en databas som redan har någon av kolumnerna misslyckas alembic.
 - **HA-integration** – kontrollera `HA_TOKEN` och nätverksåtkomst från API-containern.
 - **PDF kräver year** – `/exports/journal.pdf?year=2025`.
 

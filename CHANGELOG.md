@@ -9,6 +9,26 @@ All notable changes to this project will be documented in this file.
   flaggar ingenting (mätt 2026-12-28).
 - Den oanvända bildoptimeringen (`/_next/image`) är avstängd.
 
+### Fixed
+- **Orimliga resor sparades.** API:t svarar nu `400` på en sluttid före eller
+  lika med starttiden, en slutmätarställning under startvärdet och en negativ
+  sträcka, både när en resa skapas, ändras och avslutas. En äldre resa med slut
+  före start måste rättas för att kunna sparas om.
+- **Tider med tidszon sparades fel.** `10:00+02:00` sparades som 10:00; den
+  räknas nu om till UTC (08:00). Redan sparade resor ändras inte. Att blanda tid
+  med och utan tidszon gav ett serverfel.
+- **Sträckan låg kvar** när mätarställningarna togs bort ur en resa.
+- **API-token gick inte att skapa.** `POST /auth/tokens` svarade med serverfel.
+- **Att ta bort en användare med data** gav ett serverfel. Nu kommer `409` med en
+  förklaring, och inget raderas.
+- **Värdet 0 blev tomt i CSV- och PDF-exporten**, för mätarställningar och sträcka.
+- **`alembic upgrade head` gick inte att köra** på grund av ett importfel.
+- **Fel från Home Assistant gav serverfel eller HA:s egen statuskod.** Nu kommer
+  `504` om HA inte svarar i tid och `502` annars, med en förklaring. Ett värde
+  som inte är ett tal skrivs aldrig in.
+- **`<`, `>` och `&` i PDF-exporten** tolkades som formatering och kunde ge
+  serverfel. Syfte, förare, adresser och regnr skrivs nu ut ordagrant.
+
 ### Notes
 - Web-imagen måste byggas om och driftsättas för att ändringen ska gälla.
 - Webben kräver nu minst Safari/iOS 16.4 eller Chrome, Edge eller Firefox 111.

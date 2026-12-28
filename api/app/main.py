@@ -7,19 +7,20 @@ Körjournal API v2 - Improved version with:
 - Configurable SSL verification
 - Better security
 """
-import os, json, asyncio, logging
+import os, json, asyncio, logging, math
 from contextlib import asynccontextmanager
-from datetime import datetime
-from typing import Optional, List
+from datetime import datetime, timezone
+from typing import Annotated, Optional, List
 
 import httpx
 from fastapi import FastAPI, Depends, Query, Response, HTTPException, Request, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_, text
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
@@ -159,6 +160,7 @@ def get_current_user(
                 raise HTTPException(401, "User not found")
             return u
         # prova som PAT
+        request.state.via_api_token = True
         pats = db.query(APIToken).filter(APIToken.revoked == False).all()
         for pat in pats:
             if verify_pat(token, pat.token_hash):
@@ -184,6 +186,12 @@ def get_current_user(
     return u
 
 
+def get_session_user(request: Request, user: User = Depends(get_current_user)) -> User:
+    """Kräver en inloggad session: en API-token får inte hantera API-token."""
+    if getattr(request.state, "via_api_token", False):
+        raise HTTPException(403, "Logga in för att hantera API-token")
+    return user
+
 def get_admin_user(user: User = Depends(get_current_user)) -> User:
     """Dependency to verify admin privileges."""
     if not user.is_admin:
@@ -194,8 +202,12 @@ def get_ha_config(db: Session, user: User):
     """Get per-user HA settings with ENV fallback."""
     h = db.query(HASetting).filter(HASetting.user_id == user.id).first()
 
-    base = h.base_url if h and h.base_url else os.getenv("HA_BASE_URL")
-    token = h.token if h and h.token else os.getenv("HA_TOKEN")
+    own_base = ((h.base_url if h else None) or "").rstrip("/")
+    global_base = (os.getenv("HA_BASE_URL") or "").rstrip("/")
+    base = own_base or global_base
+    token = h.token if h else None
+    if not token and base == global_base:
+        token = os.getenv("HA_TOKEN")
     entity = h.odometer_entity if h and h.odometer_entity else os.getenv("HA_ODOMETER_ENTITY")
 
     domain = h.force_domain if h and h.force_domain else ENV_HA_FORCE_DOMAIN
@@ -259,9 +271,28 @@ def odo_delta_distance(start_odo: Optional[float], end_odo: Optional[float]) -> 
     if start_odo is None or end_odo is None:
         return None
     d = end_odo - start_odo
-    if d < 0:
-        return None
-    return round(d, 1)
+    # validate_trip släpper bara igenom en negativ skillnad när den är avrundning.
+    return round(max(d, 0), 1)
+
+def float_slack(stored: float) -> float:
+    """Så mycket kan ett sparat värde ha avrundats: FLOAT-kolumnen ger sex siffror."""
+    if not stored:
+        return 0.0
+    return 0.5 * 10 ** (math.floor(math.log10(abs(stored))) - 5)
+
+def validate_trip(started_at: datetime, ended_at: Optional[datetime],
+                  start_odo: Optional[float], end_odo: Optional[float],
+                  distance_km: Optional[float], start_odo_slack: float = 0.0):
+    """Avvisa en resa med orimliga tider, mätarställningar eller sträcka."""
+    if ended_at is not None and ended_at <= started_at:
+        raise HTTPException(400, "Sluttiden måste vara efter starttiden")
+    if start_odo is not None and end_odo is not None and start_odo - end_odo > start_odo_slack:
+        raise HTTPException(
+            400,
+            f"Slutmätarställningen {end_odo:.10g} är lägre än startmätarställningen {start_odo:.10g}"
+        )
+    if distance_km is not None and distance_km < 0:
+        raise HTTPException(400, "Sträckan kan inte vara negativ")
     # ===== Protected Router =====
 protected = APIRouter(dependencies=[Depends(get_current_user)])
 # ===== Bearer Token =======
@@ -269,7 +300,7 @@ protected = APIRouter(dependencies=[Depends(get_current_user)])
 class CreateTokenIn(BaseModel):
     name: str
     scope: Optional[str] = "full"
-    expires_days: Optional[int] = None  # None = aldrig (rekommenderas ej)
+    expires_days: Optional[int] = Field(None, ge=1)  # None = aldrig (rekommenderas ej)
 
 class TokenOut(BaseModel):
     id: int
@@ -284,7 +315,7 @@ class TokenOut(BaseModel):
 
 
 @protected.post("/auth/tokens", response_model=TokenOut)
-def create_token(payload: CreateTokenIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_token(payload: CreateTokenIn, user: User = Depends(get_session_user), db: Session = Depends(get_db)):
     from datetime import timedelta, datetime
     plain = gen_plain_api_token()
     hashed = hash_pat(plain)
@@ -301,7 +332,7 @@ def create_token(payload: CreateTokenIn, user: User = Depends(get_current_user),
     db.refresh(t)
     # Viktigt: returnera plaintext-token bara en gång (i header) så den inte skrivs i loggar
     return JSONResponse(
-        content=TokenOut.model_validate(t).model_dump(),
+        content=TokenOut.model_validate(t).model_dump(mode="json"),
         headers={"X-Plain-API-Token": plain}
     )
 
@@ -311,7 +342,7 @@ def list_tokens(user: User = Depends(get_current_user), db: Session = Depends(ge
     return [TokenOut.model_validate(t) for t in tokens]
 
 @protected.delete("/auth/tokens/{token_id}")
-def revoke_token(token_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def revoke_token(token_id: int, user: User = Depends(get_session_user), db: Session = Depends(get_db)):
     t = db.query(APIToken).filter(APIToken.id == token_id, APIToken.user_id == user.id).first()
     if not t:
         raise HTTPException(404, "Token not found")
@@ -322,6 +353,14 @@ def revoke_token(token_id: int, user: User = Depends(get_current_user), db: Sess
 
 
 # ===== Pydantic Models =====
+def to_naive_utc(value: datetime) -> datetime:
+    """Databasen sparar UTC utan tidszon. En tid utan tidszon antas redan vara UTC."""
+    if value.tzinfo is None:
+        return value
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+UtcDateTime = Annotated[datetime, AfterValidator(to_naive_utc)]
+
 class LoginIn(BaseModel):
     username: str
     password: str
@@ -332,8 +371,8 @@ class ChangePasswordIn(BaseModel):
 
 class TripIn(BaseModel):
     vehicle_reg: str
-    started_at: datetime
-    ended_at: Optional[datetime] = None
+    started_at: UtcDateTime
+    ended_at: Optional[UtcDateTime] = None
     start_odometer_km: Optional[float] = None
     end_odometer_km: Optional[float] = None
     distance_km: Optional[float] = None
@@ -362,7 +401,7 @@ class TripOut(BaseModel):
 
 class StartTripIn(BaseModel):
     vehicle_reg: str
-    started_at: Optional[datetime] = None
+    started_at: Optional[UtcDateTime] = None
     start_odometer_km: Optional[float] = None
     purpose: Optional[str] = None
     business: bool = True
@@ -373,7 +412,7 @@ class StartTripIn(BaseModel):
 class FinishTripIn(BaseModel):
     vehicle_reg: Optional[str] = None
     trip_id: Optional[int] = None
-    ended_at: Optional[datetime] = None
+    ended_at: Optional[UtcDateTime] = None
     end_odometer_km: Optional[float] = None
     distance_km: Optional[float] = None
     purpose: Optional[str] = None
@@ -571,7 +610,12 @@ def delete_user(
         raise HTTPException(400, "Kan inte ta bort sig själv")
 
     db.delete(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Det som hör till användaren pekar på raden; journalen raderas aldrig på köpet.
+        db.rollback()
+        raise HTTPException(409, "Användaren har resor, mallar, API-token eller inställningar och kan inte tas bort")
     logger.info(f"Admin {admin.username} deleted user: {user.username}")
     return {"status": "deleted"}
 
@@ -624,6 +668,22 @@ def put_settings(payload: SettingsIn, user: User = Depends(get_current_user), db
     return get_settings(user, db)
 
 # ----- HA integration (per user) -----
+async def ha_request(method: str, url: str, timeout: int, **kwargs) -> httpx.Response:
+    """Anropa Home Assistant. Fel blir 502 eller 504: HA:s status och svar är inte API:ets egna."""
+    try:
+        async with httpx.AsyncClient(timeout=timeout, verify=HA_VERIFY_SSL) as client:
+            r = await client.request(method, url, **kwargs)
+    except httpx.TimeoutException:
+        logger.error(f"HA timed out after {timeout}s")
+        raise HTTPException(504, "Home Assistant svarade inte i tid")
+    except (httpx.HTTPError, httpx.InvalidURL) as e:
+        logger.error(f"HA unreachable: {e!r}")
+        raise HTTPException(502, "Det gick inte att nå Home Assistant")
+    if r.status_code not in (200, 201):
+        logger.error(f"HA request failed: {r.status_code} - {r.text}")
+        raise HTTPException(502, f"Home Assistant svarade med status {r.status_code}")
+    return r
+
 @protected.post("/integrations/home-assistant/poll")
 async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Poll Home Assistant for odometer value."""
@@ -635,17 +695,15 @@ async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db:
     url = f"{base}/api/states/{eid}"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
-    async with httpx.AsyncClient(timeout=10, verify=HA_VERIFY_SSL) as client:
-        r = await client.get(url, headers=headers)
-        if r.status_code != 200:
-            logger.error(f"HA poll failed: {r.status_code} - {r.text}")
-            raise HTTPException(r.status_code, f"HA states fetch failed: {r.text}")
-        data = r.json()
-        try:
-            value_km = float(data.get("state"))
-        except Exception:
-            raise HTTPException(500, f"Could not parse odometer state: {data.get('state')}")
-        at = datetime.utcnow()
+    r = await ha_request("GET", url, timeout=10, headers=headers)
+    try:
+        value_km = float(r.json()["state"])
+    except (ValueError, TypeError, KeyError):
+        value_km = math.nan
+    if not math.isfinite(value_km):
+        logger.error(f"HA gave no odometer value: {r.text}")
+        raise HTTPException(502, "Home Assistant gav inget tal som mätarställning")
+    at = datetime.utcnow()
     logger.info(f"HA poll successful for user {user.username}: {value_km} km")
     return {"status": "ok", "value_km": value_km, "entity": eid, "at": at.isoformat()}
 
@@ -665,11 +723,7 @@ async def ha_force_update_and_poll(
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
     # Force-anropet blockerar tills HA:s coordinator svarat (kan ta >20s)
-    async with httpx.AsyncClient(timeout=60, verify=HA_VERIFY_SSL) as client:
-        s = await client.post(svc_url, headers=headers, json=data_json or {})
-        if s.status_code not in (200, 201):
-            logger.error(f"HA force update failed: {s.status_code} - {s.text}")
-            raise HTTPException(s.status_code, f"HA service call failed: {s.text}")
+    await ha_request("POST", svc_url, timeout=60, headers=headers, json=data_json or {})
 
     logger.info(f"HA force update triggered for user {user.username}, waiting {wait_seconds}s...")
     await asyncio.sleep(wait_seconds)
@@ -751,6 +805,10 @@ def finish_trip(payload: FinishTripIn, user: User = Depends(get_current_user), d
             raise HTTPException(404, "Ingen pågående resa att avsluta")
 
     ended_at = payload.ended_at or datetime.utcnow()
+    end_odo = payload.end_odometer_km if payload.end_odometer_km is not None else t.end_odometer_km
+    # Startvärdet kommer från databasen och kan ha avrundats uppåt.
+    slack = float_slack(t.start_odometer_km) if t.start_odometer_km is not None else 0.0
+    validate_trip(t.started_at, ended_at, t.start_odometer_km, end_odo, payload.distance_km, slack)
     ensure_no_overlap(db, user.id, t.vehicle_id, t.started_at, ended_at, exclude_id=t.id)
 
     t.ended_at = ended_at
@@ -792,8 +850,8 @@ def create_trip(payload: TripIn, user: User = Depends(get_current_user), db: Ses
         db.add(veh)
         db.flush()
 
-    if payload.ended_at is not None and payload.ended_at <= payload.started_at:
-        raise HTTPException(400, "ended_at must be after started_at")
+    validate_trip(payload.started_at, payload.ended_at,
+                  payload.start_odometer_km, payload.end_odometer_km, payload.distance_km)
 
     ensure_no_overlap(db, user.id, veh.id, payload.started_at, payload.ended_at)
 
@@ -843,8 +901,8 @@ def update_trip(trip_id: int, payload: TripIn, user: User = Depends(get_current_
         db.add(veh)
         db.flush()
 
-    if payload.ended_at is not None and payload.ended_at <= payload.started_at:
-        raise HTTPException(400, "ended_at must be after started_at")
+    validate_trip(payload.started_at, payload.ended_at,
+                  payload.start_odometer_km, payload.end_odometer_km, payload.distance_km)
 
     ensure_no_overlap(db, user.id, veh.id, payload.started_at, payload.ended_at, exclude_id=trip.id)
 
@@ -858,7 +916,7 @@ def update_trip(trip_id: int, payload: TripIn, user: User = Depends(get_current_
     trip.ended_at = payload.ended_at
     trip.start_odometer_km = payload.start_odometer_km
     trip.end_odometer_km = payload.end_odometer_km
-    trip.distance_km = dist_km if dist_km is not None else trip.distance_km
+    trip.distance_km = dist_km
     trip.purpose = payload.purpose
     trip.business = payload.business
     trip.driver_name = payload.driver_name
@@ -1059,8 +1117,9 @@ def export_csv(
             v.reg_no, datum,
             t.start_address or "",
             t.end_address or "",
-            t.start_odometer_km or "", t.end_odometer_km or "",
-            t.distance_km or "",
+            # csv skriver None som tomt fält; 0 ska stå kvar.
+            t.start_odometer_km, t.end_odometer_km,
+            t.distance_km,
             t.purpose or "",
             t.driver_name or "",
             "Tjänst" if t.business else "Privat",
@@ -1099,9 +1158,9 @@ def export_pdf_endpoint(
             "datum": t.started_at.strftime('%Y-%m-%d') if t.started_at else "",
             "regnr": v.reg_no,
             "driver": t.driver_name or "",
-            "start_odo": t.start_odometer_km or "",
-            "end_odo": t.end_odometer_km or "",
-            "km": t.distance_km or "",
+            "start_odo": t.start_odometer_km,
+            "end_odo": t.end_odometer_km,
+            "km": t.distance_km,
             "syfte": t.purpose or "",
             "tjanst": t.business,
             "start_adress": t.start_address or "",
