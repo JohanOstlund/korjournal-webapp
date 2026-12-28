@@ -54,7 +54,10 @@ scripts/test-api.sh          lokalt: engångs-MariaDB + pytest
 1. **Resor.** Bara HTTP. "Omladdning" i #2 = `GET /trips` och sedan `POST /trips/finish` utan `purpose`: syftet står kvar. Fasta datum utan tidszon i testdata. Mätarvärden med högst sex siffror där testet inte gäller FLOAT-felet (P2).
    - Reglerna ligger samlade i `validate_trip`, som create, update och finish anropar. Tidszon räknas om i fälttypen `UtcDateTime`, så resten av koden ser bara naiv UTC.
    - **FLOAT-marginal, bara i finish:** startvärdet läses avrundat ur databasen, så `float_slack` släpper igenom en halv enhet i sjätte siffran (0,5 km vid 123 457; 0,005 km vid 1 000). Skillnaden blir då 0, aldrig negativ. Create och update jämför två värden ur samma anrop och har ingen marginal. Känd kant: ändras en resa med `PUT` med det avrundade startvärdet och ett nytt slutvärde strax under ger det 400; användaren kan rätta startvärdet. `float_slack` ska bort när kolumnen blir DOUBLE.
-2. **Behörighet.** Två användare och admin. `POST /auth/tokens` svarar 500 i dag (rad 303-306: `datetime` i `JSONResponse`) men sparar token. Måste rättas här: `model_dump(mode="json")`.
+2. **Behörighet.** Två användare och admin. Byggt i ticket 02:
+   - Vägar som kräver inloggad session, inte API-token, använder beroendet `get_session_user`.
+   - Radering av användare förlitar sig på databasens `NOT NULL` och främmande nycklar (`IntegrityError` ger 409). En ny tabell som hör till en användare får skyddet bara om dess `user_id` är `NOT NULL`.
+   - Testet jämför `/openapi.json` med sina listor: en ny väg måste in i `SKYDDADE` eller `OPPNA`. Klienter utan inloggning fås med fixturen `ny_klient`.
 3. **Export.** CSV: avkoda `utf-8-sig`, läs med `csv`, `;` som avgränsare. CSV har ingen summarad; testet summerar kolumnen. PDF: text med `pypdf`, normalisera blanksteg, kontrollera rader, `Månadssumma` och `Totalt`. Å, ä, ö går att läsa ut (provat).
 4. **Home Assistant.** Pollens gräns är 10 s och hårdkodad (rad 638): ett enda test tar 10 s. Force körs med `wait_seconds=0` (parametern finns, rad 655). Force-anropets 60 s testas inte. Ingen ny inställning för tidsgränser.
 5. **Migrationer.** Se nästa avsnitt.
@@ -96,7 +99,7 @@ Standardvärden jämförs inte: 001 ger `is_admin` `DEFAULT 0`, modellen inget. 
 
 `web/` rörs inte här. README rörs inte av dem.
 
-## Uppdelning (fem tickets, 1 är byggd)
+## Uppdelning (fem tickets, 1 och 2 är byggda)
 
 1. Skelett + resor: fixturer, `scripts/test-api.sh`, CI-steg, README. Blockerar resten. Störst: börja med ett enda resetest grönt i CI, sedan resten av punkt 1.
 2. Behörighet + rättning av `/auth/tokens`.
