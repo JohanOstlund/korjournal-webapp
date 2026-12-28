@@ -44,3 +44,10 @@
 ### Beslutsträdet efter svaren
 - Avgjort: 1 (16.x), 2 (React 19), 4 (Node 20), 5 (bevis: K-a till K-f, baslinje på 14.2.35), 6 (antagande), årtalsfelet, en ticket.
 - Öppet: 3 (`proxy`, Turbopack) och 7 (överlapp med #14), hos arkitekten. Specen skrivs när de är besvarade.
+
+## Spec och ticket (po, 2026-12-28)
+
+- **Arkitektens fråga: ja.** Kriteriet är "`npm audit --omit=dev` flaggar 0 paket, med mätdatum". En advisory efter mätningen fäller inte sprinten: rättning i 16.5.x tas, annars redovisas paketet med skäl.
+- Trädet är tomt: `proxy`, Turbopack och överlappet med #14 är avgjorda enligt `design.md`.
+- Spec: `.scratch/issue-15/spec.md`. En ticket: `.scratch/issue-15/issues/01-next-16.md`.
+- Höga risker: R1 (kriterium 4, 5), R2 (4), R3 (9, 11), R4 och R5 (3), R6 (7, 8), R7 (9), R10 (antagande, PR, CHANGELOG), R13 (PR, CHANGELOG).
