@@ -306,12 +306,21 @@ def webblasare(motor, reg):
                 slut = datetime.fromisoformat(tider.first.input_value()) + timedelta(hours=1)
                 tider.nth(1).fill(slut.strftime("%Y-%m-%dT%H:%M"))
                 larm = []
-                page.once("dialog", lambda d: (larm.append(d.message), d.accept()))
-                with page.expect_response(lambda r: r.request.method == "PUT" and "/api/trips/" in r.url) as svar:
-                    page.get_by_role("button", name="Spara ändringar").click()
-                if svar.value.status != 200:
-                    page.wait_for_timeout(200)
-                    return False, f"PUT {svar.value.status}: {larm} skickat {svar.value.request.post_data}"
+
+                def pa_larm(d):
+                    larm.append(d.message)
+                    d.accept()
+
+                page.on("dialog", pa_larm)
+                try:
+                    with page.expect_response(lambda r: r.request.method == "PUT" and "/api/trips/" in r.url) as svar:
+                        page.get_by_role("button", name="Spara ändringar").click()
+                    if svar.value.status != 200:
+                        page.wait_for_timeout(200)
+                        return False, f"PUT {svar.value.status}: {larm} skickat {svar.value.request.post_data}"
+                finally:
+                    # Annars ligger hanteraren kvar och svarar på bekräftelsen i nästa fall.
+                    page.remove_listener("dialog", pa_larm)
                 page.reload()
                 expect(rad()).to_contain_text("Ändrat syfte åäö")
                 t = resor()[0]
