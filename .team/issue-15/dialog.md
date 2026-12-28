@@ -31,3 +31,16 @@
 - Förarnas webbläsare är minst Safari/iOS 16.4 eller Chrome 111. Det är 16:s golv. Äldre enheter kan sluta fungera.
 - Node-bytet får vänta till en egen körning.
 - Du släpper och driftsätter själv. Grinden och iPhone-appen på hemskärmen kontrolleras efter driftsättning.
+
+## Svar till testaren (po, 2026-12-28)
+
+1. **Ja, K-a, K-b och K-c.** React byter major, så föraren ska kunna göra sitt vanliga varv. 1000 till 1042,5 ger 42,5 km.
+2. **Ja, K-d.** Export är det föraren lämnar ifrån sig, och utloggad ska få 401.
+3. **Ja, K-e och K-f.** Schema och värd jämförs mot baslinjen. K-f: utgången session och menyklick ger `/login`.
+4. **Ja.** Antagandet (Safari/iOS 16.4+, Chrome 111+) står i specen, PR:en och CHANGELOG.
+5. **Ja.** Samma fel i baslinjen rättas inte här. Syns bara ett konsolfel och sidan visar rätt år: en rad i backloggen (låg). Visar sidan fel år eller går inte att använda: issue (medel). Blir det värre efter bytet: rättas i sprinten.
+6. **Ja** till alla tre: en ticket; Node 20 till backloggen (16 kräver inte mer), allvar sätts när sprinten avslutas; PR:en säger att vinsten uteblir tills web-imagen byggts om och driftsatts.
+
+### Beslutsträdet efter svaren
+- Avgjort: 1 (16.x), 2 (React 19), 4 (Node 20), 5 (bevis: K-a till K-f, baslinje på 14.2.35), 6 (antagande), årtalsfelet, en ticket.
+- Öppet: 3 (`proxy`, Turbopack) och 7 (överlapp med #14), hos arkitekten. Specen skrivs när de är besvarade.
