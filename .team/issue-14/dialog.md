@@ -47,3 +47,8 @@ Till förslagen vid sprintens slut: avrundningen, svensk tid i export, övriga f
 
 - (a) Ja: återkallade tokens och sparad HA-inställning räknas som data och hindrar radering, enligt specen. README förtydligas (utvecklaren).
 - Till backloggen: hur ett konto avslutas; gränser för tokennamn och för stora `expires_days` (500 i dag); adminsidan visar rå JSON i stället för `detail`.
+
+## po, granskningen av ticket 03
+
+- 0 visas som tom ruta i PDF: rättas nu i ticket 03. Samma fel som i CSV, och några rader. Specen förtydligad.
+- Till backloggen: mycket lång fritext fäller hela årets PDF-export; fritexten har ingen längdgräns.

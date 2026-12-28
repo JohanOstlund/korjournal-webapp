@@ -49,7 +49,7 @@ Exempelvärden: regnr `ABC123`, datum i 2025. Mätarvärden i testdata har högs
 ### Export
 - Given för 2025 resor med 10, 12,5 och 0 km, syfte "Överlämning i Växjö", och en resa 2024-12-31, when CSV och PDF hämtas för 2025, then finns precis 2025 års tre färdiga resor, summan av kolumnen "Antal km" är 22,5, PDF:ens totalsumma är 22,5 km, månadssummorna stämmer och å, ä, ö går att läsa.
 - En pågående resa och en annan användares resor finns inte med. Filter på regnr ger bara det fordonet.
-- En resa med 0 km har `0` i CSV, inte tomt fält.
+- En resa med 0 km har `0` i CSV och i PDF, inte tomt fält. Samma sak för mätarställningen 0.
 - CSV och PDF behåller decimalpunkt (`22.5 km`).
 
 ### Home Assistant (mot ett låtsas-HA)
