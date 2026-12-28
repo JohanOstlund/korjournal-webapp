@@ -14,12 +14,16 @@ Parallell sprint: #14 (testsvit för API:t), branch `team/issue-14`, pågår.
 ## Roster
 | Roll | Agent-id |
 |---|---|
+| po | a61b1d90de6f37d42 |
+| architect | ac775fdd2e0eb4fb1 |
+| tester | acf2b861d3c76de1b |
 
 ## Körningar
 - id 0dd855b8, startad 2026-12-28
 
 ## Läge
 - förberedd: branch och teamyta skapade
+- förfinad: spec och ticket 01 i .scratch/issue-15/ (084f04a)
 
 ## Miljö
 - Värden har inte node/npm: kör dem i docker. Följ reglerna för testcontainrar i WORKING_AGREEMENT.md (namn `korjournal-issue15-*`, `--rm`, minnesgräns, inga fasta portar). Andra tjänster på maskinen rörs inte; `korjournal-*`-containrar i drift rörs aldrig.
