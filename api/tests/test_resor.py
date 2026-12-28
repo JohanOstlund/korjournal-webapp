@@ -174,9 +174,11 @@ def test_avrundningsmarginalen_slapper_inte_igenom_ett_lagre_varde(anvandare, re
     reason="Orättat: FLOAT-kolumnen avrundar mätarställningar från 100 000 km. Förslag läggs vid sprintens slut.",
 )
 def test_matarstallning_med_decimal_over_100000_lases_tillbaka(anvandare, regnr):
-    skapa(anvandare, regnr, start_odometer_km=123456.7)
+    # raise_for_status i stället för assert: ett annat fel får inte räknas som det väntade.
+    anvandare.post("/trips", json=resa(regnr, start_odometer_km=123456.7)).raise_for_status()
+    r = anvandare.get("/trips", params={"vehicle": regnr}).raise_for_status()
 
-    assert resor(anvandare, regnr)[0]["start_odometer_km"] == 123456.7
+    assert r.json()[0]["start_odometer_km"] == 123456.7
 
 
 # ----- Ändra och ta bort -----
@@ -246,7 +248,7 @@ def test_tid_med_tidszon_sparas_som_utc_vid_start_och_avslut(anvandare, regnr):
 
 @pytest.mark.parametrize("start_zon,slut_zon", [("", "Z"), ("Z", "")], ids=["naiv-start", "naiv-slut"])
 @pytest.mark.parametrize("vag", VAGAR)
-def test_blandad_tid_med_och_utan_tidszon_ger_aldrig_500(anvandare, regnr, vag, start_zon, slut_zon):
+def test_blandad_tid_med_och_utan_tidszon_sparas_som_utc(anvandare, regnr, vag, start_zon, slut_zon):
     kropp = {"vehicle_reg": regnr, "started_at": f"{DAG}08:00:00{start_zon}", "ended_at": f"{DAG}09:00:00{slut_zon}"}
     if vag == "create":
         r = anvandare.post("/trips", json=kropp)
@@ -258,4 +260,7 @@ def test_blandad_tid_med_och_utan_tidszon_ger_aldrig_500(anvandare, regnr, vag, 
         assert r.status_code == 200, r.text
         r = anvandare.post("/trips/finish", json={"trip_id": r.json()["id"], "ended_at": kropp["ended_at"]})
 
-    assert r.status_code in (200, 400), f"{r.status_code} {r.text}"
+    assert r.status_code == 200, f"{r.status_code} {r.text}"
+    [sparad] = resor(anvandare, regnr)
+    assert utc(sparad["started_at"]) == datetime(2025, 3, 1, 8, 0)
+    assert utc(sparad["ended_at"]) == datetime(2025, 3, 1, 9, 0)
