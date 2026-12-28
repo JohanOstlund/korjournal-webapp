@@ -126,6 +126,8 @@ ikoner, service worker och offline-sida ingår.
 - **iPhone:** Safari → Dela → *Lägg till på hemskärmen*.
 - **Android:** Chrome → menyn → *Installera app*.
 
+Webben kräver minst Safari/iOS 16.4 eller Chrome, Edge eller Firefox 111.
+
 Service workern kräver secure context och registreras därför aldrig över LAN:ets
 http. Appen fungerar ändå där, men installera från https-adressen.
 
