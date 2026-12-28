@@ -20,7 +20,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_, text
-from pydantic import AfterValidator, BaseModel
+from pydantic import AfterValidator, BaseModel, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
@@ -296,7 +296,7 @@ protected = APIRouter(dependencies=[Depends(get_current_user)])
 class CreateTokenIn(BaseModel):
     name: str
     scope: Optional[str] = "full"
-    expires_days: Optional[int] = None  # None = aldrig (rekommenderas ej)
+    expires_days: Optional[int] = Field(None, ge=1)  # None = aldrig (rekommenderas ej)
 
 class TokenOut(BaseModel):
     id: int

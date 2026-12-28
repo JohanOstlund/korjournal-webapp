@@ -3,6 +3,7 @@ import io
 
 import pytest
 from pypdf import PdfReader
+from sqlalchemy import create_engine, text
 
 from conftest import LOSENORD
 
@@ -221,11 +222,16 @@ def test_inloggnings_jwt_som_bearer_far_skapa_och_aterkalla_tokens(anvandare, ny
     assert med_token(ny_klient, klartext).get("/trips").status_code == 401
 
 
-def test_utgangen_api_token_ger_401(anvandare, ny_klient):
-    # Negativt antal dagar ger ett utgångsdatum som redan passerat; det går inte att vänta ut ett.
-    r = ok(anvandare.post("/auth/tokens", json={"name": "gammal", "expires_days": -1}))
+def test_utgangen_api_token_ger_401(api, anvandare, ny_klient):
+    token_id, klartext = skapa_token(anvandare)
+    ok(med_token(ny_klient, klartext).get("/trips"))
+    # API:t kan inte skapa en utgången token, och den går inte att vänta ut: flytta utgången i databasen.
+    motor = create_engine(api.databas_url)
+    with motor.begin() as c:
+        c.execute(text("UPDATE api_tokens SET expires_at = '2000-01-01' WHERE id = :id"), {"id": token_id})
+    motor.dispose()
 
-    svar = med_token(ny_klient, r.headers["X-Plain-API-Token"]).get("/trips")
+    svar = med_token(ny_klient, klartext).get("/trips")
 
     assert svar.status_code == 401, f"{svar.status_code} {svar.text}"
 
@@ -294,3 +300,11 @@ def test_api_token_far_varken_skapa_eller_aterkalla_tokens(anvandare, ny_klient)
     assert ok(anvandare.get("/auth/tokens")).json() == fore
     assert ok(automation.get("/auth/tokens")).json() == fore
     ok(med_token(ny_klient, andra).get("/trips"))
+
+
+@pytest.mark.parametrize("dagar", [0, -1])
+def test_api_token_med_giltighet_under_en_dag_avvisas(anvandare, dagar):
+    r = anvandare.post("/auth/tokens", json={"name": "automation", "expires_days": dagar})
+
+    assert r.status_code == 422, f"{r.status_code} {r.text}"
+    assert ok(anvandare.get("/auth/tokens")).json() == []
