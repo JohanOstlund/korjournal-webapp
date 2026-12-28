@@ -1,6 +1,6 @@
 # Risker, sprint issue-13
 
-Ägare: tester. S = sannolikhet, K = konsekvens (L/M/H). Status: förfining, inget är täckt ännu.
+Ägare: tester. S = sannolikhet, K = konsekvens (L/M/H). Status: acceptansprovet finns, baslinje mätt före ändringen.
 
 ## Mätt före ändringen (next 14.2.10)
 
@@ -38,7 +38,10 @@ Körs först mot 14.2.10 (baslinje, ska vara grönt utom det som ändringen gäl
 
 Utanför provet: den riktiga nginx-grinden och iPhone-PWA:n. Grinden går direkt till API:t för `/api/` och berörs inte av rewriten.
 
+## Täckning (`prov/kor.sh`, ticket 01)
+
+R1, R2, R3: `http`. R4, R6: `webb` och platshållarkontrollen. R5: `http` (start). R7: `statiskt`. R8: PR-texten, kontrolleras för hand. R9: PR-texten. Inte täckt: nginx-grinden, iPhone-PWA:n, gammal service worker-cache över ett versionsbyte.
+
 ## Frågor
 
-- F1 (PO): ska `nanoid` och `source-map-js` lyftas inom sina intervall (bara låsfilen)? Rekommenderat: ja, inga `overrides` för `postcss`.
-- F2 (PO): hur ska kvarvarande `next`-advisories hanteras? Rekommenderat: lista i PR:en, föreslå issue för 15/16.
+F1 och F2 är avgjorda enligt förslagen (se spec och `dialog.md`).
