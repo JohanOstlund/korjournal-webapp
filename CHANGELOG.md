@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Security
+- **Next.js uppgraderat från 14.2.10 till 14.2.35**, senaste 14.2.x, och
+  `nanoid` och `source-map-js` lyfta i låsfilen. `npm audit` flaggar
+  fortfarande `next` och `postcss`; de rättelserna finns inte i 14.x.
+- Den oanvända bildoptimeringen (`/_next/image`) är avstängd.
+
+### Notes
+- Web-imagen måste byggas om och driftsättas för att ändringen ska gälla.
+
 ## [2.3.2] - 2026-11-06
 ### Fixed
 - **Resor startade från Home Assistant avslutades utan slutmätarställning.**
