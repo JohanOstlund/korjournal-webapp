@@ -17,6 +17,7 @@ Parallell sprint: #14 (testsvit för API:t), branch `team/issue-14`, pågår.
 | po | a61b1d90de6f37d42 |
 | architect | ac775fdd2e0eb4fb1 |
 | tester | acf2b861d3c76de1b |
+| developer | adaf9ab9d5ebf19c1 |
 
 ## Körningar
 - id 0dd855b8, startad 2026-12-28
