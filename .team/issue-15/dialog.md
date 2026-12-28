@@ -51,3 +51,7 @@
 - Trädet är tomt: `proxy`, Turbopack och överlappet med #14 är avgjorda enligt `design.md`.
 - Spec: `.scratch/issue-15/spec.md`. En ticket: `.scratch/issue-15/issues/01-next-16.md`.
 - Höga risker: R1 (kriterium 4, 5), R2 (4), R3 (9, 11), R4 och R5 (3), R6 (7, 8), R7 (9), R10 (antagande, PR, CHANGELOG), R13 (PR, CHANGELOG).
+
+## Testarens förslag efter specen (po, 2026-12-28)
+
+Ja till båda. Kriterium 4 omfattar nu ogiltig cookie och mjuk navigering (`RSC: 1`, utan `_rsc` i `returnTo`). PR-texten får inte antyda att WebKit-varvet bevisar golvet Safari 16.4.

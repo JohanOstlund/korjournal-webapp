@@ -43,7 +43,7 @@ Webben byggs med Next.js 16, som får säkerhetsrättelser, och `npm audit --omi
 - En söm: den byggda web-imagens HTTP-gränssnitt med API-imagen bakom, anropat med HTTP och från en webbläsare. Bara yttre beteende kontrolleras.
 - Engångsprov, byggt ur provet för #13. Inga nya testberoenden i repot.
 - Baslinjen körs mot 14.2.35 före bytet. Schema och värd i redirects, och allt som avviker, jämförs mot den.
-- Skrivflöde genom gränssnittet, kontrollerat mot API:t, i Chromium. Ett kortare varv i WebKit; det bevisar inte golvet Safari 16.4.
+- Skrivflöde genom gränssnittet, kontrollerat mot API:t, i Chromium. Ett kortare varv i WebKit; det bevisar inte golvet Safari 16.4, och PR-texten får inte antyda det.
 - Repots CI-jobb `api` och `web` körs i sin helhet.
 
 ## Acceptanskriterier
@@ -51,7 +51,7 @@ Webben byggs med Next.js 16, som får säkerhetsrättelser, och `npm audit --omi
 1. **Version.** Given branchen, when man läser `package.json` och låsfilen, then `next` är `16.5.3` (eller en senare 16.5-rättning), `react` och `react-dom` `19.3.1`.
 2. **Audit.** Given den nya låsfilen, when `npm audit --omit=dev` körs, then 0 paket flaggas, och PR:en anger resultatet med datum (2026-12-28: `found 0 vulnerabilities`). Ett svar från audit-tjänsten krävs, ett nätfel räknas inte. En advisory som publiceras efter mätningen fäller inte sprinten: finns rättningen i en 16.5.x tas den, annars redovisas paketet i PR:en med skäl.
 3. **Bygge och image.** Given branchen, when CI-jobben körs och web-imagen byggs och startas med `NEXT_PUBLIC_API_URL=/api`, then jobben är gröna, `/login` ger 200, ingen `__NEXT_PUBLIC_API_URL__` finns kvar i den byggda appen, och bygget ändrar ingen spårad fil.
-4. **Utloggad (K-e).** Given ingen session, when man öppnar `/`, `/templates`, `/reseavdrag`, `/settings` eller `/admin`, then svaret är en redirect till `/login` med `returnTo` (till exempel `/login?returnTo=%2Fsettings`), på den anropade värden och med samma schema som i baslinjen, även bakom `Host` och `X-Forwarded-Proto: https`.
+4. **Utloggad (K-e).** Given ingen session, when man öppnar `/`, `/templates`, `/reseavdrag`, `/settings` eller `/admin`, then svaret är en redirect till `/login` med `returnTo` (till exempel `/login?returnTo=%2Fsettings`), på den anropade värden och med samma schema som i baslinjen, även bakom `Host` och `X-Forwarded-Proto: https`. Det gäller också en ogiltig sessionscookie och mjuk navigering (anrop med headern `RSC: 1`): redirect till `/login`, utan `_rsc` i `returnTo`.
 5. **Inloggning.** Given `admin` med rätt lösenord, when man loggar in, then man hamnar på `/` utan redirect-loop. Med fel lösenord står man kvar och ser "Fel användarnamn eller lösenord". Efter "Logga ut" ger `/settings` inloggningen.
 6. **Alla sidor (K-a).** Given inloggad, when man öppnar `/`, `/templates`, `/reseavdrag`, `/settings` och `/admin`, både direkt och via menyn, then sidans innehåll visas utan konsolfel eller sidfel.
 7. **Resa (K-b).** Given inloggad, when man anger regnr `PRV123` och start `1000`, väljer "Starta resa", anger slut `1042,5` och väljer "Avsluta resa", then listan och API:t visar 42,5 km. Ett ändrat syfte via "Redigera" finns kvar efter omladdning. Efter "Ta bort" och bekräftelse är resan borta.
