@@ -38,7 +38,7 @@ Oförändrat, och varför:
 - Utloggad mjuk navigering (RSC-anrop, även prefetch per segment) ger 307 till `/login?returnTo=%2Fsettings`, utan `_rsc` i `returnTo`.
 - API:t nere: sidan ger 307 till `/login`, som koden avser.
 - `INTERNAL_API_URL` läses av `proxy` vid körning. Rewrite-målet bakas fortfarande in vid bygget (`http://korjournal-api:8080`).
-- Låsfilen får `sharp` och `@next/safe-image-optimization` som valfria beroenden till `next`. De används inte: bildoptimeringen är avstängd och `/_next/image` ger 404.
+- `next` 16 drar in `sharp` (valfritt) och `@next/safe-image-optimization` (vanligt beroende, bara i låsfilen och bygget). `sharp` med libvips följer med in i imagen via standalone, ca 46 MB, men används inte: bildoptimeringen är avstängd och `/_next/image` ger 404. Accepterat; `outputFileTracingExcludes` skulle kunna ta bort det men är en extra inställning att underhålla. En framtida `npm audit`-varning för `sharp` gäller alltså kod som ligger i imagen men inte nås genom webben.
 
 ## Söm
 
