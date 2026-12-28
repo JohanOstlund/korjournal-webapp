@@ -36,3 +36,9 @@ Till förslagen vid sprintens slut: avrundningen, svensk tid i export, övriga f
 - Infört: avrundningen får inte göra en resa omöjlig att avsluta; decimalpunkt i export; extra API-process i fixturen; neutral rad om tillägg i 02-04.
 - Ja till: `raises=AssertionError` på strikta xfail, avslut av annans resa via regnr ger 404, `nan` och 200 utan JSON ger 502.
 - CHANGELOG: varje ticket skriver sin egen rad och 05 blockeras bara av 01. Krocken med PR #16 löses en gång oavsett.
+
+## po, demo ticket 01
+
+- Godkänd och `klar`. CI på GitHub bekräftas i PR:en.
+- Svar till utvecklaren: ja, `PUT` med bara ett mätarvärde och utan `distance_km` tömmer sträckan. Den går inte att räkna, och en gammal sträcka skulle inte stämma med mätaren.
+- Till backloggen vid sprintens slut: R1-R3 i `risks.md`; förslaget om avrundningen ska säga att marginalen saknas i `PUT` och att `float_slack` tas bort när kolumnen blir DOUBLE; README:s HA-exempel `kj_create_trip` skickar fält som API:t inte har.

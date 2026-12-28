@@ -34,7 +34,7 @@ Exempelvärden: regnr `ABC123`, datum i 2025. Mätarvärden i testdata har högs
 - Given start 1000, when slut är 1000, then godtas resan med sträckan 0.
 - Given en pågående resa med start 123456,7, when den avslutas med slut 123456,7 eller 123456,9, then 200 och sträckan är inte negativ.
 - Given `distance_km` -5, then 400.
-- Given en resa 1000-1012, when den ändras utan båda mätarvärdena och utan `distance_km`, then är sträckan tom.
+- Given en resa 1000-1012, when den ändras så att ett eller båda mätarvärdena saknas och utan `distance_km`, then är sträckan tom.
 - Given `started_at` `2025-03-01T10:00:00+02:00`, then sparas och returneras 08:00 (UTC). Blandad tid med och utan tidszon i samma anrop ger aldrig 500.
 - Ändra och ta bort: ändringen syns i listan; en borttagen resa finns inte kvar och kan inte avslutas.
 
