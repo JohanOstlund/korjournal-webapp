@@ -210,6 +210,17 @@ def test_api_token_lamnas_en_gang_fungerar_och_slutar_fungera_nar_den_tas_bort(a
     assert automation.get("/trips").status_code == 401
 
 
+def test_inloggnings_jwt_som_bearer_far_skapa_och_aterkalla_tokens(anvandare, ny_klient):
+    """Sparren gäller API-token, inte allt som skickas i Authorization."""
+    r = ok(ny_klient().post("/auth/token", json={"username": namn_pa(anvandare), "password": LOSENORD}))
+    inloggad = med_token(ny_klient, r.json()["access_token"])
+
+    token_id, klartext = skapa_token(inloggad)
+    ok(inloggad.delete(f"/auth/tokens/{token_id}"))
+
+    assert med_token(ny_klient, klartext).get("/trips").status_code == 401
+
+
 # ----- Radera användare -----
 
 def test_anvandare_utan_data_kan_raderas(admin, anvandare, ny_klient):
