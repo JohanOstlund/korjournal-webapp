@@ -1,0 +1,5 @@
+- `/tmp` är en delad RAM-disk: lägg provbyggen och kopior i `~/.cache`, annars tar den slut för alla jobb.
+- Mät dagens beteende innan ett acceptanskriterium skrivs om något som "redan borde fungera" (utgången session); baslinjen före bytet visade det.
+- En provkörning av acceptansprovet mot en tillfällig kopia med nya versioner hittar provfel före bygget.
+- Vänta in sparandet eller ett fält i webbläsarprov, ge testresor en längd över en minut och räkna med inloggningsgränsen.
+- Major-lyft av webben: `.team/issue-15/prov/kor.sh` täcker alla sidor, skrivflödet och export i Chromium och WebKit (cirka 2 min).

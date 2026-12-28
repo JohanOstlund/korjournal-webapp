@@ -26,7 +26,8 @@ Parallell sprint: #14 (testsvit för API:t), branch `team/issue-14`, pågår.
 ## Läge
 - förberedd: branch och teamyta skapade
 - förfinad: spec och ticket 01 i .scratch/issue-15/ (084f04a)
-- ticket 01: byggd (2138ff1), granskas och testas
+- ticket 01: klar, verifierad på cbc3af2 efter merge av main
+- avslutad 2026-12-28T20:27+01:00: rapport, lärdomar, PR
 
 ## Miljö
 - Värden har inte node/npm: kör dem i docker. Följ reglerna för testcontainrar i WORKING_AGREEMENT.md (namn `korjournal-issue15-*`, `--rm`, minnesgräns, inga fasta portar). Andra tjänster på maskinen rörs inte; `korjournal-*`-containrar i drift rörs aldrig.

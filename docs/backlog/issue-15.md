@@ -13,3 +13,4 @@
 
 - `medel` **Web-imagen och CI kör Node 20, som inte får rättelser sedan 2026-04-30** (`web/Dockerfile`, `.github/workflows/ci.yml`, `web/package.json`). Den som driftar; Node 24 gav 30 av 30 i provet. Åtgärd: byt basimage, CI-version och `@types/node` till 24. kört
 - **`sharp`, cirka 46 MB, följer med i web-imagen fast bildoptimeringen är avstängd** (`web/next.config.js`, `outputFileTracingExcludes`). Den som driftar får en större image än nödvändigt. Åtgärd: uteslut paketet ur standalone-bygget (inte provat). kört
+- **CI bygger webben men provar inte hur den beter sig** (`.github/workflows/ci.yml`, jobbet `web`). Den som lyfter beroenden kan få grönt bygge med trasig inloggning eller trasigt skrivflöde. Åtgärd: gör ett litet webbläsarprov av inloggning och en resa till CI-steg, utgående från `.team/issue-15/prov/`. läst i koden
