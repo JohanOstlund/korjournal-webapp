@@ -221,6 +221,15 @@ def test_inloggnings_jwt_som_bearer_far_skapa_och_aterkalla_tokens(anvandare, ny
     assert med_token(ny_klient, klartext).get("/trips").status_code == 401
 
 
+def test_utgangen_api_token_ger_401(anvandare, ny_klient):
+    # Negativt antal dagar ger ett utgångsdatum som redan passerat; det går inte att vänta ut ett.
+    r = ok(anvandare.post("/auth/tokens", json={"name": "gammal", "expires_days": -1}))
+
+    svar = med_token(ny_klient, r.headers["X-Plain-API-Token"]).get("/trips")
+
+    assert svar.status_code == 401, f"{svar.status_code} {svar.text}"
+
+
 # ----- Radera användare -----
 
 def test_anvandare_utan_data_kan_raderas(admin, anvandare, ny_klient):
