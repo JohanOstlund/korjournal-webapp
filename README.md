@@ -325,10 +325,10 @@ på varje PR.
 - **401 Unauthorized** – kontrollera `Authorization: Bearer <token>`.
 - **CORS-fel** – lägg till frontend-origin i `CORS_ORIGINS` i `.env`.
 - **DB/migration** – API:t skapar saknade tabeller vid start men lägger aldrig till kolumner,
-  och `alembic` finns inte i imagen. Saknas `ha_settings.vehicle_reg`, kör
-  `scripts/migrate-ha-vehicle-reg.sh`. `alembic upgrade head` (från `api/` i ett utcheckat repo,
-  med `DATABASE_URL` satt) är för en databas från före migrationerna; på en databas som redan
-  har kolumnerna misslyckas det.
+  och `alembic.ini` och migrationerna finns inte i imagen. Saknas `ha_settings.vehicle_reg` men
+  `users.is_admin` finns, kör `scripts/migrate-ha-vehicle-reg.sh`. Saknas även `users.is_admin`,
+  kör bara `alembic upgrade head` (från `api/` i ett utcheckat repo, med `DATABASE_URL` satt).
+  På en databas som redan har någon av kolumnerna misslyckas alembic.
 - **HA-integration** – kontrollera `HA_TOKEN` och nätverksåtkomst från API-containern.
 - **PDF kräver year** – `/exports/journal.pdf?year=2025`.
 

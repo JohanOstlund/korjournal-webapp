@@ -4,6 +4,7 @@ import sys
 
 import pytest
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 
 from conftest import API_DIR, ren_miljo
 
@@ -61,6 +62,13 @@ def gammal_databas(ny_databas):
 def test_alembic_upgrade_head_gar_att_kora_aven_en_andra_gang(gammal_databas):
     uppgradera(gammal_databas)
     uppgradera(gammal_databas)
+
+
+def test_upgrade_head_tal_procentkodat_losenord_i_url(gammal_databas):
+    losenord = make_url(gammal_databas).password
+    kodat = "".join(f"%{b:02X}" for b in losenord.encode())
+
+    uppgradera(gammal_databas.replace(f":{losenord}@", f":{kodat}@"))
 
 
 def test_data_finns_kvar_efter_uppgradering(gammal_databas, starta_api, logga_in):

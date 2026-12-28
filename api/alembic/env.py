@@ -21,7 +21,8 @@ from app.models import Base
 config = context.config
 
 # Set the sqlalchemy.url from our DATABASE_URL
-config.set_main_option('sqlalchemy.url', DATABASE_URL)
+# % måste dubblas: alembics konfiguration tolkar det annars som interpolation.
+config.set_main_option('sqlalchemy.url', DATABASE_URL.replace('%', '%%'))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
