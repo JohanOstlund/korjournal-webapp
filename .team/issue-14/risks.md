@@ -77,3 +77,13 @@ Täckt av sviten: P1, P8, behörighetskriterierna i specen.
 | # | Iakttagelse | S/K | Förslag |
 |---|---|---|---|
 | R4 | `POST /auth/tokens` ger 500 för orimligt stort `expires_days` och för `name` över 100 tecken. | L/L | Förslag till backloggen, ihop med R1 |
+
+## Efter ticket 03 (testat på 3965206)
+
+Täckt av sviten: exportkriterierna, P10 (värdet 0). Svensk tid är strikt xfail.
+
+| # | Iakttagelse | S/K | Förslag |
+|---|---|---|---|
+| R5 | Ett mycket långt syfte (provat 6000 tecken) eller en lång adress (3000) ger 500 för hela årets PDF; raden får inte plats på en sida. CSV fungerar. Fanns före ticketen. | L/M | Förslag till backloggen |
+| R6 | Tecken utanför PDF-typsnittet (Ł, ź, emoji) blir svarta rutor. å, ä, ö är rätt. | L/L | Förslag |
+| R7 | `year` utanför 1-9998 ger 500. | L/L | Ihop med R1/R4 |

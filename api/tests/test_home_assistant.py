@@ -1,0 +1,155 @@
+"""Home Assistant-kopplingen mot ett låtsas-HA: lyckat svar, tidsgräns, fel och fordonslåset."""
+import socket
+
+import pytest
+
+POLL = "/integrations/home-assistant/poll"
+FORCE = "/integrations/home-assistant/force-update-and-poll"
+
+
+def koppla(klient, url, **falt):
+    kropp = {"ha_base_url": url, "ha_token": "egen-token", "ha_odometer_entity": "sensor.odo"} | falt
+    klient.put("/settings", json=kropp).raise_for_status()
+
+
+def hamta(klient, vag, **kropp):
+    params = {"wait_seconds": 0} if vag == FORCE else None
+    return klient.post(vag, params=params, json=kropp)
+
+
+def fel_i_klartext(r, status):
+    assert r.status_code == status, f"{r.status_code} {r.text}"
+    besked = r.json()["detail"]
+    assert isinstance(besked, str) and besked, r.text
+    assert "value_km" not in r.json()
+    return besked
+
+
+@pytest.fixture
+def ha(latsas_ha, anvandare):
+    """Användarens eget låtsas-HA, redan inkopplat."""
+    ha = latsas_ha()
+    koppla(anvandare, ha.url)
+    return ha
+
+
+@pytest.fixture
+def stangd_adress():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    return f"http://127.0.0.1:{port}"
+
+
+# ----- Lyckat svar -----
+
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+def test_matarstallningen_lases_fran_ha(anvandare, ha, vag):
+    r = hamta(anvandare, vag)
+
+    assert r.status_code == 200, r.text
+    assert r.json()["value_km"] == 1234.5
+    avlasning = ha.anrop[-1]
+    assert (avlasning.metod, avlasning.vag, avlasning.auth) == ("GET", "/api/states/sensor.odo", "Bearer egen-token")
+
+
+def test_force_ber_ha_uppdatera_fore_avlasningen(anvandare, ha):
+    hamta(anvandare, FORCE).raise_for_status()
+
+    assert [(a.metod, a.vag) for a in ha.anrop] == [
+        ("POST", "/api/services/kia_uvo/force_update"),
+        ("POST", "/api/services/kia_uvo/update"),
+        ("GET", "/api/states/sensor.odo"),
+    ]
+
+
+def test_force_ger_vardet_aven_om_cacheuppdateringen_misslyckas(anvandare, ha):
+    ha.svarar("/api/services/kia_uvo/update", 500, b"trasig")
+
+    r = hamta(anvandare, FORCE)
+
+    assert r.status_code == 200, r.text
+    assert r.json()["value_km"] == 1234.5
+
+
+# ----- Tidsgräns och fel -----
+
+def test_tyst_ha_ger_504(anvandare, ha):
+    # Tar 10 s: gränsen är fast. Force-anropets 60 s provas inte (accepterat).
+    ha.svarar("/api/states/", 200, {"state": "1234.5"}, fordrojning=15)
+
+    fel_i_klartext(hamta(anvandare, POLL), 504)
+
+
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+def test_ha_som_inte_gar_att_na_ger_502(anvandare, stangd_adress, vag):
+    koppla(anvandare, stangd_adress)
+
+    fel_i_klartext(hamta(anvandare, vag), 502)
+
+
+@pytest.mark.parametrize("ha_status", [401, 404, 500])
+@pytest.mark.parametrize("vag,ha_vag", [
+    (POLL, "/api/states/"),
+    (FORCE, "/api/services/kia_uvo/force_update"),
+    (FORCE, "/api/states/"),
+], ids=["poll", "force-tjansten", "force-avlasningen"])
+def test_fel_fran_ha_ger_502_med_has_statuskod(anvandare, ha, vag, ha_vag, ha_status):
+    ha.svarar(ha_vag, ha_status, b"nej")
+
+    besked = fel_i_klartext(hamta(anvandare, vag), 502)
+
+    assert str(ha_status) in besked, besked
+
+
+INTE_ETT_TAL = {
+    "unavailable": {"state": "unavailable"},
+    "nan": {"state": "nan"},
+    "inf": {"state": "inf"},
+    "state-null": {"state": None},
+    "utan-state": {"entity_id": "sensor.odo"},
+    "json-lista": [1234.5],
+    "inte-json": b"<html>Logga in</html>",
+    "tom-kropp": b"",
+}
+
+
+@pytest.mark.parametrize("svar", INTE_ETT_TAL.values(), ids=INTE_ETT_TAL)
+def test_svar_utan_andligt_tal_ger_502(anvandare, ha, svar):
+    ha.svarar("/api/states/", 200, svar)
+
+    fel_i_klartext(hamta(anvandare, POLL), 502)
+
+
+def test_force_med_obegripligt_varde_ger_502(anvandare, ha):
+    ha.svarar_varde("unavailable")
+
+    fel_i_klartext(hamta(anvandare, FORCE), 502)
+
+
+# ----- Fordonslåset -----
+
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+def test_annat_fordon_an_det_kopplade_ger_409_utan_anrop_till_ha(anvandare, ha, vag):
+    koppla(anvandare, ha.url, ha_vehicle_reg="ABC123")
+
+    r = hamta(anvandare, vag, vehicle_reg="XYZ999")
+
+    assert r.status_code == 409, f"{r.status_code} {r.text}"
+    assert ha.anrop == []
+
+
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+def test_det_kopplade_fordonet_far_sitt_varde(anvandare, ha, vag):
+    koppla(anvandare, ha.url, ha_vehicle_reg="ABC123")
+
+    r = hamta(anvandare, vag, vehicle_reg="ABC123")
+
+    assert r.status_code == 200, r.text
+    assert r.json()["value_km"] == 1234.5
+
+
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+def test_utan_installningar_anropas_inget_ha(anvandare, vag):
+    # Testmiljön ärver inga HA_*-variabler; annars hade det här kunnat nå ett riktigt HA.
+    fel_i_klartext(hamta(anvandare, vag), 400)

@@ -9,6 +9,7 @@ Fixturer:
   logga_in     logga_in(namn, lösenord, mot=api) ger en inloggad klient
   ny_anvandare ny_anvandare(mot=api) skapar en användare och loggar in den
   ny_klient    ny_klient(mot=api) ger en klient utan inloggning
+  latsas_ha    latsas_ha() ger ett nytt låtsas-HA (se fake_ha.py)
   admin, anvandare, regnr
 """
 import itertools
@@ -25,6 +26,8 @@ import httpx
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+
+from fake_ha import FakeHA
 
 API_DIR = Path(__file__).resolve().parent.parent
 ADMIN = ("admin", "Test-admin-1")
@@ -217,3 +220,16 @@ def anvandare(ny_anvandare):
 @pytest.fixture
 def regnr():
     return f"T{uuid.uuid4().hex[:8].upper()}"
+
+
+@pytest.fixture
+def latsas_ha():
+    startade = []
+
+    def starta():
+        startade.append(FakeHA())
+        return startade[-1]
+
+    yield starta
+    for ha in startade:
+        ha.stang()
