@@ -380,16 +380,24 @@ def webblasare(motor, reg):
         fall(6, "skrivflödena", inga_fel)
 
         def utgangen():
+            # Kända uppgifter som inte får synas utan session.
+            mall = call(me, "/api/templates", "POST", {"name": "Hemlig mall KF", "business": True})[0]
+            resa = call(me, "/api/trips", "POST", trip("KF999", purpose="Hemligt syfte KF"))[0]
+            if (mall, resa) != (200, 200):
+                return False, f"kunde inte lägga upp uppgifterna: mall {mall}, resa {resa}"
             ga("/")
+            expect(page.locator("table.data-table", has_text="KF999")).to_be_visible()
             f.ctx.clear_cookies()
-            page.locator("nav.nav").get_by_role("link", name="Mallar").click()
-            try:
-                page.wait_for_url(lambda u: urlsplit(u).path == "/login", timeout=6000)
-            except Exception:
-                pass
+            page.locator("nav.nav").get_by_role("link", name="Mallar", exact=True).click()
+            # Antingen inloggningen, eller mallsidan när dess hämtning är klar.
+            page.wait_for_function("location.pathname === '/login' || (location.pathname === '/templates' && "
+                                   "/Fel:|\\d+ mallar/.test(document.querySelector('.status-bar')?.innerText ?? ''))")
+            text = page.locator("body").inner_text()
+            syns = [x for x in ("Hemlig mall KF", "KF999", "Hemligt syfte KF") if x in text]
+            efter_klick = path()
+            page.reload()
             page.wait_for_load_state("networkidle")
-            syns = "" if path() == "/login" else f", sidan visar {page.locator('.main-container').inner_text()[-80:]!r}"
-            return path() == "/login", f"menyklick utan cookie -> {path()}{syns}"
+            return not syns and path() == "/login", f"efter menyklick ({efter_klick}) syns {syns or 'inga uppgifter'}, omladdning -> {path()}"
         fall(10, "utgången session", utgangen)
 
         def logga_ut():
