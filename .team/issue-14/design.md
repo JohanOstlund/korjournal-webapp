@@ -51,9 +51,9 @@ scripts/test-api.sh          lokalt: engångs-MariaDB + pytest
 ## Per punkt
 
 1. **Resor.** Bara HTTP. "Omladdning" i #2 = `GET /trips` och sedan `POST /trips/finish` utan `purpose`: syftet står kvar. Fasta datum utan tidszon i testdata. Mätarvärden med högst sex siffror där testet inte gäller FLOAT-felet (P2).
-2. **Behörighet.** Två användare och admin. `POST /auth/tokens` svarar 500 i dag (rad 306-309: `datetime` i `JSONResponse`) men sparar token. Måste rättas här: `model_dump(mode="json")`.
+2. **Behörighet.** Två användare och admin. `POST /auth/tokens` svarar 500 i dag (rad 303-306: `datetime` i `JSONResponse`) men sparar token. Måste rättas här: `model_dump(mode="json")`.
 3. **Export.** CSV: avkoda `utf-8-sig`, läs med `csv`, `;` som avgränsare. CSV har ingen summarad; testet summerar kolumnen. PDF: text med `pypdf`, normalisera blanksteg, kontrollera rader, `Månadssumma` och `Totalt`. Å, ä, ö går att läsa ut (provat).
-4. **Home Assistant.** Pollens gräns är 10 s och hårdkodad (rad 639): ett enda test tar 10 s. Force körs med `wait_seconds=0` (parametern finns, rad 657). Force-anropets 60 s testas inte. Ingen ny inställning för tidsgränser.
+4. **Home Assistant.** Pollens gräns är 10 s och hårdkodad (rad 638): ett enda test tar 10 s. Force körs med `wait_seconds=0` (parametern finns, rad 655). Force-anropets 60 s testas inte. Ingen ny inställning för tidsgränser.
 5. **Migrationer.** Se nästa avsnitt.
 
 ## Migrationer: vad finns i dag
@@ -71,7 +71,7 @@ Två vägar som inte känner till varandra:
 3. Logga in som den gamla användaren över HTTP och läs resan och inställningen.
 4. Jämför kolumner (namn, typ, null), index och främmande nycklar i `information_schema` mot databasen som API:t självt skapade från tomt.
 
-Standardvärden jämförs inte: 001 ger `is_admin` `DEFAULT 0`, modellen inget. Ofarligt och den enda skillnaden i kolumner (provat). Jämförelsen mot en nyskapad databas väljs före `compare_metadata`: den behöver inte importera modellerna och är lika sträng oavsett alembics version.
+Standardvärden jämförs inte: 001 ger `is_admin` `DEFAULT 0`, modellen inget. Ofarligt och den enda skillnaden i kolumner (provat; index och nycklar jämfördes inte i spiken). Jämförelsen mot en nyskapad databas väljs före `compare_metadata`: den behöver inte importera modellerna och är lika sträng oavsett alembics version.
 
 **Rättning som krävs:** två importrader i `env.py`. Provat med rättningen: 001 och 002 går igenom.
 
