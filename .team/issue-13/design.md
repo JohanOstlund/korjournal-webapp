@@ -19,7 +19,7 @@
 ## Ändringen
 
 1. `web/package.json`: `"next": "14.2.35"`, exakt som i dag. `web/package-lock.json` genereras med npm i `node:20-alpine`, inte för hand, följt av `npm audit fix` utan `--force`.
-2. `web/next.config.js`: `images: { unoptimized: true }`. Appen använder inte `next/image`; det stänger den oanvända vägen `/_next/image` (404 i provet). **Beroende av PO:s ja** (fråga 1).
+2. `web/next.config.js`: `images: { unoptimized: true }`. Appen använder inte `next/image`; det stänger den oanvända vägen `/_next/image` (404 i provet). PO har sagt ja (`dialog.md`, runda 2).
 3. `CHANGELOG.md`: rad under en ny `## [Unreleased]` överst. Releasen är människans, `/release` ger den versionsnummer.
 
 Oförändrat: `web/middleware.ts`, `web/Dockerfile`, `web/entrypoint.sh`, API:t, README (rad 33 säger "Next.js 14", stämmer fortfarande).
@@ -68,7 +68,7 @@ timeout 600 docker run --rm --name $P-api-ci --network $P-ci --memory 4g -v "$PW
   'cp -r /src/api /src/scripts /tmp/ && cd /tmp/api && pip install -q -r requirements.txt && ../scripts/ci-smoke.sh'
 ```
 
-Imagen bygger, startar och beter sig rätt (kör som skript, `trap` städar):
+Imagen bygger, startar och beter sig rätt: `.team/issue-13/prov/kor.sh` är beviset (exit 0 = grönt, kör även CI-jobbet `web`). Blocket nedan är en snabb manuell kontroll av samma söm. Det skriver ut svarskoder men jämför dem inte (kör som skript, `trap` städar):
 
 ```bash
 trap 'docker stop $P-web $P-api; docker network rm $P' EXIT
@@ -90,7 +90,7 @@ curl -fsS -c /tmp/j -H 'Content-Type: application/json' -d '{"username":"admin",
 kod -b /tmp/j $B/             # 200
 kod -b /tmp/j $B/settings     # 200
 kod -b /tmp/j $B/api/trips    # 200
-kod "$B/_next/image?url=%2Ficons%2Ficon-192.png&w=64&q=75"   # 404 med ändring 2, annars 200
+kod "$B/_next/image?url=%2Ficons%2Ficon-192.png&w=64&q=75"   # 404
 PROV
 ```
 
