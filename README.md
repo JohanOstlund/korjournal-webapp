@@ -30,7 +30,7 @@ En fullständig körjournal med **fleranvändarsupport**, **resmallar**, **miler
 | Komponent | Teknologi |
 |-----------|-----------|
 | **API** | FastAPI (Python 3.12) |
-| **Frontend** | Next.js 14 + React 18 |
+| **Frontend** | Next.js 16 + React 19 |
 | **Databas** | MariaDB, PostgreSQL eller SQLite |
 | **Distribuering** | Docker Compose |
 

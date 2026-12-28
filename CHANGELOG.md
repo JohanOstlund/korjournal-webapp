@@ -4,13 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 ### Security
-- **Next.js uppgraderat från 14.2.10 till 14.2.35**, senaste 14.2.x, och
-  `nanoid` och `source-map-js` lyfta i låsfilen. `npm audit` flaggar
-  fortfarande `next` och `postcss`; de rättelserna finns inte i 14.x.
+- **Webben går på Next.js 16 och React 19** (tidigare Next.js 14.2.10 och
+  React 18), en linje som får säkerhetsrättelser. `npm audit --omit=dev`
+  flaggar ingenting (mätt 2026-12-28).
 - Den oanvända bildoptimeringen (`/_next/image`) är avstängd.
 
 ### Notes
 - Web-imagen måste byggas om och driftsättas för att ändringen ska gälla.
+- Webben kräver nu minst Safari/iOS 16.4 eller Chrome, Edge eller Firefox 111.
+  På äldre enheter kan sidan sluta fungera.
 
 ## [2.3.2] - 2026-11-06
 ### Fixed

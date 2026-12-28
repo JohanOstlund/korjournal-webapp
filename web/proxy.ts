@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 
-// INTERNAL_API_URL för server-side (middleware → API).
+// INTERNAL_API_URL för server-side (proxy → API).
 // NEXT_PUBLIC_API_URL utelämnas här – den är för browsern, inte container-till-container.
 // host.docker.internal fungerar i Docker Desktop (Mac/Win/Linux).
 const API = process.env.INTERNAL_API_URL || 'http://host.docker.internal:8080';
@@ -33,7 +33,7 @@ function isPublicPath(pathname: string) {
   return false;
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
   // Släpp igenom öppna paths
@@ -47,7 +47,7 @@ export async function middleware(req: NextRequest) {
     const r = await fetch(`${API}/auth/me`, {
       method: 'GET',
       headers: { cookie }, // vidarebefordra cookies till API
-      // OBS: middleware kör på Edge – credentials: 'include' behövs ej när vi skickar headern själva
+      // proxy kör i Node – credentials: 'include' behövs ej när vi skickar headern själva
     });
 
     if (r.ok) {
@@ -65,7 +65,7 @@ export async function middleware(req: NextRequest) {
   return NextResponse.redirect(loginUrl);
 }
 
-// Använd middleware på alla vägar (Next exkluderar statiska filer själv efter vår isPublicPath-koll)
+// Använd proxy på alla vägar (Next exkluderar statiska filer själv efter vår isPublicPath-koll)
 export const config = {
   matcher: '/:path*',
 };
