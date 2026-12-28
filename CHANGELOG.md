@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - **Att ta bort en användare med data** gav ett serverfel. Nu kommer `409` med en
   förklaring, och inget raderas.
 - **Värdet 0 blev tomt i CSV- och PDF-exporten**, för mätarställningar och sträcka.
+- **`alembic upgrade head` gick inte att köra** på grund av ett importfel.
 - **Fel från Home Assistant gav serverfel eller HA:s egen statuskod.** Nu kommer
   `504` om HA inte svarar i tid och `502` annars, med en förklaring. Ett värde
   som inte är ett tal skrivs aldrig in.
