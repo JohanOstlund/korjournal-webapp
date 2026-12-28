@@ -23,12 +23,15 @@ check(2, read('/tmp/ci.rc').trim() === '0', 'npm ci lyckas');
 const varningar = read('/tmp/ci.log').split('\n').filter((l) => /^npm warn deprecated next@/i.test(l));
 check(2, varningar.length === 0, `npm warn deprecated next@: ${varningar.length} rader`);
 
-const flaggade = Object.keys(JSON.parse(read('/tmp/audit.json')).vulnerabilities || {}).sort();
-check(3, flaggade.length > 0 || v('next') !== '14.2.10', 'audit gav ett svar');
+// Utan svar från registret saknas `vulnerabilities`: då är kontrollerna röda, inte tomt gröna.
+let audit = null;
+try { audit = JSON.parse(read('/tmp/audit.json')).vulnerabilities || null; } catch {}
+const flaggade = Object.keys(audit || {}).sort();
+check(3, audit !== null, 'audit gav ett svar');
 for (const n of ['nanoid', 'source-map-js'])
-  check(3, !flaggade.includes(n), `audit flaggar inte ${n}`);
+  check(3, audit !== null && !flaggade.includes(n), `audit flaggar inte ${n}`);
 const ovantade = flaggade.filter((n) => !['next', 'postcss', 'nanoid', 'source-map-js'].includes(n));
-check(3, ovantade.length === 0, `flaggade: ${flaggade.join(', ')}`);
+check(3, audit !== null && ovantade.length === 0, `flaggade: ${flaggade.join(', ')}`);
 
 check(10, read('/tmp/build.rc').trim() === '0', 'CI-jobbet web: npm run build');
 
