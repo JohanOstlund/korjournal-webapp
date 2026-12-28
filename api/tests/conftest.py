@@ -76,6 +76,19 @@ def ny_databas():
     motor.dispose()
 
 
+def ren_miljo(databas_url, extra_env=None):
+    """Miljön för API:t och alembic, byggd från grunden: inga HA_*, ADMIN_*, COOKIE_* eller proxyvariabler ärvs."""
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG") if k in os.environ}
+    env |= {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "DATABASE_URL": databas_url,
+        "SECRET_KEY": "bara-for-test-" + "0" * 50,
+        "ADMIN_USERNAME": ADMIN[0],
+        "ADMIN_PASSWORD": ADMIN[1],
+    }
+    return env | (extra_env or {})
+
+
 class ApiProcess:
     def __init__(self, databas_url, extra_env):
         with socket.socket() as s:
@@ -84,16 +97,7 @@ class ApiProcess:
         self.url = f"http://127.0.0.1:{port}"
         self.databas_url = databas_url
         self._loggfil = tempfile.NamedTemporaryFile(prefix="api-", suffix=".log")
-        # Byggs från grunden: inga HA_*, ADMIN_*, COOKIE_* eller proxyvariabler ärvs.
-        env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG") if k in os.environ}
-        env |= {
-            "PYTHONDONTWRITEBYTECODE": "1",
-            "DATABASE_URL": databas_url,
-            "SECRET_KEY": "bara-for-test-" + "0" * 50,
-            "ADMIN_USERNAME": ADMIN[0],
-            "ADMIN_PASSWORD": ADMIN[1],
-        }
-        env |= extra_env or {}
+        env = ren_miljo(databas_url, extra_env)
         self._p = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
             cwd=API_DIR, env=env, stdout=self._loggfil, stderr=subprocess.STDOUT,

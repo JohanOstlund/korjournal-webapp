@@ -87,3 +87,11 @@ Täckt av sviten: exportkriterierna, P10 (värdet 0). Svensk tid är strikt xfai
 | R5 | Ett mycket långt syfte (provat 6000 tecken) eller en lång adress (3000) ger 500 för hela årets PDF; raden får inte plats på en sida. CSV fungerar. Fanns före ticketen. | L/M | Förslag till backloggen |
 | R6 | Tecken utanför PDF-typsnittet (Ł, ź, emoji) blir svarta rutor. å, ä, ö är rätt. | L/L | Förslag |
 | R7 | `year` utanför 1-9998 ger 500. | L/L | Ihop med R1/R4 |
+
+## Efter ticket 04 (testat på 4721673)
+
+Täckt av sviten: kriterierna för Home Assistant, P9. Force-anropets 60 s-gräns provas inte (accepterat).
+
+| # | Iakttagelse | S/K | Förslag |
+|---|---|---|---|
+| R8 | En HA-token med tecken utanför ASCII ger 500. Ett negativt värde från HA godtas. Fanns före ticketen. | L/L | Ihop med R1 |
