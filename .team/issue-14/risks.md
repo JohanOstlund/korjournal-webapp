@@ -2,7 +2,7 @@
 
 S = sannolikhet, K = konsekvens (L/M/H). "Verifierat" = provat 2026-12-28 lokalt (Python 3.13; CI kör 3.12).
 
-Säkerhetsrisker (repot är publikt) står inte här: se `~/.local/state/ai-team/sakerhet/korjournal-webapp-issue-14.md` på maskinen (S1-S10, S-Q1-S-Q5).
+Säkerhetsrisker står inte här (repot är publikt); de hanteras i en anteckning utanför repot.
 
 ## Produktfel som testerna kommer att träffa
 
