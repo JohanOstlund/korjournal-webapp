@@ -14,3 +14,19 @@ Avgjort (vad/varför):
 - Svar på Q8 (tester): ja, `main_old.py` och `routes/auth.py` lämnas till #11.
 - Jämförelsen i punkt 5 görs i `information_schema` mot en databas som API:t skapat från tomt, inte med `compare_metadata`: då importeras inga modeller.
 - P2 (FLOAT): rekommenderar eget issue med strikt xfail, inte rättning här, eftersom det kräver ALTER mot driften.
+
+## po, grillning runda 2
+
+Fronten är tom. Spec och fem tickets skrivna.
+
+Beslutsträdet, avgjort:
+- Rätta token-500 och alembics miljöfil här: ja.
+- Avrundade mätarställningar: eget förslag och strikt xfail, inte migration 003. Kolumnändring i drift är inte en liten rättning, och bara decimaler från 100 000 km berörs. Valde bort testarens rekommendation; allvaret ska framgå av förslaget.
+- Ogiltiga värden: 400 i create, update och finish. Jag har läst webben: finish-fel visas för användaren, det finns ett fält för slutmätarställning och en pågående resa kan redigeras, så ingen resa blir omöjlig att avsluta. Ändrar mitt beslut från runda 1.
+- Tidszon: räkna om till UTC. Svensk tid i export: förslag och strikt xfail.
+- Radera användare med data: 409 utan kaskad. Hur ett konto ska kunna avslutas är människans beslut.
+- HA-fel: 504 vid tidsgräns, 502 annars, klartext. Webben loggar inte ut på 401, men ett 401 från HA ska ändå inte bli API:ts.
+- CSV: ingen summarad.
+- README: alembic-raden i ticket 05; `make migrate` blir förslag.
+
+Till förslagen vid sprintens slut: avrundningen, svensk tid i export, övriga fel i README och `make migrate`, PDF utan år använder processens startår, webben avslutar en resa utan slutvärde när HA-anropet misslyckas.
