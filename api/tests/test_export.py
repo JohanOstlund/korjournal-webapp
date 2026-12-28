@@ -132,6 +132,13 @@ def test_noll_skrivs_som_noll_i_csv(anvandare, regnr):
         assert rad[kolumn] != "" and float(rad[kolumn]) == 0, f"{kolumn}: {rad[kolumn]!r}"
 
 
+def test_noll_skrivs_ut_i_pdf(anvandare, regnr):
+    skapa(anvandare, regnr, "2025-02-01", start_odometer_km=0, end_odometer_km=0)
+
+    # Raden: datum, regnr, (ingen förare), start, slut, antal km.
+    assert f"2025-02-01{regnr}0.00.00.0" in pdf(anvandare)
+
+
 def test_saknade_varden_ar_tomma_falt_i_csv(anvandare, regnr):
     skapa(anvandare, regnr, "2025-02-01")
 

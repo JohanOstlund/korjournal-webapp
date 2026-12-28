@@ -15,7 +15,7 @@ All notable changes to this project will be documented in this file.
 - **API-token gick inte att skapa.** `POST /auth/tokens` svarade med serverfel.
 - **Att ta bort en användare med data** gav ett serverfel. Nu kommer `409` med en
   förklaring, och inget raderas.
-- **Värdet 0 blev ett tomt fält i CSV-exporten**, för mätarställningar och sträcka.
+- **Värdet 0 blev tomt i CSV- och PDF-exporten**, för mätarställningar och sträcka.
 - **`<`, `>` och `&` i PDF-exporten** tolkades som formatering och kunde ge
   serverfel. Syfte, förare, adresser och regnr skrivs nu ut ordagrant.
 
