@@ -8,6 +8,8 @@ const INTERNAL_API = process.env.INTERNAL_API_URL || 'http://korjournal-api:8080
 
 const nextConfig = {
   output: "standalone",
+  // Appen använder inte next/image, så bildoptimeringen (/_next/image) är avstängd.
+  images: { unoptimized: true },
   async rewrites() {
     return [
       { source: '/api/:path*', destination: `${INTERNAL_API}/:path*` },

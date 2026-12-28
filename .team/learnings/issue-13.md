@@ -1,0 +1,5 @@
+- Värden saknar node/npm: kör webben i docker (`node:20-alpine`). Färdiga kommandon finns i `.team/issue-13/design.md`.
+- Publikt repo: skriv om en sårbarhetsrättning neutralt även i teamytan; vad en ändring stänger i just den här appen hör hemma i den lokala säkerhetsfilen.
+- Rewrite-målet för `/api` bakas in vid bygget: prova mot byggd image med API:t under nätaliaset `korjournal-api`.
+- En baslinje mot gamla versionen före ändringen gör rött och grönt entydigt vid beroendelyft.
+- I förfiningen: ge arkitekt och testare skilda utredningar, annars mäts audit och image två gånger.
