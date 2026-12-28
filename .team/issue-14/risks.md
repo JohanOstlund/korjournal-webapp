@@ -38,13 +38,22 @@ Säkerhetsrisker (repot är publikt) står inte här: se `~/.local/state/ai-team
 
 "Databas före versions" måste vara fryst SQL (schemat utan `users.is_admin` och `ha_settings.vehicle_reg`) med några rader, inte skapad ur dagens modeller. Sömmen är kommandot `alembic upgrade head`, inte HTTP. Jämför sedan med `alembic.autogenerate.compare_metadata` och läs tillbaka raderna via API:t. Fällor: tabeller som inte skapas av någon migration (create_all vid start gör det), en databas där create_all redan lagt kolumnen (001 faller på dubblett), och ingen `alembic_version`. Alembic-mappen finns inte i Docker-imagen: testet bevisar inte att uppgradering går i drift.
 
-## Frågor (rekommenderat svar, mottagare)
+## Beslut och läge efter uppdelningen
 
-- Q1 -> po: Vad är ogiltigt? Rekommenderat: sluttid <= starttid och slutmätare < startmätare ger 400 i create, update och finish; lika mätare är giltigt (0 km); negativ `distance_km` ger 400; `PUT` utan mätarvärden och utan `distance_km` ger tom sträcka. Obs: skärpningen i finish får inte hindra att en resa går att avsluta från webben.
-- Q2 -> po och arkitekt: P2? Rekommenderat: rätta. DOUBLE i modellerna plus migration 003, rad i CHANGELOG och deploysteg (ALTER för hand före deploy). Redan avrundade värden går inte att återskapa. Människan kör ALTER. Acceptansexempel: 123456.7 till 123468.9 ger 12.2 km även via start/finish.
-- Q3 -> po: P4? Rekommenderat: API:t räknar om offset till UTC innan lagring (liten, ändrar inget för webben). Att export ska visa svensk tid och svenskt år blir eget issue med strikt xfail: 1 januari 00:30 svensk tid hör till det nya året.
-- Q4 -> po: Radera användare med data? Rekommenderat: ingen kaskad (journaldata får inte försvinna); svara 409 med förklaring, eller bara issue + xfail. Borttagning av data beslutar människan.
-- Q5 -> po: HA-fel? Rekommenderat: nere/tidsgräns/obegripligt svar ger 502/504 med klartext, liten rättning här. HA:s 401 får inte bli 401 från API:t.
-- Q6 -> po: "Rätta summor" i CSV? Rekommenderat: CSV får ingen summarad; testet summerar kolumnen "Antal km" och jämför med facit och PDF:ens total. PDF-standardår: ofarligt, eget förslag.
-- Q7 -> arkitekt: Testsöm? Rekommenderat: `TestClient` mot appen för allt (snabbt, publikt HTTP-gränssnitt), låtsas-HA som riktig HTTP-server i tråd, inga mockar av httpx, alembic som underprocess. Enda tillåtna interna greppet: återställa inloggningsgränsen (T1). Skapa användare via `/admin/users`, inte via modeller, så att #11 inte bryter sviten.
-- Q8 -> arkitekt: `main_old.py` och `routes/auth.py` används inte av appen. Rekommenderat: testas inte, rörs inte (hör till #11).
+Frågorna Q1-Q8 är besvarade i `dialog.md`, spec och `design.md`.
+
+| Risk | Hantering nu |
+|---|---|
+| P1, P3, P5, P6, P7, P8, P9, P10 (värdet 0) | Rättas och testas, ticket 01-05 |
+| P2 | Strikt xfail och förslag, ingen kolumnändring |
+| P4 | Offset räknas om till UTC (ticket 01); svensk tid i export är strikt xfail (ticket 03) |
+| P10 (PDF utan år) | Förslag |
+| T1, T4 | Löst i designen: egen klientadress per testklient, ny användare och nytt regnr per test |
+| T2, T3 | Ren miljö per API-process, egen slumpad databas (`design.md`) |
+| Punkt 5 | Jämförelsen görs i `information_schema`, inte med `compare_metadata` |
+
+## Ny risk ur besluten
+
+| # | Risk | S/K | Hantering |
+|---|---|---|---|
+| P11 | P2 orättad plus ny 400 i finish: startvärdet läses tillbaka avrundat (123456,7 blir 123457), så en kort resa med slut 123456,9 avvisas och kan inte avslutas med rätt värde. | M/H | Kriterium och test i ticket 01 |
