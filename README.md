@@ -184,6 +184,11 @@ CT="Content-Type: application/json"
 | `PUT` | `/trips/{id}` | Uppdatera resa |
 | `DELETE` | `/trips/{id}` | Ta bort resa |
 
+Tider med tidszon räknas om till UTC innan de sparas; en tid utan tidszon tolkas som UTC.
+Sluttid före eller lika med starttiden, slutmätarställning under startvärdet och negativ
+sträcka ger `400`. `PUT` ersätter hela resan, så utelämnad sträcka räknas om från
+mätarställningarna eller blir tom.
+
 ### Mallar
 
 | Metod | Endpoint | Beskrivning |
@@ -279,6 +284,29 @@ rest_command:
 ```
 
 HA-inställningar (URL, token, odometer-entity) kan konfigureras per användare i webbens **Settings**-sida.
+
+---
+
+## Tester
+
+API-testerna kör mot en riktig MariaDB, som i drift. Du behöver Docker och Python 3.12 eller senare.
+Skapa en virtuell miljö en gång:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r api/requirements-dev.txt
+```
+
+Kör sedan sviten med ett kommando. Argumenten går vidare till pytest:
+
+```bash
+PYTHON=.venv/bin/python scripts/test-api.sh
+PYTHON=.venv/bin/python scripts/test-api.sh -k resor
+```
+
+Skriptet startar en tillfällig MariaDB-container och tar bort den efteråt. Driftens databas och
+Home Assistant rörs inte: testerna läser varken `DATABASE_URL` eller `HA_*`. CI kör samma svit
+på varje PR.
 
 ---
 

@@ -7,10 +7,10 @@ Körjournal API v2 - Improved version with:
 - Configurable SSL verification
 - Better security
 """
-import os, json, asyncio, logging
+import os, json, asyncio, logging, math
 from contextlib import asynccontextmanager
-from datetime import datetime
-from typing import Optional, List
+from datetime import datetime, timezone
+from typing import Annotated, Optional, List
 
 import httpx
 from fastapi import FastAPI, Depends, Query, Response, HTTPException, Request, APIRouter
@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_, text
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
@@ -259,9 +259,28 @@ def odo_delta_distance(start_odo: Optional[float], end_odo: Optional[float]) -> 
     if start_odo is None or end_odo is None:
         return None
     d = end_odo - start_odo
-    if d < 0:
-        return None
-    return round(d, 1)
+    # validate_trip släpper bara igenom en negativ skillnad när den är avrundning.
+    return round(max(d, 0), 1)
+
+def float_slack(stored: float) -> float:
+    """Så mycket kan ett sparat värde ha avrundats: FLOAT-kolumnen ger sex siffror."""
+    if not stored:
+        return 0.0
+    return 0.5 * 10 ** (math.floor(math.log10(abs(stored))) - 5)
+
+def validate_trip(started_at: datetime, ended_at: Optional[datetime],
+                  start_odo: Optional[float], end_odo: Optional[float],
+                  distance_km: Optional[float], start_odo_slack: float = 0.0):
+    """Avvisa en resa med orimliga tider, mätarställningar eller sträcka."""
+    if ended_at is not None and ended_at <= started_at:
+        raise HTTPException(400, "Sluttiden måste vara efter starttiden")
+    if start_odo is not None and end_odo is not None and start_odo - end_odo > start_odo_slack:
+        raise HTTPException(
+            400,
+            f"Slutmätarställningen {end_odo:.10g} är lägre än startmätarställningen {start_odo:.10g}"
+        )
+    if distance_km is not None and distance_km < 0:
+        raise HTTPException(400, "Sträckan kan inte vara negativ")
     # ===== Protected Router =====
 protected = APIRouter(dependencies=[Depends(get_current_user)])
 # ===== Bearer Token =======
@@ -322,6 +341,14 @@ def revoke_token(token_id: int, user: User = Depends(get_current_user), db: Sess
 
 
 # ===== Pydantic Models =====
+def to_naive_utc(value: datetime) -> datetime:
+    """Databasen sparar UTC utan tidszon. En tid utan tidszon antas redan vara UTC."""
+    if value.tzinfo is None:
+        return value
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+UtcDateTime = Annotated[datetime, AfterValidator(to_naive_utc)]
+
 class LoginIn(BaseModel):
     username: str
     password: str
@@ -332,8 +359,8 @@ class ChangePasswordIn(BaseModel):
 
 class TripIn(BaseModel):
     vehicle_reg: str
-    started_at: datetime
-    ended_at: Optional[datetime] = None
+    started_at: UtcDateTime
+    ended_at: Optional[UtcDateTime] = None
     start_odometer_km: Optional[float] = None
     end_odometer_km: Optional[float] = None
     distance_km: Optional[float] = None
@@ -362,7 +389,7 @@ class TripOut(BaseModel):
 
 class StartTripIn(BaseModel):
     vehicle_reg: str
-    started_at: Optional[datetime] = None
+    started_at: Optional[UtcDateTime] = None
     start_odometer_km: Optional[float] = None
     purpose: Optional[str] = None
     business: bool = True
@@ -373,7 +400,7 @@ class StartTripIn(BaseModel):
 class FinishTripIn(BaseModel):
     vehicle_reg: Optional[str] = None
     trip_id: Optional[int] = None
-    ended_at: Optional[datetime] = None
+    ended_at: Optional[UtcDateTime] = None
     end_odometer_km: Optional[float] = None
     distance_km: Optional[float] = None
     purpose: Optional[str] = None
@@ -751,6 +778,10 @@ def finish_trip(payload: FinishTripIn, user: User = Depends(get_current_user), d
             raise HTTPException(404, "Ingen pågående resa att avsluta")
 
     ended_at = payload.ended_at or datetime.utcnow()
+    end_odo = payload.end_odometer_km if payload.end_odometer_km is not None else t.end_odometer_km
+    # Startvärdet kommer från databasen och kan ha avrundats uppåt.
+    slack = float_slack(t.start_odometer_km) if t.start_odometer_km is not None else 0.0
+    validate_trip(t.started_at, ended_at, t.start_odometer_km, end_odo, payload.distance_km, slack)
     ensure_no_overlap(db, user.id, t.vehicle_id, t.started_at, ended_at, exclude_id=t.id)
 
     t.ended_at = ended_at
@@ -792,8 +823,8 @@ def create_trip(payload: TripIn, user: User = Depends(get_current_user), db: Ses
         db.add(veh)
         db.flush()
 
-    if payload.ended_at is not None and payload.ended_at <= payload.started_at:
-        raise HTTPException(400, "ended_at must be after started_at")
+    validate_trip(payload.started_at, payload.ended_at,
+                  payload.start_odometer_km, payload.end_odometer_km, payload.distance_km)
 
     ensure_no_overlap(db, user.id, veh.id, payload.started_at, payload.ended_at)
 
@@ -843,8 +874,8 @@ def update_trip(trip_id: int, payload: TripIn, user: User = Depends(get_current_
         db.add(veh)
         db.flush()
 
-    if payload.ended_at is not None and payload.ended_at <= payload.started_at:
-        raise HTTPException(400, "ended_at must be after started_at")
+    validate_trip(payload.started_at, payload.ended_at,
+                  payload.start_odometer_km, payload.end_odometer_km, payload.distance_km)
 
     ensure_no_overlap(db, user.id, veh.id, payload.started_at, payload.ended_at, exclude_id=trip.id)
 
@@ -858,7 +889,7 @@ def update_trip(trip_id: int, payload: TripIn, user: User = Depends(get_current_
     trip.ended_at = payload.ended_at
     trip.start_odometer_km = payload.start_odometer_km
     trip.end_odometer_km = payload.end_odometer_km
-    trip.distance_km = dist_km if dist_km is not None else trip.distance_km
+    trip.distance_km = dist_km
     trip.purpose = payload.purpose
     trip.business = payload.business
     trip.driver_name = payload.driver_name

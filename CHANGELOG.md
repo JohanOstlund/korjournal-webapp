@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Fixed
+- **Orimliga resor sparades.** API:t svarar nu `400` på en sluttid före eller
+  lika med starttiden, en slutmätarställning under startvärdet och en negativ
+  sträcka, både när en resa skapas, ändras och avslutas. En äldre resa med slut
+  före start måste rättas för att kunna sparas om.
+- **Tider med tidszon sparades fel.** `10:00+02:00` sparades som 10:00; den
+  räknas nu om till UTC (08:00). Redan sparade resor ändras inte. Att blanda tid
+  med och utan tidszon gav ett serverfel.
+- **Sträckan låg kvar** när mätarställningarna togs bort ur en resa.
+
 ## [2.3.2] - 2026-11-06
 ### Fixed
 - **Resor startade från Home Assistant avslutades utan slutmätarställning.**
