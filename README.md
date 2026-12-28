@@ -30,7 +30,7 @@ En fullständig körjournal med **fleranvändarsupport**, **resmallar**, **miler
 | Komponent | Teknologi |
 |-----------|-----------|
 | **API** | FastAPI (Python 3.12) |
-| **Frontend** | Next.js 14 + React 18 |
+| **Frontend** | Next.js 16 + React 19 |
 | **Databas** | MariaDB, PostgreSQL eller SQLite |
 | **Distribuering** | Docker Compose |
 
@@ -125,6 +125,8 @@ ikoner, service worker och offline-sida ingår.
 
 - **iPhone:** Safari → Dela → *Lägg till på hemskärmen*.
 - **Android:** Chrome → menyn → *Installera app*.
+
+Webben kräver minst Safari/iOS 16.4 eller Chrome, Edge eller Firefox 111.
 
 Service workern kräver secure context och registreras därför aldrig över LAN:ets
 http. Appen fungerar ändå där, men installera från https-adressen.

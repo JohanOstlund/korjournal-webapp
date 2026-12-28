@@ -138,7 +138,7 @@ Människan justerar genom att ändra spec, tickets eller filerna i `.team/<sprin
 
 Stanna och fråga människan bara inför sådant som inte går att ångra eller syns utåt: radera data, migrera produktionsdata, publicera, betala, skicka till externa tjänster. Undantag: sprintens PR, kommentarer på dess issue och förslag till backloggen är en del av uppdraget.
 
-Det sprinten inte hinner eller väljer bort men som någon bör göra blir issues med etiketten `ai-team:förslag` när sprinten avslutas. PO väljer vilka, och uppdaterar ett befintligt issue hellre än att skapa ett snarlikt. Säg till PO via `Till teamet` när du ser något sådant. Bara människan sätter `ai-team`.
+Det sprinten inte hinner eller väljer bort sorteras efter allvar när sprinten avslutas. Hög och medel blir issues med etiketten `ai-team:förslag`. Låg blir en rad i `docs/backlog/<sprint>.md`, repots dokumenterade backlog, som läses när någon ändå ska ändra koden. PO väljer, och uppdaterar ett befintligt issue hellre än att skapa ett snarlikt. Säg till PO via `Till teamet` när du ser något sådant. Bara människan sätter `ai-team`.
 
 ## Spelregler i git
 
