@@ -1,6 +1,6 @@
 # Spec: Uppgradera Next.js till senaste 14.2.x (issue #13)
 
-Status: ready-for-agent
+Status: klar
 
 ## Problem Statement
 
@@ -55,6 +55,7 @@ Webben byggs med Next.js 14.2.35 och beter sig som förut. Det som ändå står 
 - Du vill stanna på 14.x, som issuet säger, trots att `npm audit` fortfarande flaggar `next` som kritisk. Resten kräver 15.x eller 16 och föreslås som eget issue.
 - Att stänga av den oanvända bildoptimeringen och lyfta `nanoid` och `source-map-js` i låsfilen ryms i uppdraget.
 - Du släpper och driftsätter själv. Säkerhetsvinsten kommer först när web-imagen är utbytt.
+- Inloggningen genom nginx-grinden och i iPhone-appen på hemskärmen fungerar som förut. Det är inte provat: kontrollera efter driftsättningen.
 
 ## Out of Scope
 
