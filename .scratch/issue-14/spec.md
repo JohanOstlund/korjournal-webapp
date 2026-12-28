@@ -32,12 +32,14 @@ Exempelvärden: regnr `ABC123`, datum i 2025. Mätarvärden i testdata har högs
 - Given start 10:00, when create, update eller finish får sluttid 10:00 eller 09:00, then 400 och inget ändras.
 - Given start 1000, when create, update eller finish får slut 999, then 400 med ett besked på svenska som nämner båda värdena, och en pågående resa är fortfarande pågående. When finish sedan får slut 1001, then lyckas den.
 - Given start 1000, when slut är 1000, then godtas resan med sträckan 0.
+- Given en pågående resa med start 123456,7, when den avslutas med slut 123456,7 eller 123456,9, then 200 och sträckan är inte negativ.
 - Given `distance_km` -5, then 400.
 - Given en resa 1000-1012, when den ändras utan båda mätarvärdena och utan `distance_km`, then är sträckan tom.
 - Given `started_at` `2025-03-01T10:00:00+02:00`, then sparas och returneras 08:00 (UTC). Blandad tid med och utan tidszon i samma anrop ger aldrig 500.
 - Ändra och ta bort: ändringen syns i listan; en borttagen resa finns inte kvar och kan inte avslutas.
 
 ### Behörighet och API-token
+- Given A har en pågående resa, when B avslutar med A:s regnr, then 404 och A:s resa pågår fortfarande.
 - Given användarna A och B, when B ändrar, tar bort eller avslutar A:s resa, mall eller token, then 404 och A:s data är oförändrad. B:s listor och export innehåller inget av A:s, och A:s inställningar syns inte för B.
 - Utan inloggning ger skyddade vägar 401. Adminvägarna ger 403 för en vanlig användare.
 - Given en inloggad användare, when en API-token skapas, then 200 och klartexten lämnas en gång; `GET /trips` med den ger 200; efter borttagning 401.
@@ -48,11 +50,12 @@ Exempelvärden: regnr `ABC123`, datum i 2025. Mätarvärden i testdata har högs
 - Given för 2025 resor med 10, 12,5 och 0 km, syfte "Överlämning i Växjö", och en resa 2024-12-31, when CSV och PDF hämtas för 2025, then finns precis 2025 års tre färdiga resor, summan av kolumnen "Antal km" är 22,5, PDF:ens totalsumma är 22,5 km, månadssummorna stämmer och å, ä, ö går att läsa.
 - En pågående resa och en annan användares resor finns inte med. Filter på regnr ger bara det fordonet.
 - En resa med 0 km har `0` i CSV, inte tomt fält.
+- CSV och PDF behåller decimalpunkt (`22.5 km`).
 
 ### Home Assistant (mot ett låtsas-HA)
 - Given HA svarar `1234.5`, when poll eller force-och-poll anropas, then 200 och `value_km` 1234.5.
 - Given HA svarar inte inom tidsgränsen, then 504 i klartext.
-- Given HA går inte att nå, svarar med fel (t.ex. 401, 404, 500) eller med något som inte är ett tal (`unavailable`), then 502 i klartext med HA:s statuskod när en finns. HA:s 401 blir aldrig API:ts 401. Inget värde returneras.
+- Given HA går inte att nå, svarar med fel (t.ex. 401, 404, 500) eller med något som inte är ett ändligt tal (`unavailable`, `nan`, 200 utan JSON), then 502 i klartext med HA:s statuskod när en finns. HA:s 401 blir aldrig API:ts 401. Inget värde returneras.
 - Given kopplingen är låst till `ABC123`, when poll gäller `XYZ999`, then 409 och HA anropas inte.
 
 ### Migrationer
@@ -76,7 +79,7 @@ Exempelvärden: regnr `ABC123`, datum i 2025. Mätarvärden i testdata har högs
 
 - Tre sömmar: HTTP mot en riktig API-process, ett låtsas-HA som riktig HTTP-server valt via inställningarna, och `alembic upgrade head` följt av schemat i databasen. Inga importer av appen, inga mockar.
 - MariaDB, aldrig SQLite. Egen slumpad databas per körning; ny användare och nytt regnr per test.
-- Ett test skriver aldrig fast fel beteende som väntat. Kända, orättade fel blir strikta xfail med länk till förslaget.
+- Ett test skriver aldrig fast fel beteende som väntat. Kända, orättade fel blir strikta xfail (som bara godtar ett misslyckat påstående, `AssertionError`) med länk till förslaget.
 - Prior art: CI:s röktest (start och inloggning), som behålls.
 
 ## Strikta xfail (orättat i denna sprint)
@@ -98,4 +101,4 @@ Webbläsartester, uppdelningen av `main.py` (#11), oanvänd gammal kod, kolumnä
 
 ## Further Notes
 
-CHANGELOG-raderna för alla rättningar skrivs samlat i sista ticketen för att minska krocken med PR #16.
+Varje ticket skriver sin egen CHANGELOG-rad under `Unreleased` / `Fixed`. Den som mergar sist av denna och PR #16 slår ihop rubrikerna.

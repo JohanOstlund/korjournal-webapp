@@ -30,3 +30,9 @@ Beslutsträdet, avgjort:
 - README: alembic-raden i ticket 05; `make migrate` blir förslag.
 
 Till förslagen vid sprintens slut: avrundningen, svensk tid i export, övriga fel i README och `make migrate`, PDF utan år använder processens startår, webben avslutar en resa utan slutvärde när HA-anropet misslyckas.
+
+## po, efter testarens och utvecklarens granskning
+
+- Infört: avrundningen får inte göra en resa omöjlig att avsluta; decimalpunkt i export; extra API-process i fixturen; neutral rad om tillägg i 02-04.
+- Ja till: `raises=AssertionError` på strikta xfail, avslut av annans resa via regnr ger 404, `nan` och 200 utan JSON ger 502.
+- CHANGELOG: varje ticket skriver sin egen rad och 05 blockeras bara av 01. Krocken med PR #16 löses en gång oavsett.

@@ -6,7 +6,10 @@
 
 **Status:** öppen
 
+Tillägg utanför repot; facilitatorn ger sökvägen.
+
 - [ ] Kriterierna under "Export".
 - [ ] Rättat: 0 skrivs som `0` i CSV.
-- [ ] Strikt xfail för svensk tid och svenskt år.
+- [ ] CHANGELOG har rader för det användaren märker.
+- [ ] Strikt xfail (`raises=AssertionError`) för svensk tid och svenskt år.
 - [ ] En tillfällig mutation (t.ex. årsgränsen eller summan) ger rött test; noterat här.
