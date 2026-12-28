@@ -744,6 +744,42 @@ async def ha_force_update_and_poll(
     return await ha_poll(payload, user, db)
 
 # ----- Trips -----
+def backfill_previous_end_odometer(db: Session, user: User, veh: Vehicle, started_at: datetime, start_odo: Optional[float]) -> None:
+    """Fyll i slutmätarställningen på förra resan med den här resans start.
+
+    Volkswagens integration kan dröja en timme med att uppdatera mätaren, så
+    Home Assistant avslutar resor utan slutvärde när sensorn inte hunnit ändras.
+    Bilen står still mellan resorna, så nästa resas startvärde är förra resans
+    slutvärde. Gäller bara senaste avslutade resan med samma bil, och bara om
+    värdet inte är lägre än dess start.
+    """
+    if start_odo is None:
+        return
+    prev = (
+        db.query(Trip)
+        .filter(Trip.user_id == user.id, Trip.vehicle_id == veh.id,
+                Trip.ended_at.isnot(None), Trip.ended_at <= started_at)
+        .order_by(Trip.ended_at.desc())
+        .first()
+    )
+    if not prev or prev.end_odometer_km is not None:
+        return
+    if prev.start_odometer_km is not None and start_odo < prev.start_odometer_km:
+        logger.warning(
+            f"Backfill skipped: trip {prev.id} started at {prev.start_odometer_km} km, "
+            f"new start {start_odo} km is lower"
+        )
+        return
+    prev.end_odometer_km = start_odo
+    km = odo_delta_distance(prev.start_odometer_km, start_odo)
+    if km is not None:
+        prev.distance_km = km
+    prev.updated_at = datetime.utcnow()
+    logger.info(
+        f"Backfilled end odometer on trip {prev.id} ({veh.reg_no}): "
+        f"{start_odo} km, distance {prev.distance_km} km"
+    )
+
 @protected.post("/trips/start", response_model=TripOut)
 def start_trip(payload: StartTripIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Start a new trip."""
@@ -759,6 +795,8 @@ def start_trip(payload: StartTripIn, user: User = Depends(get_current_user), db:
 
     started_at = payload.started_at or datetime.utcnow()
     ensure_no_overlap(db, user.id, veh.id, started_at, None)
+
+    backfill_previous_end_odometer(db, user, veh, started_at, payload.start_odometer_km)
 
     trip = Trip(
         user_id=user.id,

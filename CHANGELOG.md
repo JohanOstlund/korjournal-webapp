@@ -9,6 +9,12 @@ All notable changes to this project will be documented in this file.
   flaggar ingenting (mätt 2026-12-28).
 - Den oanvända bildoptimeringen (`/_next/image`) är avstängd.
 
+### Added
+- **Förra resans slutmätarställning fylls i när nästa resa startar**, om den
+  saknas. Bilens mätare kan dröja en timme, och bilen står still mellan resorna.
+  Gäller samma användare och bil, och bara om värdet inte är lägre än förra
+  resans start.
+
 ### Fixed
 - **Orimliga resor sparades.** API:t svarar nu `400` på en sluttid före eller
   lika med starttiden, en slutmätarställning under startvärdet och en negativ

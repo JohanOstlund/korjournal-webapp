@@ -86,6 +86,40 @@ def test_syftet_star_kvar_nar_resan_avslutas_efter_omladdning(anvandare, regnr):
     assert sparad["ended_at"] is not None
 
 
+def test_nasta_resas_start_fyller_i_forra_resans_slut(anvandare, regnr):
+    skapa(anvandare, regnr, "06:00", "07:00", start_odometer_km=900)
+    skapa(anvandare, regnr, "08:00", "09:00", start_odometer_km=1000)
+
+    starta(anvandare, regnr, "10:00", start_odometer_km=1012.5)
+
+    slut = {t["started_at"][11:16]: (t["end_odometer_km"], t["distance_km"]) for t in resor(anvandare, regnr)}
+    assert slut == {"06:00": (None, None), "08:00": (1012.5, 12.5), "10:00": (None, None)}
+
+
+@pytest.mark.parametrize("forra,start_km", [
+    ({"start_odometer_km": 1000, "end_odometer_km": 1010}, 1012),
+    ({"start_odometer_km": 1000}, 990),
+    ({"start_odometer_km": 1000}, None),
+], ids=["har-redan-slut", "lagre-an-forra-starten", "start-saknas"])
+def test_forra_resan_ror_sig_inte(anvandare, regnr, forra, start_km):
+    fore = skapa(anvandare, regnr, "08:00", "09:00", **forra)
+
+    starta(anvandare, regnr, "10:00", start_odometer_km=start_km)
+
+    assert fore in resor(anvandare, regnr)
+
+
+def test_bara_samma_anvandare_och_bil_fylls_i(ny_anvandare, regnr):
+    en, annan = ny_anvandare(), ny_anvandare()
+    fore = skapa(en, regnr, "08:00", "09:00", start_odometer_km=1000)
+    andra_bilen = skapa(annan, f"{regnr}X", "08:00", "09:00", start_odometer_km=1000)
+
+    starta(annan, regnr, "10:00", start_odometer_km=1012)
+
+    assert resor(en, regnr) == [fore]
+    assert resor(annan, f"{regnr}X") == [andra_bilen]
+
+
 def test_bara_en_pagaende_resa_per_regnr(anvandare, regnr):
     starta(anvandare, regnr, "10:00")
 
