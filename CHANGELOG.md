@@ -8,6 +8,11 @@ All notable changes to this project will be documented in this file.
   React 18), en linje som får säkerhetsrättelser. `npm audit --omit=dev`
   flaggar ingenting (mätt 2026-12-28).
 - Den oanvända bildoptimeringen (`/_next/image`) är avstängd.
+- **Den gemensamma `HA_TOKEN` skickas bara till `HA_BASE_URL`.** Tidigare
+  skickades den även till en egen Home Assistant-adress som en användare sparat
+  utan egen token. En egen adress kräver nu en egen token, annars svarar API:t
+  `400`. Uppgradera, och byt `HA_TOKEN` om du inte litar på alla med ett konto.
+- **PDF-exporten hämtar aldrig adresser som står i fritext.**
 
 ### Added
 - **Förra resans slutmätarställning fylls i när nästa resa startar**, om den
