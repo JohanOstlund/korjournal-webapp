@@ -1,0 +1,26 @@
+# Sprint issue-15
+
+Uppdrag: GitHub-issue #15 "Uppgradera Next.js till en underhållen major-version (15.5 eller 16)" (`gh issue view 15 --json title,body,comments,labels`).
+Branch: `team/issue-15`
+Tracker: lokal, `.scratch/issue-15/` (repot har ingen `docs/agents/issue-tracker.md`)
+Parallell sprint: #14 (testsvit för API:t), branch `team/issue-14`, pågår.
+
+## Verifiering (alla CI-jobb i `.github/workflows/ci.yml`, inga `paths`-filter)
+- api: `cd api && pip install -r requirements.txt && ../scripts/ci-smoke.sh` mot MariaDB 11 (env enligt ci.yml)
+- web: `cd web && npm ci && NEXT_PUBLIC_API_URL=/api npm run build` (Node 20)
+- issuets egna: `npm audit --omit=dev`, `docker build web`, imagen startar
+- Färdiga docker-kommandon: `.team/issue-13/design.md`, prov: `.team/issue-13/prov/kor.sh`
+
+## Roster
+| Roll | Agent-id |
+|---|---|
+
+## Körningar
+- id 0dd855b8, startad 2026-12-28
+
+## Läge
+- förberedd: branch och teamyta skapade
+
+## Miljö
+- Värden har inte node/npm: kör dem i docker. Följ reglerna för testcontainrar i WORKING_AGREEMENT.md (namn `korjournal-issue15-*`, `--rm`, minnesgräns, inga fasta portar). Andra tjänster på maskinen rörs inte; `korjournal-*`-containrar i drift rörs aldrig.
+- Repot är publikt: ett nyfunnet säkerhetshål i appen beskrivs aldrig i något som committas, utan i `~/.local/state/ai-team/sakerhet/korjournal-webapp-issue-15.md`.
