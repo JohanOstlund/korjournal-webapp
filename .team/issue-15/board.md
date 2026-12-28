@@ -28,3 +28,6 @@ Parallell sprint: #14 (testsvit för API:t), branch `team/issue-14`, pågår.
 ## Miljö
 - Värden har inte node/npm: kör dem i docker. Följ reglerna för testcontainrar i WORKING_AGREEMENT.md (namn `korjournal-issue15-*`, `--rm`, minnesgräns, inga fasta portar). Andra tjänster på maskinen rörs inte; `korjournal-*`-containrar i drift rörs aldrig.
 - Repot är publikt: ett nyfunnet säkerhetshål i appen beskrivs aldrig i något som committas, utan i `~/.local/state/ai-team/sakerhet/korjournal-webapp-issue-15.md`.
+
+## Acceptansprov ticket 01
+- `a3513e6`: `.team/issue-15/prov/kor.sh`, baslinje 71 kontroller, 11 röda (9 väntade, 2 = krit. 10), 128 s. Detaljer i ticketen.

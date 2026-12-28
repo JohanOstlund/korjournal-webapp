@@ -57,3 +57,7 @@ Utanför: nginx-grinden, riktig iPhone/PWA, riktig Home Assistant (skrivflödet 
 - K-d. "PDF" med år 2026 och `PRV123` ger `application/pdf` med regnumret. "CSV" ger filen. Utloggad `GET /api/exports/journal.pdf` ger 401.
 - K-e. Utloggad på alla fem sidorna ger redirect till `/login` med `returnTo`, på anropad värd och med samma schema som i baslinjen.
 - K-f. Cookien tas bort, klick på en menylänk: `/login`.
+
+## Baslinje 14.2.35 (prov `a3513e6`)
+
+R1-R8 gröna utom R8:s K-f: menyklick efter borttagen cookie ger inte `/login`, i båda webbläsarna och även på en 16-kopia (troligen förhämtade sidor i klientcachen, inte verifierat). R9: rätt år, konsolfel före och efter. Nytt, lågt: en resa kortare än en klockminut går inte att spara om utan att ändra tiden.
