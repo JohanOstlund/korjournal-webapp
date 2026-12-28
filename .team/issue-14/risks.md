@@ -57,3 +57,15 @@ Frågorna Q1-Q8 är besvarade i `dialog.md`, spec och `design.md`.
 | # | Risk | S/K | Hantering |
 |---|---|---|---|
 | P11 | P2 orättad plus ny 400 i finish: startvärdet läses tillbaka avrundat (123456,7 blir 123457), så en kort resa med slut 123456,9 avvisas och kan inte avslutas med rätt värde. | M/H | Kriterium och test i ticket 01 |
+
+## Efter ticket 01 (testat på 1e6c2ee)
+
+Täckt av sviten: P5, P6, P7, P11, offsetdelen av P4, T1-T4, T7, T8. P2 är strikt xfail.
+
+Kvar efter utforskningen (stoppar inte ticketen):
+
+| # | Iakttagelse | S/K | Förslag |
+|---|---|---|---|
+| R1 | `nan`/`inf` i mätarställning eller sträcka, och år 1 med offset, ger 500. | L/L | Förslag till backloggen |
+| R2 | En klient som skickar lokal tid utan tidszon som `started_at` och avslutar utan `ended_at` får nu 400 för korta resor (lokal tid ligger före UTC). Webben skickar ingen tid. | L/M | Nämn i rapporten till människan |
+| R3 | Marginalen för avrundning gäller bara finish. `PUT` på en pågående resa med slut 123456,9 mot sparad start 123457 ger 400. | L/L | Försvinner när P2 rättas |
