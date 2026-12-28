@@ -22,7 +22,7 @@ Tracker: lokal, `.scratch/issue-13/` (repot har ingen `docs/agents/issue-tracker
 
 ## Läge
 - förberedd: branch och teamyta skapade
-- förfinad: spec och ticket 01 i .scratch/issue-13/ (2d0a03d)
+- förfinad: spec och ticket 01 i .scratch/issue-13/ (0f0e7bd)
 - ticket 01: acceptansprov klart, baslinje 7 röda av 43, provtid 35 s (`prov/kor.sh`)
 
 ## Miljö

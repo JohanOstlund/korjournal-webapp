@@ -1,6 +1,6 @@
 # Risker, sprint issue-13
 
-Ägare: tester. S = sannolikhet, K = konsekvens (L/M/H). Status: ticket 01 testad på 49c36ac, inga defekter.
+Ägare: tester. S = sannolikhet, K = konsekvens (L/M/H). Status: ticket 01 testad på 9761810, inga defekter.
 
 ## Mätt före ändringen (next 14.2.10)
 

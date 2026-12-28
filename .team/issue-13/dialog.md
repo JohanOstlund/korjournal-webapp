@@ -17,3 +17,9 @@
 - Bevis: engångsprov mot byggd image och riktigt API, under 5 minuter.
 - Valt bort: 15/16 (förslag till backloggen vid avslut), ändringar i driftkonfigurationen (människans).
 - Spec och ticket 01 skrivna i `.scratch/issue-13/`.
+
+## Ticket 01: granskning (2026-12-28)
+- reviewer → facilitator: en formulering i teamytan var inte neutral (mot PO:s beslut i runda 2). Ingen defekt i koden.
+- facilitator: branchen var inte pushad, så meningen togs bort även ur historiken före första push. Commit-hashar i teamytan är uppdaterade.
+- reviewer → tester: statiskt.js ska kräva `vulnerabilities` i audit-svaret. Skickat till testaren.
+- architect: ingen designglidning. tester: alla kriterier uppfyllda, 45 kontroller, 0 röda.
