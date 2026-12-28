@@ -84,3 +84,9 @@ team/issue-13 (PR #16, klar, inte mergad): rör web/ och CHANGELOG.md.
 - Ticket 01: acceptanstester röda (bef0028), bygget pågår.
 - Ticket 01 klar (96db109). Ticket 02: acceptanstester skrivs.
 - Ticket 02 klar (746e88a). Ticket 03 byggd (3965206), granskas och testas.
+- Ticket 03-05 klara (HEAD 50cdecf före avslut). origin/main inmergad, CI-jobben gröna lokalt.
+- Avslutad 2026-12-28: rapport, förslag #17-#23, PR.
+
+## Körningar
+
+- 2026-12-28, id 09dc8ad4: hela sprinten.

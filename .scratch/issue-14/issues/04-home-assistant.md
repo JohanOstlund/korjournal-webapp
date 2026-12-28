@@ -17,3 +17,5 @@ Tillägg utanför repot; facilitatorn ger sökvägen.
 Mutation: fordonslåset stängdes tillfälligt av. Rött: `test_annat_fordon_an_det_kopplade_ger_409_utan_anrop_till_ha[poll|force]`. Återställt.
 
 Dokument: README (avsnittet Home Assistant), CHANGELOG (`Unreleased` / `Fixed`).
+
+Förslag till backloggen: https://github.com/JohanOstlund/korjournal-webapp/issues/19

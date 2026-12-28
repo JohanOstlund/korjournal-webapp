@@ -17,3 +17,5 @@ Tillägg utanför repot; facilitatorn ger sökvägen.
 Mutation: ägarfiltret i `delete_trip` togs tillfälligt bort. Rött: `test_en_annans_resa_kan_inte_andras_tas_bort_eller_avslutas`. Återställt.
 
 Dokument: README (avsnittet API-token, raden för radering av användare), CHANGELOG (`Unreleased` / `Fixed`).
+
+Förslag till backloggen: https://github.com/JohanOstlund/korjournal-webapp/issues/22

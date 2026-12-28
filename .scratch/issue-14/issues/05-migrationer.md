@@ -15,3 +15,5 @@
 Mutation: kolumnen i migration 002 lades tillfälligt inte till. Rött: `test_data_finns_kvar_efter_uppgradering` och `test_uppgraderad_databas_stammer_med_en_nyskapad`. Återställt.
 
 Dokument: README (Felsökning, DB/migration), CHANGELOG (`Unreleased` / `Fixed`).
+
+Förslag till backloggen: https://github.com/JohanOstlund/korjournal-webapp/issues/23

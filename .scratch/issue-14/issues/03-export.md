@@ -17,3 +17,5 @@ Tillägg utanför repot; facilitatorn ger sökvägen.
 Mutation: årets övre gräns i exporten flyttades tillfälligt ett år. Rött: `test_arets_forsta_och_sista_dag_hor_till_aret[csv|pdf]`. Återställt.
 
 Dokument: CHANGELOG (`Unreleased` / `Fixed`). README behövde inget: exportens vägar och parametrar är oförändrade.
+
+Förslag till backloggen: https://github.com/JohanOstlund/korjournal-webapp/issues/18, https://github.com/JohanOstlund/korjournal-webapp/issues/21
