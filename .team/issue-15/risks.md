@@ -61,3 +61,13 @@ Utanför: nginx-grinden, riktig iPhone/PWA, riktig Home Assistant (skrivflödet 
 ## Baslinje 14.2.35 (prov `a3513e6`)
 
 R1-R8 gröna utom R8:s K-f: menyklick efter borttagen cookie ger inte `/login`, i båda webbläsarna och även på en 16-kopia (troligen förhämtade sidor i klientcachen, inte verifierat). R9: rätt år, konsolfel före och efter. Nytt, lågt: en resa kortare än en klockminut går inte att spara om utan att ändra tiden.
+
+## Efter ticket 01 (`2138ff1`)
+
+Provet 71/0. R1-R9 och R11 täckta enligt tabellen; R4, R5: ingen platshållare kvar, imagen startar och kör som `nextjs`. R9: samma år som före, färre konsolfel. R10, R12-R14 accepterade som förut.
+
+| # | Risk | S | K | Hantering |
+|---|---|---|---|---|
+| R15 | `proxy` i 16 kapar kroppar över 10 MB på väg genom `/api` (422 i stället för 200) | L | L | **Accepterad**: appen skickar bara små kroppar, och utifrån går `/api` förbi Next |
+
+Fanns före bytet, inte rättat här: en resa kan avslutas med lägre slutmätarställning än start utan varning (kortet visar "100.5 → 90", sträckan "–"), lika på 14.2.35 och 16.
