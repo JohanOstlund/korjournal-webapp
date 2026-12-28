@@ -69,3 +69,11 @@ Kvar efter utforskningen (stoppar inte ticketen):
 | R1 | `nan`/`inf` i mätarställning eller sträcka, och år 1 med offset, ger 500. | L/L | Förslag till backloggen |
 | R2 | En klient som skickar lokal tid utan tidszon som `started_at` och avslutar utan `ended_at` får nu 400 för korta resor (lokal tid ligger före UTC). Webben skickar ingen tid. | L/M | Nämn i rapporten till människan |
 | R3 | Marginalen för avrundning gäller bara finish. `PUT` på en pågående resa med slut 123456,9 mot sparad start 123457 ger 400. | L/L | Försvinner när P2 rättas |
+
+## Efter ticket 02 (testat på 47f7def)
+
+Täckt av sviten: P1, P8, behörighetskriterierna i specen.
+
+| # | Iakttagelse | S/K | Förslag |
+|---|---|---|---|
+| R4 | `POST /auth/tokens` ger 500 för orimligt stort `expires_days` och för `name` över 100 tecken. | L/L | Förslag till backloggen, ihop med R1 |
