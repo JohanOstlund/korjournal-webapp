@@ -33,6 +33,7 @@ Repot saknar tester. CI kontrollerar att API:t startar, att det går att logga i
 | po | a8d32c21c8a4b899b |
 | architect | a033db1808bfd5b5b |
 | tester | a6115e80f77b37207 |
+| developer | ad2b79de35665955f |
 
 ## Verifiering
 
@@ -79,3 +80,7 @@ team/issue-13 (PR #16, klar, inte mergad): rör web/ och CHANGELOG.md.
 ## Läge
 
 - Förberedelse klar, grillning startar.
+- Grillning klar (2 rundor): spec och 5 tickets i .scratch/issue-14/. Uppdelningen granskas.
+- Ticket 01: acceptanstester röda (bef0028), bygget pågår.
+- Ticket 01 klar (96db109). Ticket 02: acceptanstester skrivs.
+- Ticket 02 klar (746e88a). Ticket 03 byggd (3965206), granskas och testas.
