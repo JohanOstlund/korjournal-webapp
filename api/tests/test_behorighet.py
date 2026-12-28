@@ -1,11 +1,9 @@
 """Behörighet: inloggning, adminvägar, att ingen når en annans data, API-token, radera användare."""
-import io
-
 import pytest
-from pypdf import PdfReader
 from sqlalchemy import create_engine, text
 
 from conftest import LOSENORD
+from pdftext import pdf_text
 
 OPPNA = {("post", "/auth/login"), ("post", "/auth/token"), ("post", "/auth/logout"), ("get", "/health")}
 
@@ -172,8 +170,7 @@ def test_listor_och_export_visar_bara_egna_uppgifter(ny_anvandare, regnr):
     assert ok(b.get("/auth/tokens")).json() == []
     csv = ok(b.get("/exports/journal.csv", params={"year": 2025})).content.decode("utf-8-sig")
     pdf = ok(b.get("/exports/journal.pdf", params={"year": 2025})).content
-    pdf_text = " ".join(sida.extract_text() for sida in PdfReader(io.BytesIO(pdf)).pages)
-    for text in (csv, pdf_text):
+    for text in (csv, pdf_text(pdf)):
         assert "EgetArende" in text
         assert "Hemlig" not in text
 
