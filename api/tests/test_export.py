@@ -160,3 +160,19 @@ def test_resa_strax_efter_nyar_svensk_tid_hor_till_det_nya_aret(anvandare, regnr
     text = r.content.decode("utf-8-sig") if format == "csv" else utan_blanksteg(pdf_text(r.content))
 
     assert "2025-01-01" in text
+
+
+def test_fritext_syns_ordagrant_i_pdf(anvandare, regnr):
+    falt = {
+        "purpose": "Möte <b>x</b> & <AB> &amp; 3<4",
+        "driver_name": "Bo <i> & co",
+        "start_address": "A<B>& gatan",
+        "end_address": "C > D <br/> E & F",
+    }
+    bil = f"{regnr}<&>"
+    skapa(anvandare, bil, "2025-02-01", **falt)
+
+    text = pdf(anvandare)
+
+    for varde in [bil, *falt.values()]:
+        assert utan_blanksteg(varde) in text, varde

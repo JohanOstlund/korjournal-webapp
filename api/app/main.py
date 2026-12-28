@@ -1103,8 +1103,9 @@ def export_csv(
             v.reg_no, datum,
             t.start_address or "",
             t.end_address or "",
-            t.start_odometer_km or "", t.end_odometer_km or "",
-            t.distance_km or "",
+            # csv skriver None som tomt fält; 0 ska stå kvar.
+            t.start_odometer_km, t.end_odometer_km,
+            t.distance_km,
             t.purpose or "",
             t.driver_name or "",
             "Tjänst" if t.business else "Privat",

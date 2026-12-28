@@ -1,6 +1,7 @@
 from io import BytesIO
 from typing import List, Dict, Any
 from collections import defaultdict
+from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
@@ -17,6 +18,11 @@ def _format_bool_tjanst(val):
     if val is False:
         return "Privat"
     return ""
+
+
+def _text(value) -> str:
+    """Fritext till en Paragraph, som annars tolkar <, > och & som markup."""
+    return escape(str(value or ""))
 
 
 def _page_fn(canvas, doc):
@@ -114,9 +120,9 @@ def render_journal_pdf(rows: List[Dict[str, Any]]) -> bytes:
                 except Exception:
                     pass
 
-            syfte = r.get("syfte", "") or ""
-            sa = r.get("start_adress") or ""
-            ea = r.get("slut_adress") or ""
+            syfte = _text(r.get("syfte"))
+            sa = _text(r.get("start_adress"))
+            ea = _text(r.get("slut_adress"))
 
             # Lägg adresser i samma cell (mindre grå text)
             if sa or ea:
@@ -131,8 +137,8 @@ def render_journal_pdf(rows: List[Dict[str, Any]]) -> bytes:
 
             row = [
                 Paragraph(str(datum), styles["Cell"]),
-                Paragraph(str(regnr), styles["Cell"]),
-                Paragraph(str(driver), styles["Cell"]),
+                Paragraph(_text(regnr), styles["Cell"]),
+                Paragraph(_text(driver), styles["Cell"]),
                 Paragraph(start_odo, styles["Cell"]),
                 Paragraph(end_odo, styles["Cell"]),
                 Paragraph(km_str, styles["Cell"]),

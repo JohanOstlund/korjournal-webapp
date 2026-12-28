@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** öppen
+**Status:** pågår
 
 Tillägg utanför repot; facilitatorn ger sökvägen.
 
@@ -13,3 +13,7 @@ Tillägg utanför repot; facilitatorn ger sökvägen.
 - [ ] CHANGELOG har rader för det användaren märker.
 - [ ] Strikt xfail (`raises=AssertionError`) för svensk tid och svenskt år.
 - [ ] En tillfällig mutation (t.ex. årsgränsen eller summan) ger rött test; noterat här.
+
+Mutation: årets övre gräns i exporten flyttades tillfälligt ett år. Rött: `test_arets_forsta_och_sista_dag_hor_till_aret[csv|pdf]`. Återställt.
+
+Dokument: CHANGELOG (`Unreleased` / `Fixed`). README behövde inget: exportens vägar och parametrar är oförändrade.
