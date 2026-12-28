@@ -1,6 +1,6 @@
 # Design issue-14: testsvit för API:t
 
-Underlag: `spikes/kor.sh` + `spikes/spike.py` (körd 2026-12-28, 18 s, mot MariaDB 11). Rader avser `api/app/main.py` på `8c0b043`.
+Underlag: `spikes/kor.sh` + `spikes/spike.py` (körd 2026-12-28, 18 s, mot MariaDB 11). Radnummer avser `api/app/main.py` på `8c0b043`, före sprintens ändringar; sök på funktionsnamnet.
 
 ## Sömmar
 
@@ -41,7 +41,8 @@ scripts/test-api.sh          lokalt: engångs-MariaDB + pytest
 ## Fixturer
 
 - **Databas per körning.** Sviten kräver `TEST_DATABASE_URL` (en server där den får skapa databaser). Den använder aldrig `DATABASE_URL`, som på utvecklarens maskin kan peka på driften. Den skapar `korjournal_test_<slump>` (utf8mb4), kör mot den och tar bort just den. Databasnamnet i URL:en ignoreras. Saknas variabeln: tydligt fel, inte skip, annars blir CI grön utan tester.
-- **En API-process per körning** på ledig port på 127.0.0.1. Miljön byggs från grunden: `HA_*`, `ADMIN_*`, `COOKIE_*`, `CORS_*`, `ENV` och `DATABASE_URL` ärvs inte. Väntan på `/health` har tidsgräns, och loggen skrivs ut om starten eller ett test faller.
+- **En API-process per körning** på ledig port på 127.0.0.1. Miljön byggs från grunden: bara `PATH`, `HOME` och `LANG` ärvs. Väntan på `/health` har tidsgräns, och loggen skrivs ut om starten eller ett test faller.
+- **Extra process:** `starta_api(extra_env, databas_url)` för test som behöver annan miljö eller egen databas (`ny_databas()`). `logga_in` och `ny_anvandare` tar `mot=` för att peka på den. Delar databas med `api` om ingen annan anges. Används sparsamt: ca 1 s per start. Kommandot `alembic` i ticket 05 ska få lika ren miljö; bryt då ut miljöbygget ur `ApiProcess` i stället för att kopiera det.
 - **Isolering: ny användare och nytt regnr per test**, inte tömning. Nästan all data hör till en användare. Användare skapas med `POST /admin/users`. Fordon och användarlistan är gemensamma, så ett test räknar aldrig rader i `/admin/users`; det letar efter sin egen användare.
 - **Klient = inloggad `httpx.Client`** med
   - egen `X-Forwarded-For` vid inloggning. uvicorn litar på huvudet från 127.0.0.1, så varje klient får egen räknare i inloggningsgränsen. Åtta inloggningar i rad provade.
@@ -51,6 +52,8 @@ scripts/test-api.sh          lokalt: engångs-MariaDB + pytest
 ## Per punkt
 
 1. **Resor.** Bara HTTP. "Omladdning" i #2 = `GET /trips` och sedan `POST /trips/finish` utan `purpose`: syftet står kvar. Fasta datum utan tidszon i testdata. Mätarvärden med högst sex siffror där testet inte gäller FLOAT-felet (P2).
+   - Reglerna ligger samlade i `validate_trip`, som create, update och finish anropar. Tidszon räknas om i fälttypen `UtcDateTime`, så resten av koden ser bara naiv UTC.
+   - **FLOAT-marginal, bara i finish:** startvärdet läses avrundat ur databasen, så `float_slack` släpper igenom en halv enhet i sjätte siffran (0,5 km vid 123 457; 0,005 km vid 1 000). Skillnaden blir då 0, aldrig negativ. Create och update jämför två värden ur samma anrop och har ingen marginal. Känd kant: ändras en resa med `PUT` med det avrundade startvärdet och ett nytt slutvärde strax under ger det 400; användaren kan rätta startvärdet. `float_slack` ska bort när kolumnen blir DOUBLE.
 2. **Behörighet.** Två användare och admin. `POST /auth/tokens` svarar 500 i dag (rad 303-306: `datetime` i `JSONResponse`) men sparar token. Måste rättas här: `model_dump(mode="json")`.
 3. **Export.** CSV: avkoda `utf-8-sig`, läs med `csv`, `;` som avgränsare. CSV har ingen summarad; testet summerar kolumnen. PDF: text med `pypdf`, normalisera blanksteg, kontrollera rader, `Månadssumma` och `Totalt`. Å, ä, ö går att läsa ut (provat).
 4. **Home Assistant.** Pollens gräns är 10 s och hårdkodad (rad 638): ett enda test tar 10 s. Force körs med `wait_seconds=0` (parametern finns, rad 655). Force-anropets 60 s testas inte. Ingen ny inställning för tidsgränser.
@@ -93,7 +96,7 @@ Standardvärden jämförs inte: 001 ger `is_admin` `DEFAULT 0`, modellen inget. 
 
 `web/` rörs inte här. README rörs inte av dem.
 
-## Uppdelning (preliminärt fem tickets, ryms)
+## Uppdelning (fem tickets, 1 är byggd)
 
 1. Skelett + resor: fixturer, `scripts/test-api.sh`, CI-steg, README. Blockerar resten. Störst: börja med ett enda resetest grönt i CI, sedan resten av punkt 1.
 2. Behörighet + rättning av `/auth/tokens`.
@@ -101,7 +104,7 @@ Standardvärden jämförs inte: 001 ger `is_admin` `DEFAULT 0`, modellen inget. 
 4. Home Assistant.
 5. Migrationer + rättning av `env.py`.
 
-2-5 är oberoende av varandra; bara `conftest.py` är gemensam, och bara 2 och 4 (om HA-felen rättas) rör `main.py`.
+2-5 är oberoende i sak. Filer som delas: `main.py` rörs av 2 (token, radering), 3 (0 i CSV) och 4 (HA-fel), i skilda funktioner; `CHANGELOG.md` rörs av alla; `conftest.py` av 4 och 5. Bygg dem därför i följd, inte parallellt.
 
 ## Gräns för rättningar här
 
