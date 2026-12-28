@@ -8,6 +8,7 @@ Fixturer:
   ny_databas   ny_databas() ger URL:en till en tom, egen databas
   logga_in     logga_in(namn, lösenord, mot=api) ger en inloggad klient
   ny_anvandare ny_anvandare(mot=api) skapar en användare och loggar in den
+  ny_klient    ny_klient(mot=api) ger en klient utan inloggning
   admin, anvandare, regnr
 """
 import itertools
@@ -158,10 +159,11 @@ def starta_api(request):
 
 
 @pytest.fixture
-def logga_in(api):
+def ny_klient(api):
+    """En klient utan inloggning, med egen klientadress."""
     klienter = []
 
-    def logga_in_som(namn, losenord, mot=None):
+    def skapa(mot=None):
         n = next(_ip)
         klient = httpx.Client(
             base_url=(mot or api).url,
@@ -173,13 +175,22 @@ def logga_in(api):
             headers={"X-Forwarded-For": f"10.{n >> 16 & 255}.{n >> 8 & 255}.{n & 255}"},
         )
         klienter.append(klient)
+        return klient
+
+    yield skapa
+    for klient in klienter:
+        klient.close()
+
+
+@pytest.fixture
+def logga_in(ny_klient):
+    def logga_in_som(namn, losenord, mot=None):
+        klient = ny_klient(mot)
         r = klient.post("/auth/login", json={"username": namn, "password": losenord})
         assert r.status_code == 200, r.text
         return klient
 
-    yield logga_in_som
-    for klient in klienter:
-        klient.close()
+    return logga_in_som
 
 
 @pytest.fixture
