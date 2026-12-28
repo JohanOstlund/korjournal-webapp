@@ -52,3 +52,8 @@ Till förslagen vid sprintens slut: avrundningen, svensk tid i export, övriga f
 
 - 0 visas som tom ruta i PDF: rättas nu i ticket 03. Samma fel som i CSV, och några rader. Specen förtydligad.
 - Till backloggen: mycket lång fritext fäller hela årets PDF-export; fritexten har ingen längdgräns.
+
+## po, demo ticket 03
+
+- Godkänd och `klar`.
+- Till backloggen: R5 (mycket långt syfte eller adress ger 500 för hela årets PDF, medel; samma sak som förra raden om lång fritext); R6 (tecken utanför PDF-typsnittet); R7 slås ihop med R1 och R4; README anger fel vägar för HA-inställningarna (ihop med övriga README-fel).

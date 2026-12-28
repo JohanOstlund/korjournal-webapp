@@ -4,15 +4,15 @@
 
 **Blocked by:** 01
 
-**Status:** pågår
+**Status:** klar
 
 Tillägg utanför repot; facilitatorn ger sökvägen.
 
-- [ ] Kriterierna under "Export".
-- [ ] Rättat: 0 skrivs som `0` i CSV.
-- [ ] CHANGELOG har rader för det användaren märker.
-- [ ] Strikt xfail (`raises=AssertionError`) för svensk tid och svenskt år.
-- [ ] En tillfällig mutation (t.ex. årsgränsen eller summan) ger rött test; noterat här.
+- [x] Kriterierna under "Export".
+- [x] Rättat: 0 skrivs som `0` i CSV.
+- [x] CHANGELOG har rader för det användaren märker.
+- [x] Strikt xfail (`raises=AssertionError`) för svensk tid och svenskt år.
+- [x] En tillfällig mutation (t.ex. årsgränsen eller summan) ger rött test; noterat här.
 
 Mutation: årets övre gräns i exporten flyttades tillfälligt ett år. Rött: `test_arets_forsta_och_sista_dag_hor_till_aret[csv|pdf]`. Återställt.
 
