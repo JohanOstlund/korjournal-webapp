@@ -1,6 +1,6 @@
 # Risker, sprint issue-13
 
-Ägare: tester. S = sannolikhet, K = konsekvens (L/M/H). Status: acceptansprovet finns, baslinje mätt före ändringen.
+Ägare: tester. S = sannolikhet, K = konsekvens (L/M/H). Status: ticket 01 testad på 49c36ac, inga defekter.
 
 ## Mätt före ändringen (next 14.2.10)
 
@@ -41,6 +41,12 @@ Utanför provet: den riktiga nginx-grinden och iPhone-PWA:n. Grinden går direkt
 ## Täckning (`prov/kor.sh`, ticket 01)
 
 R1, R2, R3: `http`. R4, R6: `webb` och platshållarkontrollen. R5: `http` (start). R7: `statiskt`. R8: PR-texten, kontrolleras för hand. R9: PR-texten. Inte täckt: nginx-grinden, iPhone-PWA:n, gammal service worker-cache över ett versionsbyte.
+
+## Efter ticket 01
+
+- `prov/kor.sh`: 43 kontroller, 0 röda. CI-jobbet `api` grönt.
+- Differens 14.2.10 mot 14.2.35, 117 anrop: skillnader bara på `/_next/image` (väntat, 404) och en `Cache-Control` på en 404-sida. Cookieflaggor lika, `Secure` följer `X-Forwarded-Proto`. CSV med åäö identisk med API:ts eget svar.
+- Kvar oprövat: nginx-grinden, iPhone-PWA:n, gammal service worker-cache över versionsbytet (accepterad).
 
 ## Frågor
 
