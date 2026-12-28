@@ -159,6 +159,16 @@ def test_resa_med_hog_matarstallning_gar_att_avsluta(anvandare, regnr, slutvarde
     assert resor(anvandare, regnr)[0]["ended_at"] is not None
 
 
+@pytest.mark.parametrize("slutvarde", [123455, 123456])
+def test_avrundningsmarginalen_slapper_inte_igenom_ett_lagre_varde(anvandare, regnr, slutvarde):
+    trip = starta(anvandare, regnr, start_odometer_km=123456.7)
+
+    r = avsluta(anvandare, trip, end_odometer_km=slutvarde)
+
+    assert r.status_code == 400, f"{r.status_code} {r.text}"
+    assert resor(anvandare, regnr)[0]["ended_at"] is None
+
+
 @pytest.mark.xfail(
     raises=AssertionError,
     reason="Orättat: FLOAT-kolumnen avrundar mätarställningar från 100 000 km. Förslag läggs vid sprintens slut.",
