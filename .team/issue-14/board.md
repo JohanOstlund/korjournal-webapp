@@ -30,10 +30,47 @@ Repot saknar tester. CI kontrollerar att API:t startar, att det går att logga i
 
 | Roll | Agent-id |
 |---|---|
+| po | a8d32c21c8a4b899b |
+| architect | a033db1808bfd5b5b |
+| tester | a6115e80f77b37207 |
 
 ## Verifiering
 
-(hämtas av arkitekten ur .github/workflows/ci.yml)
+CI-jobben i `.github/workflows/ci.yml` har inga `paths`-filter: **båda körs på varje PR**, även för dokumentrader. `docker-publish.yml` körs bara på taggar. Repot har ingen lint och ingen typkontroll av Python.
+
+**Jobb `api`** (mapp `api/`, Python 3.12, MariaDB 11). Miljö: `DATABASE_URL`, `SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` enligt ci.yml. `PORT` måste sättas lokalt, 8080 är driftens.
+- `pip install -r requirements.txt`
+- `PORT=<ledig> ../scripts/ci-smoke.sh` (startar appen, loggar in; bara mot en databas som får slängas)
+
+Nytt från ticket 1, enligt `design.md`:
+- CI, i `api/`: `pip install -r requirements-dev.txt && python -m pytest` med `TEST_DATABASE_URL`
+- Lokalt, från repots rot: `NAMN=korjournal-webapp-issue-14-test PYTHON=<venv>/bin/python scripts/test-api.sh`
+
+Hela `api`-jobbet lokalt som i CI, från repots rot (kör som skript, `trap` städar):
+
+```bash
+P=korjournal-webapp-issue-14
+trap 'docker stop $P-api-ci $P-db; docker network rm $P-ci' EXIT
+docker network create $P-ci
+docker run -d --rm --name $P-db --network $P-ci --memory 1g -e MARIADB_ROOT_PASSWORD=ci -e MARIADB_DATABASE=korjournal mariadb:11
+until docker exec $P-db healthcheck.sh --connect --innodb_initialized; do sleep 2; done
+U="mysql+pymysql://root:ci@$P-db:3306/korjournal?charset=utf8mb4"
+# Före ticket 1: byt requirements-dev.txt mot requirements.txt och ta bort pytest.
+timeout 600 docker run --rm --name $P-api-ci --network $P-ci --memory 4g -v "$PWD:/src:ro" \
+  -e DATABASE_URL="$U" -e TEST_DATABASE_URL="$U" \
+  -e SECRET_KEY=bara-for-ci-0123456789012345678901234567890123456789012345678901234567890 \
+  -e ADMIN_USERNAME=admin -e ADMIN_PASSWORD=Bara-for-ci-123 python:3.12 bash -c \
+  'cp -r /src/api /src/scripts /tmp/ && cd /tmp/api && pip install -q -r requirements-dev.txt && ../scripts/ci-smoke.sh && python -m pytest'
+```
+
+**Jobb `web`** (mapp `web/`, Node 20; värden saknar node, kör i docker): `npm ci && npm run build`
+
+```bash
+trap 'docker stop korjournal-webapp-issue-14-web' EXIT
+timeout 600 docker run --rm --name korjournal-webapp-issue-14-web --memory 4g -v "$PWD/web:/src:ro" \
+  -e NEXT_TELEMETRY_DISABLED=1 -e NEXT_PUBLIC_API_URL=/api node:20-alpine sh -c \
+  'cp -r /src /w && cd /w && rm -rf node_modules .next && npm ci && npm run build'
+```
 
 ## Andra sprintar i repot
 
