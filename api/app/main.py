@@ -17,6 +17,7 @@ from fastapi import FastAPI, Depends, Query, Response, HTTPException, Request, A
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_, text
 from pydantic import AfterValidator, BaseModel
@@ -159,6 +160,7 @@ def get_current_user(
                 raise HTTPException(401, "User not found")
             return u
         # prova som PAT
+        request.state.via_api_token = True
         pats = db.query(APIToken).filter(APIToken.revoked == False).all()
         for pat in pats:
             if verify_pat(token, pat.token_hash):
@@ -183,6 +185,12 @@ def get_current_user(
         raise HTTPException(401, "User not found")
     return u
 
+
+def get_session_user(request: Request, user: User = Depends(get_current_user)) -> User:
+    """Kräver en inloggad session: en API-token får inte hantera API-token."""
+    if getattr(request.state, "via_api_token", False):
+        raise HTTPException(403, "Logga in för att hantera API-token")
+    return user
 
 def get_admin_user(user: User = Depends(get_current_user)) -> User:
     """Dependency to verify admin privileges."""
@@ -303,7 +311,7 @@ class TokenOut(BaseModel):
 
 
 @protected.post("/auth/tokens", response_model=TokenOut)
-def create_token(payload: CreateTokenIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_token(payload: CreateTokenIn, user: User = Depends(get_session_user), db: Session = Depends(get_db)):
     from datetime import timedelta, datetime
     plain = gen_plain_api_token()
     hashed = hash_pat(plain)
@@ -320,7 +328,7 @@ def create_token(payload: CreateTokenIn, user: User = Depends(get_current_user),
     db.refresh(t)
     # Viktigt: returnera plaintext-token bara en gång (i header) så den inte skrivs i loggar
     return JSONResponse(
-        content=TokenOut.model_validate(t).model_dump(),
+        content=TokenOut.model_validate(t).model_dump(mode="json"),
         headers={"X-Plain-API-Token": plain}
     )
 
@@ -330,7 +338,7 @@ def list_tokens(user: User = Depends(get_current_user), db: Session = Depends(ge
     return [TokenOut.model_validate(t) for t in tokens]
 
 @protected.delete("/auth/tokens/{token_id}")
-def revoke_token(token_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def revoke_token(token_id: int, user: User = Depends(get_session_user), db: Session = Depends(get_db)):
     t = db.query(APIToken).filter(APIToken.id == token_id, APIToken.user_id == user.id).first()
     if not t:
         raise HTTPException(404, "Token not found")
@@ -598,7 +606,12 @@ def delete_user(
         raise HTTPException(400, "Kan inte ta bort sig själv")
 
     db.delete(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Det som hör till användaren pekar på raden; journalen raderas aldrig på köpet.
+        db.rollback()
+        raise HTTPException(409, "Användaren har resor, mallar, API-token eller inställningar och kan inte tas bort")
     logger.info(f"Admin {admin.username} deleted user: {user.username}")
     return {"status": "deleted"}
 

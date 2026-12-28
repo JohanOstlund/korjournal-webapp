@@ -161,6 +161,13 @@ curl -sX POST "$BASE/auth/token" -H "$CT" \
 
 **Skyddade anrop:** `Authorization: Bearer <token>`
 
+### API-token (för automationer)
+
+Skapas med `POST /auth/tokens` (`{"name": "...", "expires_days": 90}`, utan `expires_days`
+går den aldrig ut). Klartexten lämnas bara en gång, i svarshuvudet `X-Plain-API-Token`, och
+används sedan som `Bearer`. `GET /auth/tokens` listar och `DELETE /auth/tokens/{id}` återkallar.
+Att skapa och återkalla kräver inloggning; en API-token får `403`.
+
 ---
 
 ## API-översikt
@@ -211,7 +218,7 @@ mätarställningarna eller blir tom.
 |-------|----------|-------------|
 | `GET` | `/admin/users` | Lista användare |
 | `POST` | `/admin/users` | Skapa användare |
-| `DELETE` | `/admin/users/{id}` | Ta bort användare |
+| `DELETE` | `/admin/users/{id}` | Ta bort användare (`409` om den har resor, mallar, token eller inställningar) |
 
 ### Home Assistant
 

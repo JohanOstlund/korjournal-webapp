@@ -12,6 +12,9 @@ All notable changes to this project will be documented in this file.
   räknas nu om till UTC (08:00). Redan sparade resor ändras inte. Att blanda tid
   med och utan tidszon gav ett serverfel.
 - **Sträckan låg kvar** när mätarställningarna togs bort ur en resa.
+- **API-token gick inte att skapa.** `POST /auth/tokens` svarade med serverfel.
+- **Att ta bort en användare med data** gav ett serverfel. Nu kommer `409` med en
+  förklaring, och inget raderas.
 
 ## [2.3.2] - 2026-11-06
 ### Fixed

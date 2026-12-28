@@ -256,3 +256,21 @@ def test_sjatte_inloggningsforsoket_pa_en_minut_ger_429(anvandare, ny_klient, va
 
     assert fel == [401] * 5
     assert r.status_code == 429, f"{r.status_code} {r.text}"
+
+
+def test_api_token_far_varken_skapa_eller_aterkalla_tokens(anvandare, ny_klient):
+    forsta_id, forsta = skapa_token(anvandare)
+    andra_id, andra = skapa_token(anvandare)
+    automation = med_token(ny_klient, forsta)
+    fore = ok(anvandare.get("/auth/tokens")).json()
+
+    svar = [
+        automation.post("/auth/tokens", json={"name": "ny"}),
+        automation.delete(f"/auth/tokens/{andra_id}"),
+        automation.delete(f"/auth/tokens/{forsta_id}"),
+    ]
+
+    assert [r.status_code for r in svar] == [403, 403, 403], [r.text for r in svar]
+    assert ok(anvandare.get("/auth/tokens")).json() == fore
+    assert ok(automation.get("/auth/tokens")).json() == fore
+    ok(med_token(ny_klient, andra).get("/trips"))
