@@ -62,3 +62,9 @@ Ja till båda. Kriterium 4 omfattar nu ogiltig cookie och mjuk navigering (`RSC:
 - **Till backloggen när sprinten avslutas, båda låg** (rader i `docs/backlog/`):
   - Med utgången session står sidan kvar med "Fel: GET ... 401" efter menyklick, i stället för att visa inloggningen.
   - En resa kortare än en klockminut går inte att redigera utan att tiden ändras.
+
+## Demo och avslut (po, 2026-12-28)
+
+- Ticket 01 godkänd. R15 godtas.
+- Inga nya issues: #15 är ett förslag, och inget fynd är högt. Raderna står i `docs/backlog/issue-15.md`.
+- "Lägre slutmätarställning utan varning" tas inte upp: #14 (PR #24, mergad) avvisar det redan i API:t.
