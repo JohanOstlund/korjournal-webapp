@@ -22,7 +22,7 @@ Webben byggs med Next.js 16, som får säkerhetsrättelser, och `npm audit --omi
 8. Som förare vill jag spara mina inställningar och hitta dem kvar.
 9. Som förare vill jag exportera min körjournal som PDF och CSV.
 10. Som förare vill jag byta sida i menyn utan att något går sönder.
-11. Som förare med utgången session vill jag hamna på inloggningen.
+11. Som förare med utgången session ska inga uppgifter visas för mig, och jag ska komma till inloggningen när sidan laddas om.
 12. Som förare vill jag kunna använda appen från hemskärmen som förut.
 13. Som administratör vill jag att adminsidan fungerar som förut.
 14. Som utloggad besökare ska jag inte se någon av appens sidor eller kunna hämta data.
@@ -57,7 +57,7 @@ Webben byggs med Next.js 16, som får säkerhetsrättelser, och `npm audit --omi
 7. **Resa (K-b).** Given inloggad, when man anger regnr `PRV123` och start `1000`, väljer "Starta resa", anger slut `1042,5` och väljer "Avsluta resa", then listan och API:t visar 42,5 km. Ett ändrat syfte via "Redigera" finns kvar efter omladdning. Efter "Ta bort" och bekräftelse är resan borta.
 8. **Mall och inställningar (K-c).** Given en mall "Kundbesök" skapad på `/templates`, when den väljs på `/`, then fälten fylls i med mallens värden. Given entiteten `sensor.prov_odometer` sparad på `/settings`, when sidan laddas om, then den står kvar.
 9. **Export (K-d).** Given en resa för `PRV123` år 2026, when man klickar "PDF", then svaret är `application/pdf` med regnumret; "CSV" ger filen med resan. Utloggad ger `GET /api/exports/journal.pdf` 401.
-10. **Utgången session (K-f).** Given en inloggad sida där sessionscookien tas bort, when man klickar en menylänk, then man hamnar på `/login`.
+10. **Utgången session (K-f).** Given en inloggad sida där sessionscookien tas bort, when man klickar en menylänk, till exempel "Mallar", then visas inga resor eller uppgifter, och en omladdning ger `/login`. Att sidan först står kvar med "Fel: GET /templates 401" är samma som på 14.2.35 och godtas.
 11. **API genom webben.** Given inloggad, when man skapar, ändrar och tar bort via `/api`, then svaren är som i baslinjen. Utloggad ger `/api/auth/me` 401, inte en redirect.
 12. **Oförändrat i övrigt.** `/_next/image` ger 404. `/sw.js`, manifest och ikoner ger 200 utloggad.
 13. **Dokument.** README säger Next.js 16 och React 19. CHANGELOG har raden, webbläsarkravet och att web-imagen måste byggas om.
@@ -77,6 +77,7 @@ Webben byggs med Next.js 16, som får säkerhetsrättelser, och `npm audit --omi
 - Nya funktioner, lint, React Compiler, `overrides`.
 - Ändringar i API:t, nginx-grinden eller annan driftkonfiguration.
 - Testsvit (#14).
+- Att ett menyklick med utgången session direkt ska leda till inloggningen. Det gör det inte i dag heller.
 - Årtalet som förrenderas vid bygget, om baslinjen visar samma fel som 16.
 
 ## Further Notes

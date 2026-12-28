@@ -55,3 +55,10 @@
 ## Testarens förslag efter specen (po, 2026-12-28)
 
 Ja till båda. Kriterium 4 omfattar nu ogiltig cookie och mjuk navigering (`RSC: 1`, utan `_rsc` i `returnTo`). PR-texten får inte antyda att WebKit-varvet bevisar golvet Safari 16.4.
+
+## Kriterium 10 efter baslinjen (po, 2026-12-28)
+
+- **Rättas inte i sprinten.** Felet finns redan på 14.2.35, inga uppgifter visas och en omladdning ger `/login`. Sprintens mål är att bytet inte märks. Kriterium 10 och berättelse 11 är omskrivna. Valde bort `prefetch={false}`: orsaken är inte verifierad.
+- **Till backloggen när sprinten avslutas, båda låg** (rader i `docs/backlog/`):
+  - Med utgången session står sidan kvar med "Fel: GET ... 401" efter menyklick, i stället för att visa inloggningen.
+  - En resa kortare än en klockminut går inte att redigera utan att tiden ändras.
