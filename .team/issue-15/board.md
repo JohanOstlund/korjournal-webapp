@@ -6,7 +6,7 @@ Tracker: lokal, `.scratch/issue-15/` (repot har ingen `docs/agents/issue-tracker
 Parallell sprint: #14 (testsvit för API:t), branch `team/issue-14`, pågår.
 
 ## Verifiering (alla CI-jobb i `.github/workflows/ci.yml`, inga `paths`-filter)
-- api: `cd api && pip install -r requirements.txt && ../scripts/ci-smoke.sh` mot MariaDB 11 (env enligt ci.yml)
+- api: `cd api && pip install -r requirements-dev.txt && ../scripts/ci-smoke.sh && python -m pytest` mot MariaDB 11 (env enligt ci.yml, även `TEST_DATABASE_URL`; lokalt alternativ för sviten: `scripts/test-api.sh`)
 - web: `cd web && npm ci && NEXT_PUBLIC_API_URL=/api npm run build` (Node 20)
 - issuets egna: `npm audit --omit=dev`, `docker build web`, imagen startar
 - Färdiga docker-kommandon: `.team/issue-13/design.md`, prov: `.team/issue-13/prov/kor.sh`
