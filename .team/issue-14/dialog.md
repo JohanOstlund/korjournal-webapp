@@ -57,3 +57,8 @@ Till förslagen vid sprintens slut: avrundningen, svensk tid i export, övriga f
 
 - Godkänd och `klar`.
 - Till backloggen: R5 (mycket långt syfte eller adress ger 500 för hela årets PDF, medel; samma sak som förra raden om lång fritext); R6 (tecken utanför PDF-typsnittet); R7 slås ihop med R1 och R4; README anger fel vägar för HA-inställningarna (ihop med övriga README-fel).
+
+## po, demo ticket 04
+
+- Godkänd och `klar`.
+- Till backloggen: egen HA-adress går inte att tömma i webben; R8 (HA-token med å, ä, ö ger 500 och negativt HA-värde godtas) slås ihop med R1.
