@@ -183,3 +183,14 @@ def test_fritext_syns_ordagrant_i_pdf(anvandare, regnr):
 
     for varde in [bil, *falt.values()]:
         assert utan_blanksteg(varde) in text, varde
+
+
+def test_adress_i_fritext_hamtas_aldrig(anvandare, regnr, latsas_ha):
+    server = latsas_ha()
+    bild = f'<img src="{server.url}/b.png" width="5" height="5"/>'
+    skapa(anvandare, regnr, "2025-02-01", purpose=bild)
+
+    text = pdf(anvandare)
+
+    assert utan_blanksteg(bild) in text
+    assert server.anrop == []

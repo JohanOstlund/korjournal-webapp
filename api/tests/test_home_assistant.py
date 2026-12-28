@@ -164,8 +164,59 @@ def globalt(latsas_ha, starta_api, ny_anvandare):
 
 
 @pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+def test_egen_adress_utan_egen_token_far_inga_anrop(globalt, latsas_ha, vag):
+    _, klient = globalt
+    egen = latsas_ha()
+    klient.put("/settings", json={"ha_base_url": egen.url}).raise_for_status()
+
+    r = hamta(klient, vag)
+
+    assert egen.anrop == []
+    fel_i_klartext(r, 400)
+
+
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+def test_adress_som_bara_borjar_som_den_globala_raknas_som_egen(globalt, latsas_ha, vag):
+    ha, klient = globalt
+    egen = latsas_ha()
+    # Den globala adressen som användarnamnsdel; värden är i själva verket den egna.
+    lurig = f"{ha.url}@{egen.url.removeprefix('http://')}"
+    klient.put("/settings", json={"ha_base_url": lurig}).raise_for_status()
+
+    r = hamta(klient, vag)
+
+    assert egen.anrop == [] and ha.anrop == []
+    fel_i_klartext(r, 400)
+
+
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
 def test_utan_egna_installningar_anvands_det_globala(globalt, vag):
     ha, klient = globalt
+
+    r = hamta(klient, vag)
+
+    assert r.status_code == 200, r.text
+    assert {a.auth for a in ha.anrop} == {"Bearer global-token"}
+
+
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+def test_egen_adress_och_egen_token_skickar_bara_den_egna(globalt, latsas_ha, vag):
+    ha, klient = globalt
+    egen = latsas_ha()
+    koppla(klient, egen.url)
+
+    r = hamta(klient, vag)
+
+    assert r.status_code == 200, r.text
+    assert {a.auth for a in egen.anrop} == {"Bearer egen-token"}
+    assert ha.anrop == []
+
+
+@pytest.mark.parametrize("snedstreck", ["", "/"], ids=["lika", "med-snedstreck"])
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+def test_egen_adress_lika_med_den_globala_anvander_global_token(globalt, vag, snedstreck):
+    ha, klient = globalt
+    klient.put("/settings", json={"ha_base_url": ha.url + snedstreck}).raise_for_status()
 
     r = hamta(klient, vag)
 

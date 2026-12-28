@@ -246,6 +246,9 @@ mätarställningarna eller blir tom.
 Svarar HA inte i tid ger API:t `504`; går HA inte att nå, svarar med fel eller inte med
 ett tal blir det `502`.
 
+`HA_TOKEN` används bara mot `HA_BASE_URL`. Den som sparar en egen adress under *Inställningar*
+måste också spara en egen token, annars svarar API:t `400`.
+
 ### Bilar utan Home Assistant
 
 HA-inställningen gäller **en** användare, inte ett fordon. Kör du flera bilar
