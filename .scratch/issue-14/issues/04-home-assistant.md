@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** öppen
+**Status:** pågår
 
 Tillägg utanför repot; facilitatorn ger sökvägen.
 
@@ -13,3 +13,7 @@ Tillägg utanför repot; facilitatorn ger sökvägen.
 - [ ] CHANGELOG har rader för det användaren märker.
 - [ ] Testmiljön ärver inga `HA_*`-variabler. Force körs utan väntan.
 - [ ] En tillfällig mutation (t.ex. fordonslåset) ger rött test; noterat här.
+
+Mutation: fordonslåset stängdes tillfälligt av. Rött: `test_annat_fordon_an_det_kopplade_ger_409_utan_anrop_till_ha[poll|force]`. Återställt.
+
+Dokument: README (avsnittet Home Assistant), `.env.example`, CHANGELOG (`Unreleased` / `Fixed`).

@@ -153,3 +153,39 @@ def test_det_kopplade_fordonet_far_sitt_varde(anvandare, ha, vag):
 def test_utan_installningar_anropas_inget_ha(anvandare, vag):
     # Testmiljön ärver inga HA_*-variabler; annars hade det här kunnat nå ett riktigt HA.
     fel_i_klartext(hamta(anvandare, vag), 400)
+
+
+@pytest.fixture
+def globalt(latsas_ha, starta_api, ny_anvandare):
+    """En API-process med globalt HA i miljön: (globalt låtsas-HA, ny användare mot den processen)."""
+    ha = latsas_ha()
+    process = starta_api({"HA_BASE_URL": ha.url, "HA_TOKEN": "global-token", "HA_ODOMETER_ENTITY": "sensor.global"})
+    return ha, ny_anvandare(mot=process)
+
+
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+def test_utan_egna_installningar_anvands_det_globala(globalt, vag):
+    ha, klient = globalt
+
+    r = hamta(klient, vag)
+
+    assert r.status_code == 200, r.text
+    assert {a.auth for a in ha.anrop} == {"Bearer global-token"}
+
+
+HEMLIGT = "svarskropp-som-inte-far-synas"
+
+
+@pytest.mark.parametrize("vag,ha_vag,status,kropp", [
+    (POLL, "/api/states/", 500, HEMLIGT.encode()),
+    (FORCE, "/api/services/kia_uvo/force_update", 500, HEMLIGT.encode()),
+    (POLL, "/api/states/", 200, {"state": HEMLIGT}),
+    (POLL, "/api/states/", 200, HEMLIGT.encode()),
+], ids=["poll-fel", "force-fel", "state-text", "inte-json"])
+def test_has_svar_speglas_inte_i_felet(anvandare, ha, vag, ha_vag, status, kropp):
+    ha.svarar(ha_vag, status, kropp)
+
+    r = hamta(anvandare, vag)
+
+    assert r.status_code >= 400
+    assert HEMLIGT not in r.text

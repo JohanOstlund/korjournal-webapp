@@ -202,8 +202,12 @@ def get_ha_config(db: Session, user: User):
     """Get per-user HA settings with ENV fallback."""
     h = db.query(HASetting).filter(HASetting.user_id == user.id).first()
 
-    base = h.base_url if h and h.base_url else os.getenv("HA_BASE_URL")
-    token = h.token if h and h.token else os.getenv("HA_TOKEN")
+    own_base = ((h.base_url if h else None) or "").rstrip("/")
+    global_base = (os.getenv("HA_BASE_URL") or "").rstrip("/")
+    base = own_base or global_base
+    token = h.token if h else None
+    if not token and base == global_base:
+        token = os.getenv("HA_TOKEN")
     entity = h.odometer_entity if h and h.odometer_entity else os.getenv("HA_ODOMETER_ENTITY")
 
     domain = h.force_domain if h and h.force_domain else ENV_HA_FORCE_DOMAIN
@@ -664,6 +668,22 @@ def put_settings(payload: SettingsIn, user: User = Depends(get_current_user), db
     return get_settings(user, db)
 
 # ----- HA integration (per user) -----
+async def ha_request(method: str, url: str, timeout: int, **kwargs) -> httpx.Response:
+    """Anropa Home Assistant. Fel blir 502 eller 504: HA:s status och svar är inte API:ets egna."""
+    try:
+        async with httpx.AsyncClient(timeout=timeout, verify=HA_VERIFY_SSL) as client:
+            r = await client.request(method, url, **kwargs)
+    except httpx.TimeoutException:
+        logger.error(f"HA timed out after {timeout}s")
+        raise HTTPException(504, "Home Assistant svarade inte i tid")
+    except (httpx.HTTPError, httpx.InvalidURL) as e:
+        logger.error(f"HA unreachable: {e!r}")
+        raise HTTPException(502, "Det gick inte att nå Home Assistant")
+    if r.status_code not in (200, 201):
+        logger.error(f"HA request failed: {r.status_code} - {r.text}")
+        raise HTTPException(502, f"Home Assistant svarade med status {r.status_code}")
+    return r
+
 @protected.post("/integrations/home-assistant/poll")
 async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Poll Home Assistant for odometer value."""
@@ -675,17 +695,15 @@ async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db:
     url = f"{base}/api/states/{eid}"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
-    async with httpx.AsyncClient(timeout=10, verify=HA_VERIFY_SSL) as client:
-        r = await client.get(url, headers=headers)
-        if r.status_code != 200:
-            logger.error(f"HA poll failed: {r.status_code} - {r.text}")
-            raise HTTPException(r.status_code, f"HA states fetch failed: {r.text}")
-        data = r.json()
-        try:
-            value_km = float(data.get("state"))
-        except Exception:
-            raise HTTPException(500, f"Could not parse odometer state: {data.get('state')}")
-        at = datetime.utcnow()
+    r = await ha_request("GET", url, timeout=10, headers=headers)
+    try:
+        value_km = float(r.json()["state"])
+    except (ValueError, TypeError, KeyError):
+        value_km = math.nan
+    if not math.isfinite(value_km):
+        logger.error(f"HA gave no odometer value: {r.text}")
+        raise HTTPException(502, "Home Assistant gav inget tal som mätarställning")
+    at = datetime.utcnow()
     logger.info(f"HA poll successful for user {user.username}: {value_km} km")
     return {"status": "ok", "value_km": value_km, "entity": eid, "at": at.isoformat()}
 
@@ -705,11 +723,7 @@ async def ha_force_update_and_poll(
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
     # Force-anropet blockerar tills HA:s coordinator svarat (kan ta >20s)
-    async with httpx.AsyncClient(timeout=60, verify=HA_VERIFY_SSL) as client:
-        s = await client.post(svc_url, headers=headers, json=data_json or {})
-        if s.status_code not in (200, 201):
-            logger.error(f"HA force update failed: {s.status_code} - {s.text}")
-            raise HTTPException(s.status_code, f"HA service call failed: {s.text}")
+    await ha_request("POST", svc_url, timeout=60, headers=headers, json=data_json or {})
 
     logger.info(f"HA force update triggered for user {user.username}, waiting {wait_seconds}s...")
     await asyncio.sleep(wait_seconds)

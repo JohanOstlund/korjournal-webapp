@@ -241,6 +241,9 @@ mätarställningarna eller blir tom.
 
 ## Home Assistant (exempel)
 
+Svarar HA inte i tid ger API:t `504`; går HA inte att nå, svarar med fel eller inte med
+ett tal blir det `502`.
+
 ### Bilar utan Home Assistant
 
 HA-inställningen gäller **en** användare, inte ett fordon. Kör du flera bilar
