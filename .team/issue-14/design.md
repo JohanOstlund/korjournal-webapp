@@ -31,6 +31,7 @@ api/requirements-dev.txt     -r requirements.txt, pytest, pypdf (fasta versioner
 api/pytest.ini               testpaths = tests, xfail_strict = true
 api/tests/conftest.py        fixturer (nedan)
 api/tests/fake_ha.py         låtsas-HA
+api/tests/pdftext.py         text ur en PDF (används av export och behörighet)
 api/tests/test_resor.py  test_behorighet.py  test_export.py  test_home_assistant.py  test_migrationer.py
 api/tests/data/schema_fore_001.sql
 scripts/test-api.sh          lokalt: engångs-MariaDB + pytest
@@ -58,8 +59,8 @@ scripts/test-api.sh          lokalt: engångs-MariaDB + pytest
    - Vägar som kräver inloggad session, inte API-token, använder beroendet `get_session_user`.
    - Radering av användare förlitar sig på databasens `NOT NULL` och främmande nycklar (`IntegrityError` ger 409). En ny tabell som hör till en användare får skyddet bara om dess `user_id` är `NOT NULL`.
    - Testet jämför `/openapi.json` med sina listor: en ny väg måste in i `SKYDDADE` eller `OPPNA`. Klienter utan inloggning fås med fixturen `ny_klient`.
-3. **Export.** CSV: avkoda `utf-8-sig`, läs med `csv`, `;` som avgränsare. CSV har ingen summarad; testet summerar kolumnen. PDF: text med `pypdf`, normalisera blanksteg, kontrollera rader, `Månadssumma` och `Totalt`. Å, ä, ö går att läsa ut (provat).
-4. **Home Assistant.** Pollens gräns är 10 s och hårdkodad (rad 638): ett enda test tar 10 s. Force körs med `wait_seconds=0` (parametern finns, rad 655). Force-anropets 60 s testas inte. Ingen ny inställning för tidsgränser.
+3. **Export.** CSV: avkoda `utf-8-sig`, läs med `csv`, `;` som avgränsare. CSV har ingen summarad; testet summerar kolumnen. PDF: text med `pypdf`, normalisera blanksteg, kontrollera rader, `Månadssumma` och `Totalt`. Å, ä, ö går att läsa ut (provat). Fritext som går in i en `Paragraph` i `pdf.py` ska alltid genom `_text`.
+4. **Home Assistant.** Pollens gräns är 10 s och hårdkodad (rad 638): ett enda test tar 10 s. Force körs med `wait_seconds=0` (parametern finns, rad 655). Force-anropets 60 s testas inte. Ingen ny inställning för tidsgränser. Anrop till HA går genom `ha_request`, som gör om alla fel till 502 eller 504. Undantaget är cacheuppdateringen i force, som får misslyckas tyst och därför har kvar sitt eget anrop.
 5. **Migrationer.** Se nästa avsnitt.
 
 ## Migrationer: vad finns i dag
@@ -99,7 +100,7 @@ Standardvärden jämförs inte: 001 ger `is_admin` `DEFAULT 0`, modellen inget. 
 
 `web/` rörs inte här. README rörs inte av dem.
 
-## Uppdelning (fem tickets, 1 och 2 är byggda)
+## Uppdelning (fem tickets, 1-4 är byggda)
 
 1. Skelett + resor: fixturer, `scripts/test-api.sh`, CI-steg, README. Blockerar resten. Störst: börja med ett enda resetest grönt i CI, sedan resten av punkt 1.
 2. Behörighet + rättning av `/auth/tokens`.
