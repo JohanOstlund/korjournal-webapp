@@ -24,3 +24,7 @@ Underlag: `design.md` (444835c) och `risks.md` (3f408a4).
 - **Söm:** ja till HTTP-exporten och inga enhetstester mot `pdf.py`. Nej till `fonttools` i `requirements-dev.txt`: ett saknat tecken syns redan i textutdraget (`■` eller NUL), och inbäddningen syns med pypdf. `prov/glyfer.py` används i imageprovet med egen miljö.
 - **Svepet:** stämmer med underklassen. Inga ord borta, och tiden växer snabbare än längden för en enskild rad.
 - **Typsnitt:** Liberation Sans i stället för DejaVu. R7 (bredare text) faller, eftersom bredderna är som Helvetica.
+
+## Uppdelning (po, 2026-12-29)
+- Två tickets enligt arkitektens skiss: `01` lång text, `02` typsnitt och tecken (blockerad av `01`).
+- Spec: räckvidden preciserad till latin, nutida grekiska och kyrilliska (U+0400–04FF). Inget `fonttools` i `requirements-dev.txt`.

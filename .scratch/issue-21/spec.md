@@ -8,7 +8,7 @@ Föraren som ska lämna underlag till deklarationen får inte ut årets PDF om e
 
 ## Solution
 
-PDF:en går alltid att hämta och innehåller all sparad text. En resa som inte ryms på en sida fortsätter på nästa. Latinska, grekiska och kyrilliska bokstäver går att läsa. I övrigt ser journalen ut som förut.
+PDF:en går alltid att hämta och innehåller all sparad text. En resa som inte ryms på en sida fortsätter på nästa. Latin, nutida grekiska och kyrilliska (U+0400–04FF) går att läsa; övriga tecken blir `■`. I övrigt ser journalen ut som förut.
 
 ## User Stories
 
@@ -31,7 +31,7 @@ Exempelvärden: regnr `ABC123`, datum i 2025.
 - Given många resor som var och en ryms på en sida, även en som är först i sin månad längst ned på en sida, when PDF:en hämtas, then ingen av dem är delad mellan två sidor.
 
 ### Tecken
-- Given syfte, förare, startadress, slutadress och regnr med latinska (svenska, polska, tjeckiska, baltiska), grekiska och kyrilliska bokstäver, till exempel `Łódź`, `Źródlana`, `Plzeň`, `Šiauliai`, `Rīga`, `Θεσσαλονίκη`, `Київ`, when PDF:en hämtas, then varje tecken ritas med en riktig glyf och går att läsa ur texten.
+- Given syfte, förare, startadress, slutadress och regnr med latinska (svenska, polska, tjeckiska, baltiska), nutida grekiska och kyrilliska (U+0400–04FF) bokstäver, till exempel `Łódź`, `Źródlana`, `Plzeň`, `Šiauliai`, `Rīga`, `Θεσσαλονίκη`, `Київ`, when PDF:en hämtas, then varje tecken ritas med en riktig glyf och går att läsa ur texten.
 - Given samma namn inskrivet med kombinerande accenter (`o` följt av U+0301), then det går att läsa som `ó`.
 - Given ett syfte med en emoji, kinesisk och arabisk text, when PDF:en hämtas, then 200, varje sådant tecken visas som `■` (inte en tom ruta eller NUL vid kopiering) och övrig text är oförändrad.
 
@@ -56,7 +56,7 @@ Exempelvärden: regnr `ABC123`, datum i 2025.
 
 - En befintlig söm: PDF-exporten över HTTP mot en riktig API-process och MariaDB. Testerna prövar vad PDF:en innehåller, inte hur den byggs.
 - Nya tester läggs i en egen testfil för PDF-exporten, så att de inte krockar med PR #32.
-- Testaren avgör hur glyferna kontrolleras.
+- Tecken bevisas med textutdraget (pypdf): ett saknat tecken syns som `■` eller NUL. Inget nytt testberoende; en separat glyfkontroll körs bara mot byggd image i egen miljö.
 - Testdata skapad via API:t håller sig inom 10 000 tecken per fält och förutsätter ingen gräns i API:t.
 - Provet "vanliga rader delas inte" ska gå rött om alla rader tillåts delas.
 - Imagen byggs och provas en gång för hand, eftersom CI inte bygger den.
@@ -69,7 +69,7 @@ Exempelvärden: regnr `ABC123`, datum i 2025.
 
 ## Antaganden att verifiera
 
-1. Latin, grekiska och kyrilliska räcker. Emoji och övriga skriftsystem får visas som `■`.
+1. Latin, nutida grekiska och kyrilliska (U+0400–04FF) räcker. Övriga tecken blir `■`: emoji, andra skriftsystem och vissa tilläggstecken (enligt arkitektens mätning saknas bland annat 9 latinska och 24 kyrilliska).
 2. Det är godtagbart att en mycket lång resa fortsätter på nästa sida utan datum och regnr, med upprepad tabellrubrik ovanför.
 3. Extrema mängder redan sparad text får ta lång tid: uppmätt 137 s för en resa med 65 000 tecken i tre fält och 39 s för 336 resor med 10 000 tecken. Webben bryter vid 180 s, en nginx-grind framför redan vid 60 s.
 4. Ett typsnitt på cirka 825 kB (SIL OFL 1.1) får checkas in i det publika repot.
