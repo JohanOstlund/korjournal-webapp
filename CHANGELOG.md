@@ -29,7 +29,9 @@ All notable changes to this project will be documented in this file.
 - Förra resans start- och slutvärde ligger inte längre kvar i fälten.
 - `12 345` i ett mätarfält sparades som 12.
 - Force-update direkt mot webben (utan nginx) bröts alltid efter 30 sekunder.
-- Felsvar på startsidan visas som text i stället för rå JSON.
+- Felsvar på startsidan, mallar, inställningar, admin och inloggningen visas som
+  text i stället för rå JSON. Får mallar, inställningar, admin eller inloggningen
+  inget svar säger sidan att servern inte gick att nå.
 - Får start eller avslut inget svar, eller ett serverfel (5xx), säger webben att
   det är osäkert om resan sparades och ber dig ladda om och kontrollera.
 - Mätarfälten är spärrade medan start eller avslut pågår. Byter du resa eller sida
