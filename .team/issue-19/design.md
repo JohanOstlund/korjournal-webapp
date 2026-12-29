@@ -43,6 +43,8 @@ Allt sitter i `web/app/page.tsx`.
    - annars `error` (så svarar hastighetsgränsen, 429)
    - annars, även när svaret inte är JSON: `HTTP <status>`
 
+   Uteblivet svar har en egen gemensam text i samma fil, `INGEN_SERVER`. Alla fem sidorna använder båda.
+
    Ticket 01 använder den i avläsningen och på fyra ställen i `page.tsx`. Ticket 02 använder den i `templates` (2), `admin` (2), `settings` (1, plus felgrenen i de två testknapparna) och `login` (1). `fetchAuth` ligger kvar i sina kopior: att slå ihop dem behövs inte för kraven.
 
 ### Proxyn (`web/next.config.js`)
