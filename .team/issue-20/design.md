@@ -41,7 +41,7 @@ En hanterare för `RequestValidationError` bredvid den för `RateLimitExceeded` 
 - `FreeText`: högst 10 000 tecken, för alla `Text`-kolumner. MariaDB rymmer 65 535 byte, alltså 16 383 tecken i värsta fall. För `force_data_json` kontrolleras den serialiserade längden i `put_settings`, 400.
 - **Ensamt surrogattecken:** ingen indatamodell har kvar en ren `str`. Pydantic släpper igenom tecknet i `str` men nekar det (`string_unicode`, 422) så snart fältet har `max_length` (**kört**). Därför får även `LoginIn`, `ChangePasswordIn`, `CreateUserIn` och `HAPollIn` en längd: kolumnens, annars `FreeText`. Lösenordens 72 byte kontrolleras efter det.
 - **NUL-tecken** nekas av samma strängtyp (`input_text`), 422. PostgreSQL kan inte spara dem.
-- **`force_data_json`** är en `dict` och täcks inte av typerna. Ett surrogat där sparas i dag och gör att `GET /settings` ger 500 därefter (**kört**). `put_settings` provar `json.dumps(..., ensure_ascii=False).encode()` före sparandet; `UnicodeEncodeError` ger 400. Hör till ticket 3.
+- **`force_data_json`** är en `dict` och täcks inte av typerna. Ett surrogat där sparas i dag och gör att `GET /settings` ger 500 därefter (**kört**). `put_settings` provar `json.dumps(..., ensure_ascii=False).encode()` före sparandet; `UnicodeEncodeError` ger 400. Hör till ticket 3. En för djupt nästlad `dict` nekas också med 400, eftersom `GET /settings` inte kan lämna ut den. Texten sparas oescapad (`ensure_ascii=False`), så att gränsen på 10 000 tecken ryms i `TEXT`. Läsning av äldre värden och anropet till HA påverkas inte, eftersom båda går via `json.loads`.
 - Fält med fast bredd: `Field(max_length=APIToken.name.type.length)` och så vidare. Längden hämtas ur `models.py` och kan inte glida isär från kolumnen.
 
 ### D3. Övriga gränser
