@@ -1,6 +1,6 @@
 # Design issue-19: ingen resa utan mätarställning i tysthet
 
-Radnummer avser `77d6168`. Förslag efter runda 1: punkter märkta **(PO)** väntar på PO:s svar.
+Radnummer avser `77d6168`. Stämmer med specen i `.scratch/issue-19/` efter PO:s beslut i runda 2 (`dialog.md`).
 
 ## Nuläge
 
@@ -16,26 +16,43 @@ Allt sitter i `web/app/page.tsx`.
 
 ## Beslut
 
-1. **En funktion för avläsningen** ersätter de två hjälparna: tar regnr och ordning, returnerar antingen `{ km }` eller `{ fel }`, kastar aldrig. Ordningen poll/force behålls för start respektive avslut. Felet som visas är alltid **pollens**: det är själva avläsningen, och force-felet kan vara proxyns textsvar.
-2. **Kommer inget värde skickas inget.** Start- eller avslutskortet visar `Mätarställningen kunde inte hämtas: <fel>` och en uppmaning att fylla i den, i befintlig `.alert-error` med `role="alert"`. Fältet får fokus. Ett nytt tryck med tomt fält frågar HA igen, ett ifyllt värde används direkt.
-3. **Fortsätt ändå (PO):** först när avläsningen misslyckats visas en andra knapp, `Avsluta utan mätarställning` / `Starta utan mätarställning`. Den skickar resan utan fältet och frågar inte HA igen.
-4. Felrutan är ett enda tillstånd. Det nollas när en ny start eller ett nytt avslut börjar och när `vehicle` eller `activeTrip?.id` ändras, så att knappen aldrig gäller en annan resa än den som rutan handlar om.
-5. **`haCoversVehicle` behålls** med dagens text och utan knappen i punkt 3 **(PO)**.
-6. **Feltexter:** ny fil `web/app/api.ts` med en funktion, `felText(r: Response): Promise<string>`:
-   - `detail` som text: texten
-   - `detail` som lista (422): fältnamn och `msg`, utan `input` (kan innehålla det användaren skrev)
-   - annars `error` (så svarar hastighetsgränsen, 429)
-   - annars, även när svaret inte är JSON: `Servern svarade med fel <status>`
+### Avläsning och spärr (`page.tsx`)
 
-   Används av avläsningen och på de tio ställen som visar rå text i dag: `page.tsx` 4, `templates` 2, `admin` 2, `settings` 1, `login` 1, samt felgrenen i `Testa Poll`/`Testa Force`. `fetchAuth` ligger kvar i sina kopior: att slå ihop dem behövs inte för kraven.
-7. **Nätfel på själva sparandet** fångas i start och avslut och visas. I dag försvinner det (`try`/`finally` utan `catch`).
-8. **Fälten töms efter avslut (PO):** `startOdo` och `endOdo` ligger kvar i dag. Startas nästa resa utan omladdning är fältet redan ifyllt med förra resans **start**, HA frågas aldrig och fel värde sparas. Två rader i `finishTrip`.
-9. **Proxyns tidsgräns (PO):** `experimental: { proxyTimeout: 180_000 }` i `web/next.config.js` (force kan ta 165 s enligt README). Följd: hänger HA helt väntar föraren cirka 70 s i stället för 40 innan webben ber om värdet.
+1. **Värdets källa**, i den här ordningen:
+   1. ifyllt fält: används direkt, HA frågas inte
+   2. bara avslut: `activeTrip.end_odometer_km` finns redan. Skicka avslutet **utan** `end_odometer_km`, API:t behåller då det sparade värdet (`finish_trip`). HA frågas inte. Gäller även en bil som inte är den kopplade
+   3. `!haCoversVehicle(reg)`: stopp med dagens `alert`, oförändrat
+   4. HA
+2. **En funktion för avläsningen** ersätter de två hjälparna: tar regnr och ordning, returnerar `{ km }` eller `{ fel }`, kastar aldrig. Ordningen behålls: start frågar poll sedan force, avslut force sedan poll. Faller båda visas **pollens** fel. Lyckas den ena visas inget fel.
+3. **Kommer inget värde skickas inget.** Kortet visar felet och ber om mätarställningen, i befintlig `.alert-error` med `role="alert"`, och fältet får fokus. Vid avslut nämns också att resan kan avslutas utan värde under Redigera. Ingen knapp och ingen dialog för att spara ändå. Nytt tryck med tomt fält frågar HA igen.
+4. **Nätfel på själva sparandet** fångas i start och avslut: servern gick inte att nå, resan är inte sparad. I dag försvinner felet (`try`/`finally` utan `catch`).
+
+### Fälten hör till en resa (`page.tsx`)
+
+5. `startOdo` töms efter lyckad start, `endOdo` efter lyckat avslut (i dag sparas värdena kvar, 260 och 285).
+6. En effekt på `activeTrip?.id` tömmer `endOdo` och felrutan. Felrutan nollas också när `vehicle` ändras och vid varje nytt försök. Startfältet töms **inte** när `vehicle` ändras: en mall sätter bilen efter att värdet kan ha fyllts i.
+7. Kortet för pågående resa läser bara `activeTrip.start_odometer_km`, annars `–`. Även "Km" räknas därifrån, inte från `startOdo` (479-480).
+8. **`DecimalInput`:** en tolkningsfunktion tar bort alla blanksteg (`/\s/g`, som även tar hårt och smalt mellanslag) och byter komma mot punkt. Den används på **båda** ställena, `onChange` och effekten, annars skrivs `12 345` om medan föraren skriver. Gäller även Redigera.
+
+### Feltexter (ny fil `web/app/api.ts`)
+
+9. En funktion, `felText(r: Response): Promise<string>`:
+   - `detail` som text: texten. `HA Base/Token... not configured` (två varianter, 400) blir `Home Assistant är inte fullständigt inställt`
+   - `detail` som lista (422): fältnamn och `msg`, aldrig `input`
+   - annars `error` (så svarar hastighetsgränsen, 429)
+   - annars, även när svaret inte är JSON: `HTTP <status>`
+
+   Ticket 01 använder den i avläsningen och på fyra ställen i `page.tsx`. Ticket 02 använder den i `templates` (2), `admin` (2), `settings` (1, plus felgrenen i de två testknapparna) och `login` (1). `fetchAuth` ligger kvar i sina kopior: att slå ihop dem behövs inte för kraven.
+
+### Proxyn (`web/next.config.js`)
+
+10. `experimental: { proxyTimeout: 180_000 }`: force kan ta 165 s enligt README. Följd: hänger HA helt väntar föraren cirka 70 s i stället för 40 innan webben ber om värdet.
 
 ### Alternativ som valdes bort
 
 | Alternativ | Varför inte |
 |---|---|
+| Knapp `Avsluta utan mätarställning` i felrutan | Mer tillstånd, och risk att den gäller fel resa. Redigera kan redan avsluta utan värde |
 | `confirm()`: OK = spara utan värde | Minst kod, men den riskabla vägen blir förvalet i en dialog man klickar bort av vana, och fältet går inte att fylla i medan den visas |
 | API:t kräver mätarställning | Bryter HA-automationerna och backfill |
 | Ta bort `haCoversVehicle`, låt API:ts 409 styra | Mindre kod, men ändrar ett beteende som README beskriver och som ingen klagat på |
@@ -50,17 +67,17 @@ En söm: **webbläsaren mot byggd web-image, med riktigt API och låtsas-HA** (`
 - Utgå från `.team/issue-15/prov/kor.sh`. Lägg API och prov i webbcontainerns nätrymd och ge webbcontainern aliaset `korjournal-api`. Då når API:t låtsas-HA, som bara lyssnar på 127.0.0.1. Adress och token sparas med `PUT /settings`.
 - Låtsas-HA med status 500 ger fel direkt på både force och poll: inga 35 s att vänta.
 - Fel som inte är JSON och nätfel: `page.route` på `/api/integrations/**`. Räkna `POST /trips/finish` där.
-- Punkt 9 kräver ett riktigt fall på drygt 35 s. Kör det parallellt med resten.
-- Chromium för alla fall. WebKit bara för avslut med HA-fel, ifyllt värde, avslutad: appen körs som PWA på iPhone.
+- Punkt 10 kräver ett riktigt fall på drygt 35 s. Kör det parallellt med resten.
+- Chromium för alla fall. WebKit för avslut med HA-fel, ifyllt värde, avslutad, och för start: appen körs som PWA på iPhone.
 
-**Bestående test: inte i den här sprinten (rekommendation, testaren äger beslutet).** Webben har varken testverktyg eller webbläsare i CI. Ett enhetstest av `felText` skulle inte bli rött om sidan sparar tomt igen. Ett CI-steg med API, låtsas-HA och Playwright är större än hela ändringen och eget arbete. Risken skrivs i rapporten, och backloggens rad om CI får det här fallet som skäl.
+**Bestående test: inte i den här sprinten** (R12 i `risks.md`, accepterad). Webben har varken testverktyg eller webbläsare i CI. Ett enhetstest av `felText` skulle inte bli rött om sidan sparar tomt igen. Ett CI-steg med API, låtsas-HA och Playwright är större än hela ändringen och eget arbete. Risken skrivs i rapporten, och backloggens rad om CI får det här fallet som skäl.
 
 Baslinje: kör avslutsfallet på `77d6168` först, det ska bli rött.
 
-## Tickets (förslag, två)
+## Tickets
 
-1. **Start och avslut:** punkt 1-5, 7-9 och `felText`, använd i `page.tsx`.
-2. **Felsvar i klartext på övriga sidor:** `felText` på `admin`, `templates`, `settings`, `login`. Blockeras av 1. Går att stryka utan att 1 påverkas.
+1. **Start och avslut:** punkt 1-8 och 10, samt `felText` använd i `page.tsx`.
+2. **Felsvar i klartext på övriga sidor:** `felText` på `templates`, `admin`, `settings`, `login`. Blockeras av 1.
 
 Dokument: `CHANGELOG.md` under Unreleased (web-imagen måste byggas om och driftsättas) och README-avsnittet "Bilar utan Home Assistant", som ska säga att webben ber om värdet även när HA inte svarar.
 
@@ -80,9 +97,9 @@ Dokument: `CHANGELOG.md` under Unreleased (web-imagen måste byggas om och drift
 | issue-15: CI provar inte hur webben beter sig | Kvar, kompletteras med det här fallet |
 | issue-18: Milersättning räknar i UTC, och bara 500 resor | Kvar. `reseavdrag/page.tsx` ändras inte |
 | issue-17: orimligt stora km-värden | Kvar, hör till #20 |
-| issue-23: felsökningen för HA nämner bara `HA_TOKEN` | Kvar, annan README-del. PO får gärna ta med den: en rad |
+| issue-23: felsökningen för HA nämner bara `HA_TOKEN` | Kvar, annan README-del |
 
-Nytt, om PO godtar punkt 9: nginx-grinden (`scripts/deploy-access.sh`, `/api/`) saknar `proxy_read_timeout` och bryter efter 60 s. Kräver driftsättning av nginx, alltså eget förslag och inte den här sprinten.
+Nytt förslag vid avslutningen (medel): nginx-grinden (`scripts/deploy-access.sh`, `/api/`) saknar `proxy_read_timeout` och bryter efter 60 s. Kräver driftsättning av nginx, alltså inte i den här sprinten.
 
 ## Verifiering
 
