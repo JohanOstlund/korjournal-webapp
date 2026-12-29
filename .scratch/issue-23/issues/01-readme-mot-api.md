@@ -38,3 +38,11 @@ Det `api/tests/test_readme.py` inte visar. Kontrollerad på 50b4fd8.
 
 1. **CORS-rådet i Felsökning skadar grinden.** README säger att `PUBLIC_ORIGIN` ska sättas till den andra webbsidans adress. `PUBLIC_ORIGIN` är appens egen adress: `scripts/deploy-access.sh` rad 46 tar värdnamnet därifrån. Den som följer rådet får vid nästa körning en vhost för fel värdnamn. Se även README, "Åtkomst utifrån". Förslag: hänvisa till raden `CORS_ORIGINS` i `docker-compose.yml`, och låt `PUBLIC_ORIGIN` vara.
 2. Lågt, inte nytt: `kj_create_trip` sätter sluttiden en timme fram, så ett andra anrop för samma bil inom timmen ger `400` (överlapp).
+
+## Åtgärdsvarv 1 (utvecklaren)
+
+- Fynd 1: rättat i 1081939. `PUBLIC_ORIGIN` anges som appens egen adress; en annan sidas adress läggs i `CORS_ORIGINS` i compose-filerna.
+- Även 1081939: raden för `GET /trips` är anropbar som den står.
+- Fynd 2: ingen ändring (lågt, inte nytt).
+- På 1081939: `NAMN=korjournal-webapp-issue23-test PYTHON=$HOME/.cache/korjournal-issue23/venv/bin/python scripts/test-api.sh tests/test_readme.py -q -p no:cacheprovider` gav 12 passed.
+- Hela sviten för 50b4fd8 (körd på 22b92ac, som bara skiljer i den här ticketen): samma kommando utan testfil gav 165 passed, 3 xfailed (174 s). `ci-smoke.sh` och webbygget OK.
