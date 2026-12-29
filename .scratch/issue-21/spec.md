@@ -28,7 +28,7 @@ Exempelvärden: regnr `ABC123`, datum i 2025.
 - Given en sådan resa mellan två korta resor, when PDF:en hämtas, then alla tre finns med och månadssumma och totalsumma räknar varje resa en gång.
 - Given ett syfte på 6000 tecken, when årets PDF hämtas, then 200.
 - Given en lång resa som är först i sin månad, eller där månaden börjar långt ned på en sida, when PDF:en hämtas, then 200 och ingen text saknas.
-- Given många resor som var och en ryms på en sida, även en som är först i sin månad längst ned på en sida, when PDF:en hämtas, then ingen av dem är delad mellan två sidor.
+- Given många resor som var och en ryms på en sida, även en som är först i sin månad längst ned på en sida och de som kommer efter en lång resa, when PDF:en hämtas, then ingen av dem är delad mellan två sidor.
 
 ### Tecken
 - Given syfte, förare, startadress, slutadress och regnr med latinska (svenska, polska, tjeckiska, baltiska), nutida grekiska och kyrilliska (U+0400–04FF) bokstäver, till exempel `Łódź`, `Źródlana`, `Plzeň`, `Šiauliai`, `Rīga`, `Θεσσαλονίκη`, `Київ`, when PDF:en hämtas, then varje tecken ritas med en riktig glyf och går att läsa ur texten.

@@ -10,7 +10,7 @@
 - [x] Syfte på 6000 tecken: 200.
 - [x] En lång resa mellan två korta: alla tre finns med, månadssumma och totalsumma räknar var och en en gång.
 - [x] Lång resa först i sin månad, eller i en månad som börjar långt ned på en sida: 200, ingen text saknas.
-- [ ] Många resor som var och en ryms på en sida, även en först i sin månad längst ned: ingen delas. Provet går rött om alla rader tillåts delas.
+- [x] Många resor som var och en ryms på en sida, även en först i sin månad längst ned och resorna efter en lång resa: ingen delas. Provet går rött om alla rader tillåts delas.
 - [x] Befintliga exportprov gröna.
 - [x] CHANGELOG: en rad under Unreleased / Fixed.
 
@@ -56,3 +56,6 @@ Delarna av en delad rad får `splitInRow = 0`, så resorna efter den långa hål
 - `scripts/ci-smoke.sh`: OK (ledig port, MariaDB 11).
 - `.team/issue-21/prov/radbryt.py`: 38 journaler (avbrutet av tidsbudgeten, lasten på datorn var cirka 17), 0 undantag, 0 tappade eller dubbla ord, 0 delade vanliga resor. 100 resor à 10 000 tecken: 826 sidor, 34 s (2c1c3b4 mätt direkt efteråt under samma last: 31,5 s mot 30,4 s efter rättningen).
 
+## Godkänd (PO)
+
+Godkänd på `26c6ce8`: alla kriterier är belagda av `test_export_pdf.py`, inklusive det röda testet från `0110506`, och sviten (238 gröna) och `ci-smoke.sh` går igenom. Granskare och arkitekt utan fynd. CHANGELOG-raden stämmer med det föraren märker. Testarens bekräftelse på `26c6ce8` pågick när detta skrevs; ett STOPP därifrån öppnar ticketen igen.
