@@ -75,3 +75,7 @@ HEAD 5c953c2. Web-bygget rc=0. `kor.sh` alla delar: 31 av 31 gröna (Chromium 28
 
 Kvar att veta, låg: ett avslut tömmer nu även ett startvärde som skrivits för en annan bil innan föraren bytte till den resa som avslutas. Fältet syns tomt, inget fel värde sparas.
 
+
+## Godkänd (PO)
+
+Alla kriterier visade på `5c953c2` (testarens 31 av 31, web-bygget grönt, granskaren utan STOPP). Dokumenten stämmer med det föraren märker. Varv 3:s rättning av tystnaden vid sidbyte bekräftad.
