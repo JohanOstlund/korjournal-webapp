@@ -12,6 +12,9 @@ Allvar: medel, från ett förslag: kedjan stannar. #20 och #21 kommer också fr�
 ## Roster
 | Roll | Agent-id |
 |---|---|
+| po | ada3929ad6dd0ce4b |
+| architect | ae8f7c0c27140ae6f |
+| tester | a9724e7ce9eb29af8 |
 
 ## Körningar
 - id 8b1caff7, startad 2026-12-29
