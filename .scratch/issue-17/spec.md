@@ -24,6 +24,9 @@ Det jag matar in läses tillbaka oförändrat. Jag som driftar en befintlig data
 - Bara MariaDB/MySQL ändras. På PostgreSQL och SQLite lyckas kommandot utan att ändra värden.
 - **Återställningsregeln:** ett sparat km-värde under 100 000 läses efter uppgraderingen exakt som före. Från 100 000 avrundas det sparade värdet till en decimal. NULL och 0 förblir NULL och 0. Regeln gäller värdet, inte kolumnen.
 - Uppgraderingen går att köra om efter avbrott utan att ett värde blir oavrundat eller avrundas två gånger. Kolumner som redan är dubbel precision rörs inte. Nya värden avrundas aldrig.
+- Varje migration, även 003, hoppar över tabeller som saknas och loggar under `alembic.` så att raderna syns i utskriften.
+- Säkerhetskopiornas filnamn har datum och klockslag.
+- SQLite med bara grundfilens compose har ingen namngiven volym och uppgraderas enligt ett eget undantag i README (ADR 0001).
 - Kommandot säger vilken databastyp och databas det arbetar mot (aldrig lösenord) och vilka kolumner det ändrar.
 - Avrundningsmarginalen i avsluta-resa tas bort: ett slut under start nekas med 400, lika vid avsluta, skapa och ändra.
 - Startar API:t mot MariaDB/MySQL där någon av kolumnerna fortfarande är FLOAT loggas en varning som nämner uppgraderingskommandot. API:t startar ändå och ändrar ingenting. Kan kontrollen inte göras hindrar det inte starten.
@@ -35,6 +38,7 @@ Tester går genom det användaren och driften märker.
 - **Uppgraderingssömmen:** uppgraderingskommandot som process mot riktig MariaDB med gamla data, sedan läsning genom API:t och jämförelse av schemat mot en nyskapad databas. Två utgångslägen: schemat före 001, och dagens omärkta schema (fryst SQL-fil). Förebild: de befintliga migrationstesterna.
 - **HTTP-sömmen:** riktig API-process mot MariaDB. Förebild: resetesterna. Det strikta xfail-testet blir ett vanligt test.
 - **Byggd image (en gång):** README:s kommandon ordagrant mot byggd image och egen MariaDB med gamla data, inklusive återläsning av dumpen, samt PostgreSQL och SQLite.
+- Värden från 100 000 testas för sig: data som visas likadant före och efter säger inget om återställningen.
 - Driftens databas och containrar används aldrig.
 
 ## Acceptanskriterier

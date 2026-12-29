@@ -76,3 +76,6 @@ Följd för 003: mellansteget via `DECIMAL` behålls, avrundningen blir sex siff
 - reviewer: 2 STOPP (release.md har fel ordning; README:s SQLite-undantag fungerar inte före 001) och 3 förslag. Till developer, varv 1.
 - tester: ticket 01 håller mot kriterierna (197 gröna, 1 xfail). Två dokumentfynd (återläsning i icke-tom databas, citerat värde i .env). Till developer i samma varv.
 - tester (incident): första smoke-körningen gick mot port 8080, alltså driftens API: GET /health, GET /auth/me och ett nekat POST /auth/login som admin med CI-lösenordet, cirka kl. 10:27. Inga data ändrades. Kör smoke med ledig PORT. Tas med i rapporten.
+
+## PO: demo av ticket 01
+Godkänd, `klar`. Kriterierna mot testarens körning (197 gröna, 1 xfail för 02) och byggd image i utvecklarens körning; `Dokument:`-raden stämmer och har redan `release.md`. Lärdomar in i ticket 02 och specen: 003 följer 001/002, eget test från 100 000, datum i kopiornas filnamn. `ADMIN_*` i röktestet till backloggen (fanns före diffen, rör inte uppgraderingen).
