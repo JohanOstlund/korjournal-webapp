@@ -29,7 +29,7 @@ Allt sitter i `web/app/page.tsx`.
 
 ### Fälten hör till en resa (`page.tsx`)
 
-5. `startOdo` töms efter lyckad start, `endOdo` efter lyckat avslut. Avslutet tömmer också `startOdo` (ett tappat startsvar kan ha lämnat värdet kvar), men bara om samma resa fortfarande visas. Mätarfälten på korten är spärrade medan start eller avslut pågår.
+5. `startOdo` töms efter lyckad start, `endOdo` efter lyckat avslut. Avslutet tömmer också `startOdo` (ett tappat startsvar kan ha lämnat värdet kvar). Mätarfälten på korten är spärrade medan start eller avslut pågår.
 6. **Ett försök hör till en resa (avslut, resans id) eller ett regnr (start).** Kortet har samma sorts nyckel. Byts den töms felrutan, och `endOdo` när resans id ändras. Startfältet töms **inte** när `vehicle` ändras: en mall sätter bilen efter att värdet kan ha fyllts i.
    Svaret kan dröja över en minut. När felet kommer jämförs försökets nyckel med kortet som visas då, genom en ref eftersom den pågående funktionen har de gamla värdena. Samma nyckel: felruta på kortet, och fältet får fokus först när det är öppet igen. Annan nyckel: `alert` med regnr och ingen flytt av fokus, så att inget fel blir tyst eller hamnar på fel resa. Listan hämtas av samma skäl om för det filter som gäller när svaret kommer.
 7. Kortet för pågående resa läser bara `activeTrip.start_odometer_km`, annars `–`. Även "Km" räknas därifrån, inte från `startOdo` (479-480).
