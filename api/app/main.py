@@ -240,7 +240,7 @@ def get_ha_config(db: Session, user: User):
     base = own_base or global_base
     token = h.token if h else None
     if not token and base == global_base:
-        token = os.getenv("HA_TOKEN")
+        token = (os.getenv("HA_TOKEN") or "").strip()
     entity = h.odometer_entity if h and h.odometer_entity else os.getenv("HA_ODOMETER_ENTITY")
 
     domain = h.force_domain if h and h.force_domain else ENV_HA_FORCE_DOMAIN
@@ -791,7 +791,7 @@ async def ha_request(method: str, url: str, timeout: int, **kwargs) -> httpx.Res
         logger.error(f"HA timed out after {timeout}s")
         raise HTTPException(504, "Home Assistant svarade inte i tid")
     except (httpx.HTTPError, httpx.InvalidURL) as e:
-        logger.error(f"HA unreachable: {e!r}")
+        logger.error(f"HA unreachable: {type(e).__name__}")
         raise HTTPException(502, "Det gick inte att nå Home Assistant")
     if r.status_code not in (200, 201):
         logger.error(f"HA request failed: {r.status_code} - {r.text}")
@@ -813,7 +813,7 @@ async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db:
     r = await ha_request("GET", url, timeout=10, headers=headers)
     try:
         value_km = float(r.json()["state"])
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
         value_km = math.nan
     if not 0 <= value_km <= MAX_KM:  # även nan och oändligt
         logger.error(f"HA gave no odometer value: {r.text}")

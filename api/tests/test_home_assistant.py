@@ -494,3 +494,23 @@ def test_for_djupt_nastlad_force_data_json_sparar_ingenting(anvandare):
 
     assert r.status_code == 400, f"{r.status_code} {r.text[:200]}"
     assert las(anvandare) == fore
+
+
+@pytest.mark.parametrize("kropp", [
+    b'{"state": ' + b"9" * 400 + b"}",
+    b'{"state": ' + b"[" * 100_000 + b"]" * 100_000 + b"}",
+], ids=["heltal-400-siffror", "djupt-nastlad"])
+def test_svar_fran_ha_som_inte_gar_att_tolka_ger_502(anvandare, ha, kropp):
+    ha.svarar("/api/states/", 200, kropp)
+
+    fel_i_klartext(hamta(anvandare, POLL), 502)
+
+
+def test_ha_token_i_miljon_trimmas(latsas_ha, starta_api, ny_anvandare):
+    ha = latsas_ha()
+    process = starta_api({"HA_BASE_URL": ha.url, "HA_TOKEN": "  miljo-token\n", "HA_ODOMETER_ENTITY": "sensor.global"})
+    klient = ny_anvandare(mot=process)
+
+    r = hamta(klient, POLL)
+
+    assert r.status_code == 200, f"{r.status_code} {r.text}"

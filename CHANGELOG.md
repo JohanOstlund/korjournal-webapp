@@ -40,7 +40,7 @@ All notable changes to this project will be documented in this file.
   den används. En mätarställning under 0 eller över 10 000 000 km ger `502`.
   `wait_seconds` ska vara 0 till 120. I inställningarna får entitet, force-domän
   och force-tjänst vara högst 255 tecken, regnr 64, adress, token och
-  `force_data_json` 10 000.
+  `force_data_json` 10 000. `HA_TOKEN` trimmas.
 - **En mall kan inte längre ändras till ett tomt namn som en annan mall redan har**
   (`400` i stället för `500`).
 - **En mall räknas inte längre som sin egen dubblett** när namnet bara byter
