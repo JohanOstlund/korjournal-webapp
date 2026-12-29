@@ -15,7 +15,11 @@ S = sannolikhet, K = konsekvens (L/M/H). Exporten är deklarationsunderlag, så 
 | R9 | Rättningen rör lagring eller `GET /trips` och ändrar det webben får. | L | H | Befintliga tester för UTC-lagring och överlapp körs oförändrade. Ingen databasändring. |
 | R10 | Tidigare hämtade exporter skiljer sig från nya, utan förklaring. | M | L | CHANGELOG och en rad i README om svensk tid. |
 
-## Befintlig täckning
+## Täckt efter ticket 01 (`a6170a4`)
+
+R1-R4 och R9 av sviten. R5 av utvecklarens engångsprov av imagen. R8 (`year=1`) kläms enligt PO och testas. R10 i CHANGELOG och README. R7 är inte åtgärdad (utanför sprinten). Nytt: R11, resa sent 9999-12-31 ger 500 i CSV utan år (bekräftat, S L, K L).
+
+## Befintlig täckning (före sprinten)
 
 - `test_export.py`: rätt resor, summor, å ä ö, noll, filter. Alla tider ligger mitt på dagen, så ingen dag-, månads- eller årsgräns prövas.
 - Svensk tid: en strikt xfail (`xfail_strict = true`), parametriserad för CSV och PDF, bara vinter och bara "finns i 2025".

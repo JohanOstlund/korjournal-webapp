@@ -20,3 +20,23 @@
 Dokument: README (avsnittet Export: svensk tid och förvalt år; felsökningsraden "PDF kräver year" borttagen), CHANGELOG (`Fixed` och `Notes`).
 
 Verifiering (developer): `scripts/test-api.sh` 167 gröna, 1 xfail (#17); `ci-smoke.sh` OK; webbygget i docker exit 0; byggd API-image har `Europe/Stockholm` och räknar om rätt vid nyår och 1 juli.
+
+## Verifiering (tester)
+
+Kod: `a6170a4` (senare commits på branchen ändrar ingen kod). 2026-12-29. Kommandona står i `.team/issue-18/design.md`.
+
+| Kontroll | Resultat |
+|---|---|
+| `scripts/test-api.sh` | 167 gröna, 1 xfail (#17), 2 min 36 s |
+| `ci-smoke.sh` i `python:3.12` | OK |
+| `npm ci && npm run build` i `node:20-alpine` | exit 0 |
+| Byggd image | utvecklarens engångsprov, inte omkört |
+
+Kriterierna: de första åtta visas av testerna i `api/tests/test_export.py`, imagen av utvecklarens prov, dokumenten är lästa i diffen.
+
+Utforskat mot riktig API-process och MariaDB, före (`d6d4ee7`) och efter:
+
+- Resa över nyårsnatten hör till startdagen. Vår- och höstomställningen, naiva tider vid årsgränsen och filter på regnr stämmer.
+- `year` = 0, 2, 9999, 10000, -1, 10^20, text och tomt svarar likadant före och efter.
+- **Avvikelse:** en resa med start 9999-12-31 från 23:00 UTC gör att CSV utan `year` svarar 500 (före: 200). Återskapa: `POST /trips` med `started_at` `9999-12-31T23:30:00Z` och `ended_at` `9999-12-31T23:40:00Z`, sedan `GET /exports/journal.csv`. PDF utan år och export av andra år påverkas inte, och resan går att ta bort.
+
