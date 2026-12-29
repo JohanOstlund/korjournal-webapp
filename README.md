@@ -189,7 +189,7 @@ Att skapa och återkalla kräver inloggning; en API-token får `403`.
 | `POST` | `/trips` | Skapa resa (komplett) |
 | `POST` | `/trips/start` | Starta resa |
 | `POST` | `/trips/finish` | Avsluta pågående resa |
-| `GET` | `/trips?vehicle=ABC123&include_active=false` | Lista resor, högst de 500 senaste. Båda parametrarna kan utelämnas. `vehicle` jämförs exakt mot sparat regnummer; `include_active=false` utelämnar pågående resor |
+| `GET` | `/trips?vehicle=ABC123&include_active=false` | Lista resor, högst de 500 senaste. Båda parametrarna kan utelämnas. `vehicle` är ett regnummer; `include_active=false` utelämnar pågående resor |
 | `PUT` | `/trips/{id}` | Uppdatera resa |
 | `DELETE` | `/trips/{id}` | Ta bort resa |
 
