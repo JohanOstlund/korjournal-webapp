@@ -49,3 +49,12 @@ Prov: `prov/test_baslinje.py` (cirka 2,5 min).
 - R2: täckt av testerna och `prov/radbryt.py` (inga tappade ord).
 - R3: 100 resor à 10 000 tecken 14 s; inom det accepterade.
 - R11 (ny, inträffad): tillstånd från en delad tabell följer med till delarna så att vanliga resor delas. Rött test 0110506; kör om `prov/radbryt.py` efter rättningen.
+
+## Läge efter testvarvet för ticket 02
+
+- R4: täckt av prov mot byggd image (typsnitt med, start stoppas utan).
+- R5: täckt, test per fält och regnr.
+- R6: kvar som accepterad (emoji, kinesiska, arabiska).
+- R7: faller med Liberation Sans; före och efter ger samma text och sidindelning.
+- R8, R9: täckta. R10: testerna ligger i egen fil.
+- R12 (symboler som gick att läsa blir `■`): täckt av tester och `prov/tecken.py`.

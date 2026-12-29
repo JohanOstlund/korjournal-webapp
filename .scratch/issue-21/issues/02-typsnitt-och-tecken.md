@@ -67,3 +67,21 @@ Samma träd som committen med typsnittet. Python 3.13 lokalt, 3.12 i imagen.
 - `prov/radbryt.py`: 63 journaler (tidsbudget), 0 undantag, 0 tappad text, 0 delade vanliga resor. 100 resor à 10 000 tecken: 826 sidor, 9,7 s.
 - Web-jobbet inte kört: `web/` oförändrad.
 
+## Testvarv på c655109 (testare): godkänd
+
+Verifiering (api-jobbet, ur `git archive c655109`):
+- `scripts/test-api.sh`: 263 gröna (264 s, Python 3.13).
+- `scripts/ci-smoke.sh`: exit 0 på ledig port, MariaDB 11.
+- Web-jobbet inte kört: `web/` oförändrad.
+
+Checklistan, omprovad oberoende av utvecklaren:
+- Imagen (Python 3.12) bygger; `/app/app/fonts` har Regular, Bold och `LICENSE`. sha256 för alla tre är samma som i en egen nedladdning av utgåva 2.1.5.
+- Byggd image mot MariaDB: `Łódź` m.fl. i syfte, förare och båda adresserna plus regnr: 200, inga saknade glyfer enligt `prov/glyfer.py`. Symbolraden läses utan `■` eller NUL; 😀, kinesiska och arabiska blir `■`. Inga spårutskrifter.
+- Typsnittsfilerna bortflyttade ur en kopia: imagen avslutas med exit 1, `TTFError` för Regular.
+- 300 resor före (26c6ce8) och efter: 26 sidor båda och samma text per sida (egna testdata). Sida 1 renderad till bild (pypdfium2): ingen synlig skillnad. PDF:en växer från 61 till 101 kB.
+
+Utforskat:
+- `prov/tecken.py` (55 609 tecken, före och efter): inga undantag, inget NUL. Läsbara synliga tecken 527 före, 2272 efter. Tre lästes före men inte efter, alla väntade: U+2126 (blir `Ω`), U+2329 och U+232A (blir `■`).
+- `prov/radbryt.py` med typsnittsbyten i texten: 34 journaler (tidsbudget), 0 undantag, 0 delade vanliga resor. En träff på "tappad text" var provets fel (en 190 tecken lång förarcell hamnade mitt i ett ord som delats över två sidor); provet är rättat och journalen går igenom.
+- Täta typsnittsbyten (`a✓` × 5000 i tre fält): 10,5 s mot 7,3 s före. 100 resor à 10 000 tecken: 16 s.
+

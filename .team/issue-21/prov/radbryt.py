@@ -31,15 +31,16 @@ def rad(nr, manad, slump):
         else:
             n = slump.choice([0, 0, 0, 2, 10, 60])
         ord_[falt] = [f"{prefix}{nr:03d}x{i:04d}q" for i in range(n)]
-    sep = slump.choice([" ", " ", " ", "\n", "  &<  "])
+    sep = slump.choice([" ", " ", "\n", "  &<  ", " ✓ ", " 😀北 ", " ★Łódź❤️ ", "✓ "])  # även typsnittsbyten
     r = {"datum": f"2025-{manad:02d}-01", "regnr": "ABC123", "driver": slump.choice(["", "Bo", "W" * 190]),
          "start_odo": 1.0, "end_odo": 2.0, "km": 1.0, "tjanst": True} | {f: sep.join(o) for f, o in ord_.items()}
     return r, [o for lista in ord_.values() for o in lista]
 
 
 def sidtexter(rader):
+    # W tas bort: en lång förarcell fortsätter på nästa sida och kan hamna mitt i ett delat ord.
     sidor = PdfReader(io.BytesIO(render_journal_pdf(rader))).pages
-    return ["".join(s.extract_text().split()).replace(f"Sida{n}", "", 1).replace(RUBRIK, "")
+    return ["".join(s.extract_text().split()).replace(f"Sida{n}", "", 1).replace(RUBRIK, "").replace("W", "")
             for n, s in enumerate(sidor, 1)]
 
 
