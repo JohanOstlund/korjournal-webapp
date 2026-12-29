@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** pågår
+**Status:** klar
 
 - [x] `Łódź`, `Źródlana`, `Plzeň`, `Šiauliai`, `Rīga`, `Θεσσαλονίκη`, `Київ` i syfte, förare, adresser och regnr går att läsa.
 - [x] `o` följt av U+0301 går att läsa som `ó`.
@@ -101,4 +101,13 @@ Hela sviten med `main` (3770301, PR #32) inmergad i 68367c7: 591 gröna, 1 röd 
 ## Rättning av STOPP: samtidiga exporter (utvecklare)
 
 `addObjects` i en underklass till `TTFont` går under ett `threading.Lock`; resten av exporten körs parallellt. Kört på samma träd som rättningens commit (Python 3.13, datorns last cirka 30): `test_export_pdf.py` 41 gröna, `scripts/test-api.sh` 264 gröna, `ci-smoke.sh` OK (ledig port, MariaDB 11).
+
+## Slutverifiering på 5755cd0 (testare): godkänd
+
+Låset (9960911) och `main` (3770301, PR #32) inmergade. Ur `git archive 5755cd0`:
+- `scripts/test-api.sh`: 592 gröna (744 s, Python 3.13, hårt belastad dator).
+- `scripts/ci-smoke.sh`: exit 0 på ledig port, MariaDB 11.
+- Web-jobbet inte kört: `web/` är identisk med `origin/main`.
+- Belastningsprov, hela PDF:er, 8 trådar: 1600 av 1600 rätt (c655109: 7 fel av 1500).
+- Byggd image mot MariaDB: startar; namnen i alla fält 200 utan saknade glyfer, symboler läsbara, `■` utan NUL; 100 x 2 samtidiga exporter alla 200 med riktiga glyfer; inga spårutskrifter; typsnittsfilernas sha256 oförändrade.
 
