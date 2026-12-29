@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { felText } from './api';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -68,18 +69,25 @@ const fromLocalInputToISOStringUTC = (val: string | null) => {
   return isNaN(d.getTime()) ? null : d.toISOString();
 };
 
-/* Decimal-safe input: hanterar komma som decimaltecken (mobil, sv_SE) */
+type HaVag = 'poll' | 'force-update-and-poll';
+type HaSvar = { km: number } | { fel: string };
+
+/* Decimal-safe input: hanterar komma som decimaltecken (mobil, sv_SE)
+   och blanksteg som tusentalsavgränsare, även hårda. */
+const tolkaDecimal = (s: string) => parseFloat(s.replace(/\s/g, '').replace(',', '.'));
+
 function DecimalInput({ value, onValueChange, className, ...props }: {
   value: number | null;
   onValueChange: (v: number | null) => void;
   placeholder?: string;
   style?: React.CSSProperties;
   className?: string;
+  ref?: React.Ref<HTMLInputElement>;
 }) {
   const [raw, setRaw] = useState(value != null ? String(value) : '');
 
   useEffect(() => {
-    const cur = parseFloat(raw.replace(',', '.'));
+    const cur = tolkaDecimal(raw);
     if (value == null) {
       if (raw !== '') setRaw('');
     } else if (isNaN(cur) || Math.abs(cur - value) > 0.0001) {
@@ -95,7 +103,7 @@ function DecimalInput({ value, onValueChange, className, ...props }: {
         const v = e.target.value;
         setRaw(v);
         if (v === '') { onValueChange(null); return; }
-        const n = parseFloat(v.replace(',', '.'));
+        const n = tolkaDecimal(v);
         if (!isNaN(n)) onValueChange(n);
       }}
       className={className}
@@ -205,60 +213,87 @@ export default function Home() {
     return list[0] || null;
   }, [trips, vehicle]);
 
+  // Beskedet på start- eller avslutskortet hör till den resa det gällde. Ett svar
+  // som kommer efter att föraren bytt bil eller resa visas därför inte där.
+  const kortNyckel = `${vehicle}|${activeTrip?.id ?? ''}`;
+  const [kortFel, setKortFel] = useState<{ nyckel: string; text: string } | null>(null);
+  const startOdoRef = useRef<HTMLInputElement>(null);
+  const endOdoRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { setEndOdo(null); }, [activeTrip?.id]);
+  useEffect(() => { setKortFel(null); }, [vehicle, activeTrip?.id]);
+
+  const visaKortFel = (text: string) => setKortFel({ nyckel: kortNyckel, text });
+
   // HA helpers
   // Regnr skickas in i stället för att läsas från formuläret: en resa startad
   // från HA-knappen lämnar formulärets fält tomt, och då nekade backend (409)
   // avslutet för "UNKNOWN" så resan fick tomt slutvärde.
-  const haPollOdometerNoForce = async (reg: string): Promise<number | null> => {
+  const haHamta = async (reg: string, vag: HaVag): Promise<HaSvar> => {
     try {
-      const res = await fetchAuth(`${API}/integrations/home-assistant/poll`, {
+      const res = await fetchAuth(`${API}/integrations/home-assistant/${vag}`, {
         method: 'POST',
         body: JSON.stringify({ vehicle_reg: reg.trim() }),
       });
-      if (!res.ok) return null;
-      const data = await res.json();
-      return typeof data.value_km === 'number' ? data.value_km : null;
-    } catch { return null; }
+      if (!res.ok) return { fel: await felText(res) };
+      const data = await res.json().catch(() => null);
+      return typeof data?.value_km === 'number'
+        ? { km: data.value_km }
+        : { fel: 'Home Assistant gav ingen mätarställning' };
+    } catch { return { fel: 'Servern gick inte att nå' }; }
   };
-  const haForceUpdateAndPoll = async (reg: string): Promise<number | null> => {
-    try {
-      const res = await fetchAuth(`${API}/integrations/home-assistant/force-update-and-poll`, {
-        method: 'POST',
-        body: JSON.stringify({ vehicle_reg: reg.trim() }),
-      });
-      if (!res.ok) return null;
-      const data = await res.json();
-      return typeof data.value_km === 'number' ? data.value_km : null;
-    } catch { return null; }
+
+  // Provar vägarna i tur och ordning. Faller båda visas felet från den vanliga
+  // avläsningen (poll).
+  const haAvlas = async (reg: string, ordning: HaVag[]): Promise<HaSvar> => {
+    let fel = '';
+    for (const vag of ordning) {
+      const svar = await haHamta(reg, vag);
+      if ('km' in svar) return svar;
+      if (vag === 'poll') fel = svar.fel;
+    }
+    return { fel };
   };
 
   const startTrip = async () => {
     if (!vehicle.trim()) { alert('Fyll i Regnr först (eller välj).'); return; }
     try {
       setStarting(true);
-      // Att fråga HA om en bil den inte känner ger den ANDRA bilens
-      // mätarställning — tyst och rakt in i journalen.
+      setKortFel(null);
       let odo = startOdo;
-      if (odo == null && haCoversVehicle(vehicle)) {
-        odo = await haPollOdometerNoForce(vehicle) ?? await haForceUpdateAndPoll(vehicle);
-      }
-      if (odo == null && !haCoversVehicle(vehicle)) {
-        alert(`Fyll i startmätarställning — Home Assistant är kopplat till ${haVehicleReg}, inte ${vehicle.trim()}.`);
-        return;
+      if (odo == null) {
+        // Att fråga HA om en bil den inte känner ger den ANDRA bilens
+        // mätarställning — tyst och rakt in i journalen.
+        if (!haCoversVehicle(vehicle)) {
+          alert(`Fyll i startmätarställning — Home Assistant är kopplat till ${haVehicleReg}, inte ${vehicle.trim()}.`);
+          return;
+        }
+        const svar = await haAvlas(vehicle, ['poll', 'force-update-and-poll']);
+        if ('fel' in svar) {
+          visaKortFel(`${svar.fel}. Fyll i startmätarställningen.`);
+          startOdoRef.current?.focus();
+          return;
+        }
+        odo = svar.km;
       }
       const body = {
         vehicle_reg: vehicle.trim(),
-        start_odometer_km: odo ?? undefined,
+        start_odometer_km: odo,
         purpose: purpose || undefined,
         business,
         driver_name: driver || undefined,
         start_address: startAddress || undefined,
         end_address: endAddress || undefined,
       };
-      const r = await fetchAuth(`${API}/trips/start`, { method: 'POST', body: JSON.stringify(body) });
-      if (!r.ok) { const txt = await r.text(); alert(`Kunde inte starta resa: ${txt}`); return; }
-      setStartOdo(odo ?? null);
-      setEndOdo(null);
+      let r: Response;
+      try {
+        r = await fetchAuth(`${API}/trips/start`, { method: 'POST', body: JSON.stringify(body) });
+      } catch {
+        visaKortFel('Servern gick inte att nå. Resan är inte sparad.');
+        return;
+      }
+      if (!r.ok) { alert(`Kunde inte starta resa: ${await felText(r)}`); return; }
+      setStartOdo(null);
       await loadTrips();
     } finally { setStarting(false); }
   };
@@ -267,22 +302,35 @@ export default function Home() {
     if (!activeTrip) { alert('Ingen pågående resa att avsluta.'); return; }
     try {
       setStopping(true);
+      setKortFel(null);
       const reg = activeTrip.vehicle_reg || vehicle;
       let endVal = endOdo;
-      if (endVal == null && haCoversVehicle(reg)) {
-        endVal = await haForceUpdateAndPoll(reg) ?? await haPollOdometerNoForce(reg);
+      // Ett redan sparat slutvärde behåller API:t när avslutet skickas utan.
+      if (endVal == null && activeTrip.end_odometer_km == null) {
+        if (!haCoversVehicle(reg)) {
+          // Utan slutvärde skrivs resan som 0 km, och det upptäcks först när
+          // journalen ska stämma vid deklarationen.
+          alert(`Fyll i slutmätarställning — Home Assistant är kopplat till ${haVehicleReg}, inte ${reg}.`);
+          return;
+        }
+        const svar = await haAvlas(reg, ['force-update-and-poll', 'poll']);
+        if ('fel' in svar) {
+          visaKortFel(`${svar.fel}. Fyll i slutmätarställningen, eller avsluta resan utan värde under Redigera.`);
+          endOdoRef.current?.focus();
+          return;
+        }
+        endVal = svar.km;
       }
-      if (endVal == null && !haCoversVehicle(reg)) {
-        // Utan slutvärde skrivs resan som 0 km, och det upptäcks först när
-        // journalen ska stämma vid deklarationen.
-        alert(`Fyll i slutmätarställning — Home Assistant är kopplat till ${haVehicleReg}, inte ${reg}.`);
+      const body = { trip_id: activeTrip.id, end_odometer_km: endVal ?? undefined };
+      let r: Response;
+      try {
+        r = await fetchAuth(`${API}/trips/finish`, { method: 'POST', body: JSON.stringify(body) });
+      } catch {
+        visaKortFel('Servern gick inte att nå. Resan är inte sparad.');
         return;
       }
-      const body: any = { trip_id: activeTrip.id };
-      if (endVal != null) body.end_odometer_km = endVal;
-      const r = await fetchAuth(`${API}/trips/finish`, { method: 'POST', body: JSON.stringify(body) });
-      if (!r.ok) { const txt = await r.text(); alert(`Kunde inte avsluta resa: ${txt}`); return; }
-      setEndOdo(endVal ?? null);
+      if (!r.ok) { alert(`Kunde inte avsluta resa: ${await felText(r)}`); return; }
+      setEndOdo(null);
       await loadTrips();
     } finally { setStopping(false); }
   };
@@ -381,7 +429,7 @@ export default function Home() {
         distance_km: editDistance ?? null,
       };
       const r = await fetchAuth(`${API}/trips/${editId}`, { method: 'PUT', body: JSON.stringify(payload) });
-      if (!r.ok) { const txt = await r.text(); alert(`Kunde inte spara resan: ${txt}`); return; }
+      if (!r.ok) { alert(`Kunde inte spara resan: ${await felText(r)}`); return; }
       await loadTrips();
       resetEditor();
     } finally { setEditSaving(false); }
@@ -393,7 +441,7 @@ export default function Home() {
     try {
       setEditDeleting(true);
       const r = await fetchAuth(`${API}/trips/${editId}`, { method: 'DELETE' });
-      if (!r.ok) { const txt = await r.text(); alert(`Kunde inte ta bort resan: ${txt}`); return; }
+      if (!r.ok) { alert(`Kunde inte ta bort resan: ${await felText(r)}`); return; }
       await loadTrips();
       resetEditor();
     } finally { setEditDeleting(false); }
@@ -401,6 +449,9 @@ export default function Home() {
 
   const csvUrl = `${API}/exports/journal.csv?year=${year}${vehicle ? `&vehicle=${encodeURIComponent(vehicle)}` : ''}`;
   const pdfUrl = `${API}/exports/journal.pdf?year=${year}${vehicle ? `&vehicle=${encodeURIComponent(vehicle)}` : ''}`;
+
+  const kortFelRuta = kortFel?.nyckel === kortNyckel &&
+    <div className="alert-error" role="alert">{kortFel.text}</div>;
 
   return (
     <div>
@@ -476,14 +527,15 @@ export default function Home() {
           </div>
           <div style={{ fontSize: 14, color: '#78350f', marginBottom: 12 }}>
             Förare: <strong>{activeTrip.driver_name || driver || '–'}</strong>
-            {' · '}Start-odo: <strong>{activeTrip.start_odometer_km ?? startOdo ?? '–'}</strong>
-            {(startOdo != null && endOdo != null) && <> · Km: <strong>{Math.round((endOdo - startOdo) * 10) / 10}</strong></>}
+            {' · '}Start-odo: <strong>{activeTrip.start_odometer_km ?? '–'}</strong>
+            {(activeTrip.start_odometer_km != null && endOdo != null) && <> · Km: <strong>{round1(endOdo - activeTrip.start_odometer_km)}</strong></>}
             {(activeTrip.start_address || startAddress) && <> · {activeTrip.start_address || startAddress}</>}
           </div>
+          {kortFelRuta}
           <div className="form-grid" style={{ gridTemplateColumns: '1fr auto' }}>
             <div className="field">
               <span className="field-label">Slut mätarställning (km)</span>
-              <DecimalInput value={endOdo} onValueChange={setEndOdo} placeholder="t.ex. 12358,1" />
+              <DecimalInput ref={endOdoRef} value={endOdo} onValueChange={setEndOdo} placeholder="t.ex. 12358,1" />
             </div>
             <div className="field" style={{ alignSelf: 'flex-end' }}>
               <button className="btn btn-danger" onClick={finishTrip} disabled={stopping}>
@@ -496,10 +548,11 @@ export default function Home() {
       ) : (
         <div className="card card-success section">
           <div className="card-header">Starta ny resa</div>
+          {kortFelRuta}
           <div className="form-grid" style={{ gridTemplateColumns: '1fr auto' }}>
             <div className="field">
               <span className="field-label">Start mätarställning (km)</span>
-              <DecimalInput value={startOdo} onValueChange={setStartOdo} placeholder="t.ex. 12345,6" />
+              <DecimalInput ref={startOdoRef} value={startOdo} onValueChange={setStartOdo} placeholder="t.ex. 12345,6" />
             </div>
             <div className="field" style={{ alignSelf: 'flex-end' }}>
               <button className="btn btn-success" onClick={startTrip} disabled={starting || !vehicle.trim()}>
