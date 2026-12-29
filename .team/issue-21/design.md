@@ -57,15 +57,30 @@ Liberation väljs för att vanliga journaler ser ut precis som förut. Vera, som
 
 - `api/app/fonts/`: `LiberationSans-Regular.ttf`, `LiberationSans-Bold.ttf`, `LICENSE` (OFL kräver att den följer med). Oförändrade filer från utgåva 2.1.5 på github.com/liberationfonts/liberation-fonts.
 - sha256: Regular `76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8`, Bold `788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173`.
-- Registreras en gång när modulen laddas, med sökväg från `Path(__file__)`. Aldrig bara ett filnamn (reportlab letar då även i systemets mappar) och **ingen reserv till Helvetica**. Saknas filen startar inte API:t, så felet syns direkt (`ci-smoke.sh`). Samtidig export i 8 trådar gav rätt text.
-- `registerFontFamily` behövs, och **alla** `Helvetica` byts: stilar, tabellrubrik och sidnumret i `_page_fn`.
+- Registreras en gång när modulen laddas, med sökväg från `Path(__file__)`. Aldrig bara ett filnamn (reportlab letar då även i systemets mappar) och **ingen reserv till Helvetica när filen saknas**. Saknas den startar inte API:t, så felet syns direkt (`ci-smoke.sh`). Samtidig export i 8 trådar gav rätt text.
+- `registerFontFamily` behövs, och **alla** `Helvetica` byts: stilar, tabellrubrik och sidnumret i `_page_fn`. Enda undantaget är reserven i beslut 3.
 - En PDF med en resa växer från 3 till 42 kB, 1000 resor från 116 till 155 kB.
 
-## Beslut 3: tecken som typsnittet saknar blir `■`, som i dag
-Utan åtgärd blir de en tom ruta som ger ett NUL-tecken när texten kopieras. `_text()` byter därför tecken som saknas i `face.charToGlyph` mot `■` (blanktecken lämnas). Ordningen i `_text()`: `unicodedata.normalize("NFC", ...)`, byte till `■`, `escape`.
+## Beslut 3: tecken som Liberation saknar skrivs med Helvetica, som i dag
+Med ett TTF-typsnitt använder reportlab inga reservtypsnitt: `✓ ★ ☎ ①` blir tomma rutor och NUL i utdraget. Med `Helvetica` väljer reportlab själv Symbol eller ZapfDingbats, och `■` när inget har tecknet. `_text()` märker därför bara ut de tecken som saknas. Ingen egen symboltabell och ingen egen `■`-ersättning behövs.
 
-NFC gör `o` + U+0301 till `ó`. Utan det finns accenten i typsnittet, men reportlab placerar den inte efter bokstaven, och radbrytningen kan skilja dem åt. Bara PDF:en normaliseras, inte sparade data eller CSV. Tester jämför därför med den NFC-normaliserade texten.
- Emoji visas alltså inte; det skulle kräva ett färgtypsnitt som reportlab inte stöder.
+```python
+text = unicodedata.normalize("NFC", str(value or "")).translate(_REPLACE)
+return "".join(
+    escape("".join(run)) if known else f'<font name="Helvetica">{escape("".join(run))}</font>'
+    for known, run in groupby(text, lambda c: ord(c) in _GLYPHS or c.isspace())
+)
+```
+- `_GLYPHS` är Regular-typsnittets `face.charToGlyph`. `_REPLACE` tar bort U+FE0E, U+FE0F och U+FEFF, och gör U+2011 till `-`.
+- **NFC** gör `o` + U+0301 till `ó`. Utan det placerar reportlab inte accenten efter bokstaven, och radbrytningen kan skilja dem åt. Bara PDF:en normaliseras, inte sparade data eller CSV. Tester jämför med NFC-text.
+
+Kostnad: cirka sex rader, inget nytt beroende, ingen ny fil. Mätt:
+- Alla tecken i U+0021–2FFF och U+F001–FFFD (utom privata och oanvända): 528 gick att läsa förut, 2358 nu. 225 av de gamla kommer via reserven. Av de 528 läses tre inte ordagrant: U+2126 (ohm) blir `Ω` genom NFC och ser likadant ut, och vinkelparenteserna U+2329 och U+232A blir `■`. Accepteras.
+- `"✓"` × 10 000 i tre fält: 8 s. Kinesiska tecken × 10 000 i tre fält: 12 s. 1000 vanliga resor: 1 s, som förut.
+
+Emoji, kinesiska och arabiska blir `■` som i dag. Reservtecknen bäddas inte in, precis som i dag: Symbol och ZapfDingbats hör till PDF:ens standardtypsnitt.
+
+Följd för proven: text utan reservtecken ritas bara med inbäddad Liberation. Med `■` eller en symbol används även ZapfDingbats eller Symbol, som inte är inbäddade. `prov/glyfer.py` räknar dem som saknade och körs därför på en PDF utan sådana tecken.
 
 ## Sömmar
 En befintlig: `GET /exports/journal.pdf`, läst med `api/tests/pdftext.py`, i en egen testfil under `api/tests/`. Den räcker för allt, även sparade långa rader. Ingen ny söm; `_TripTable` och typsnittet är interna.
@@ -74,7 +89,7 @@ En befintlig: `GET /exports/journal.pdf`, läst med `api/tests/pdftext.py`, i en
 
 Inga enhetstester mot `pdf.py` i repots svit.
 
-**Inget nytt testberoende.** `fonttools` behövs inte i `requirements-dev.txt`: med beslut 3 blir ett saknat tecken `■` i utdraget, och utan det NUL, så ordagrann text räcker som bevis. Att typsnittet är inbäddat syns med pypdf (`/FontFile2` i sidans typsnitt). Testarens `prov/glyfer.py` används i provet mot byggd image, med `fonttools` i provets egen miljö. Den ser inte `■` som ett fel, så provet jämför även texten.
+**Inget nytt testberoende.** `fonttools` behövs inte i `requirements-dev.txt`: med beslut 3 blir ett saknat tecken `■` i utdraget, och utan beslutet NUL, så ordagrann text räcker som bevis. Att typsnittet är inbäddat syns med pypdf (`/FontFile2` i sidans typsnitt). Testarens `prov/glyfer.py` används i provet mot byggd image, med `fonttools` i provets egen miljö. Den ser inte `■` som ett fel, så provet jämför även texten.
 
 Imagen: bygg, exportera en PDF med "Łódź" i alla fritextfält och kontrollera glyferna, eftersom CI inte bygger den.
 
