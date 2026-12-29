@@ -2,9 +2,7 @@
 
 En fullständig körjournal med **fleranvändarsupport**, **resmallar**, **milersättningsberäkning** och **Home Assistant-integration**.
 
-**Senaste versioner:**
-- v2.1.0 – Milersättnings- och reseavdragsberäkning (`/reseavdrag`)
-- v2.0.0 – Helt ny responsiv frontend, mobilanpassad design, CSS design system
+Vad som är nytt i varje version står i [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -72,6 +70,7 @@ docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d
 ```bash
 docker compose up -d
 ```
+Journalen har då ingen namngiven volym: efter `docker compose down` startar API:t med en tom databas.
 
 ### 4. Öppna webben
 
@@ -102,7 +101,7 @@ scripts/deploy-access.sh         # skriver vhost, laddar om, verifierar, skriver
 scripts/deploy-access.sh --rotate  # nya hemligheter, av-registrerar alla enheter
 ```
 
-Redigera `PEOPLE` överst i skriptet för att lägga till någon. Vid omkörning
+Lägg till någon i `ACCESS_PEOPLE` i `.env` och kör skriptet igen. Vid omkörning
 återanvänds befintliga hemligheter, så ingen kastas ut i onödan.
 
 Grinden ersätter **inte** inloggningen — appens egen auth (bcrypt, JWT, rate
@@ -136,13 +135,22 @@ inloggningsskyddade och resorna ändras hela tiden, så en cachad sida skulle
 kunna visa ett skal som tror att du fortfarande är inloggad. Bara hashade
 byggartefakter och ikoner ligger i cachen.
 
-Sessionen lever `ACCESS_TOKEN_EXPIRE_MINUTES` (30 dagar som standard) och
-överlever att appen stängs. Det finns ingen spärrlista för utfärdade tokens —
+Sessionen lever `ACCESS_TOKEN_EXPIRE_MINUTES` (30 dagar med `.env.example`,
+24 timmar om variabeln saknas) och överlever att appen stängs. Det finns ingen spärrlista för utfärdade tokens —
 byt `SECRET_KEY` för att ogiltigförklara allihop på en gång.
 
 ---
 
 ## Autentisering
+
+Exemplen med `curl` använder de här variablerna. `BASE` är API:ts adress (port 8080 som standard).
+
+```bash
+BASE="http://localhost:8080"
+TOKEN="<DIN_TOKEN>"
+AUTH="Authorization: Bearer $TOKEN"
+CT="Content-Type: application/json"
+```
 
 ### Logga in (cookie-baserat, används av webben)
 ```bash
@@ -158,7 +166,7 @@ curl -sX POST "$BASE/auth/token" -H "$CT" \
 
 **Svar:**
 ```json
-{"access_token":"<JWT>","token_type":"bearer","expires_in":86400}
+{"ok":true,"user":{"username":"admin"},"access_token":"<JWT>"}
 ```
 
 **Skyddade anrop:** `Authorization: Bearer <token>`
@@ -174,14 +182,6 @@ Att skapa och återkalla kräver inloggning; en API-token får `403`.
 
 ## API-översikt
 
-> `BASE="http://localhost:8080"` (default API-port)
-
-```bash
-TOKEN="<DIN_TOKEN>"
-AUTH="Authorization: Bearer $TOKEN"
-CT="Content-Type: application/json"
-```
-
 ### Resor
 
 | Metod | Endpoint | Beskrivning |
@@ -189,7 +189,7 @@ CT="Content-Type: application/json"
 | `POST` | `/trips` | Skapa resa (komplett) |
 | `POST` | `/trips/start` | Starta resa |
 | `POST` | `/trips/finish` | Avsluta pågående resa |
-| `GET` | `/trips` | Lista resor (`?limit=&offset=&year=&month=`) |
+| `GET` | `/trips?vehicle=&include_active=` | Lista resor, högst de 500 senaste. `vehicle` är ett regnr; `include_active=false` utelämnar pågående resor |
 | `PUT` | `/trips/{id}` | Uppdatera resa |
 | `DELETE` | `/trips/{id}` | Ta bort resa |
 
@@ -228,8 +228,10 @@ mätarställningarna eller blir tom.
 |-------|----------|-------------|
 | `POST` | `/integrations/home-assistant/poll` | Hämta mätarställning |
 | `POST` | `/integrations/home-assistant/force-update-and-poll` | Force update + hämta |
-| `GET` | `/integrations/home-assistant/settings` | Hämta HA-inställningar |
-| `PUT` | `/integrations/home-assistant/settings` | Uppdatera HA-inställningar |
+| `GET` | `/settings` | Hämta HA-inställningar |
+| `PUT` | `/settings` | Uppdatera HA-inställningar |
+
+De två `POST`-anropen kräver en JSON-kropp, minst `{}`.
 
 ### Övrigt
 
@@ -261,42 +263,53 @@ med fel bil får den kopplade bilens mätarställning inskriven i journalen, tys
 Är fältet ifyllt svarar API:t 409 på anrop som gäller en annan bil, och
 webben ber om siffran i stället för att avsluta resan med 0 km.
 
-`secrets.yaml`:
+`secrets.yaml` (`!secret` ersätter alltid ett helt värde, så här står hela adresserna och hela
+`Bearer <token>`):
 ```yaml
-korjournal_token: <DIN_PAT_TOKEN>
-korjournal_base: http://<SERVER_HOST>:8080
+korjournal_auth: "Bearer <DIN_PAT_TOKEN>"
+korjournal_force_url: http://<SERVER_HOST>:8080/integrations/home-assistant/force-update-and-poll
+korjournal_trips_url: http://<SERVER_HOST>:8080/trips
 ```
 
 `configuration.yaml`:
 ```yaml
 rest_command:
   kj_force_update:
-    url: "!secret korjournal_base/integrations/home-assistant/force-update-and-poll"
+    url: !secret korjournal_force_url
     method: POST
     headers:
-      Authorization: "Bearer !secret korjournal_token"
+      Authorization: !secret korjournal_auth
+      Content-Type: "application/json"
+    payload: "{}"
+    timeout: 180
 
   kj_create_trip:
-    url: "!secret korjournal_base/trips"
+    url: !secret korjournal_trips_url
     method: POST
     headers:
-      Authorization: "Bearer !secret korjournal_token"
+      Authorization: !secret korjournal_auth
       Content-Type: "application/json"
     payload: |
       {
-        "date": "{{ now().date() }}",
-        "startTime": "{{ now().isoformat() }}",
-        "endTime": "{{ (now() + timedelta(hours=1)).isoformat() }}",
-        "startAddress": "{{ start_addr }}",
-        "endAddress": "{{ end_addr }}",
-        "startOdo": {{ start_odo }},
-        "endOdo": {{ end_odo }},
-        "type": "Tjänst",
-        "purpose": "{{ purpose }}",
-        "driverName": "{{ driver }}",
-        "carReg": "{{ car_reg }}"
+        "vehicle_reg": {{ car_reg | tojson }},
+        "started_at": "{{ now().isoformat() }}",
+        "ended_at": "{{ (now() + timedelta(hours=1)).isoformat() }}",
+        "start_address": {{ start_addr | tojson }},
+        "end_address": {{ end_addr | tojson }},
+        "start_odometer_km": {{ start_odo }},
+        "end_odometer_km": {{ end_odo }},
+        "business": true,
+        "purpose": {{ purpose | tojson }},
+        "driver_name": {{ driver | tojson }}
       }
 ```
+
+Variablerna i mallen (`car_reg`, `start_odo`, `end_odo`, `purpose`, `start_addr`, `end_addr` och
+`driver`) skickar du som `data` när du anropar `rest_command.kj_create_trip`. `business` är `true`
+för tjänsteresa och `false` för privat.
+
+Uppdateringen av mätarställningen kan ta upp till 165 sekunder. Utan `timeout` avbryter Home
+Assistant efter 10 sekunder.
 
 HA-inställningar (URL, token, odometer-entity) kan konfigureras per användare i webbens **Settings**-sida.
 
@@ -323,15 +336,20 @@ Skriptet startar en tillfällig MariaDB-container och tar bort den efteråt. Dri
 Home Assistant rörs inte: testerna läser varken `DATABASE_URL` eller `HA_*`. CI kör samma svit
 på varje PR.
 
+`api/tests/test_readme.py` provar vägarna, curl-exemplen och Home Assistant-exemplen i den här
+filen mot API:t, så en ändring här eller i API:t kan göra sviten röd.
+
 ---
 
 ## Felsökning
 
 - **401 Unauthorized** – kontrollera `Authorization: Bearer <token>`.
-- **CORS-fel** – lägg till frontend-origin i `CORS_ORIGINS` i `.env`.
+- **CORS-fel** – webben anropar API:t på samma origin och behöver ingen CORS. Anropar en annan
+  webbsida API:t direkt, sätt `PUBLIC_ORIGIN` i `.env` till dess adress (`SERVER_HOST` och
+  `WEB_PORT` styr de övriga tillåtna) och kör `docker compose up -d` igen.
 - **DB/migration** – API:t skapar saknade tabeller vid start men lägger aldrig till kolumner,
   och `alembic.ini` och migrationerna finns inte i imagen. Saknas `ha_settings.vehicle_reg` men
-  `users.is_admin` finns, kör `scripts/migrate-ha-vehicle-reg.sh`. Saknas även `users.is_admin`,
+  `users.is_admin` finns, kör `scripts/migrate-ha-vehicle-reg.sh` (bara MariaDB). Saknas även `users.is_admin`,
   kör bara `alembic upgrade head` (från `api/` i ett utcheckat repo, med `DATABASE_URL` satt).
   På en databas som redan har någon av kolumnerna misslyckas alembic.
 - **HA-integration** – kontrollera `HA_TOKEN` och nätverksåtkomst från API-containern.
