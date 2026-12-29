@@ -21,6 +21,10 @@ All notable changes to this project will be documented in this file.
   resans start.
 
 ### Fixed
+- **Exporten räknade år och datum i UTC.** En resa strax efter midnatt svensk tid
+  fick gårdagens datum och kunde hamna i fel månadssumma eller fel års journal.
+  CSV och PDF följer nu svensk tid, och PDF utan `year` ger innevarande år i
+  stället för det år då API:t startades.
 - **Orimliga resor sparades.** API:t svarar nu `400` på en sluttid före eller
   lika med starttiden, en slutmätarställning under startvärdet och en negativ
   sträcka, både när en resa skapas, ändras och avslutas. En äldre resa med slut
@@ -41,6 +45,10 @@ All notable changes to this project will be documented in this file.
   serverfel. Syfte, förare, adresser och regnr skrivs nu ut ordagrant.
 
 ### Notes
+- En ny export kan skilja sig från en tidigare hämtad för resor nära midnatt.
+- Sidan Milersättning räknar fortfarande år och resdagar i UTC och kan för resor
+  nära nyår visa andra resor än exporten.
+- API-imagen måste byggas om och driftsättas för att exporten ska ändras.
 - Web-imagen måste byggas om och driftsättas för att ändringen ska gälla.
 - Webben kräver nu minst Safari/iOS 16.4 eller Chrome, Edge eller Firefox 111.
   På äldre enheter kan sidan sluta fungera.

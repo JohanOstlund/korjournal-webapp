@@ -11,6 +11,7 @@ import os, json, asyncio, logging, math
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Annotated, Optional, List
+from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import FastAPI, Depends, Query, Response, HTTPException, Request, APIRouter
@@ -360,6 +361,24 @@ def to_naive_utc(value: datetime) -> datetime:
     return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 UtcDateTime = Annotated[datetime, AfterValidator(to_naive_utc)]
+
+# Journalen är svensk: exportens datum, månad och år räknas i svensk tid (resdatum).
+SWEDISH_TZ = ZoneInfo("Europe/Stockholm")
+
+def to_swedish_time(value: datetime) -> datetime:
+    """Tid ur databasen (UTC utan tidszon) till svensk tid."""
+    try:
+        return value.replace(tzinfo=timezone.utc).astimezone(SWEDISH_TZ)
+    except OverflowError:  # sista timmen år 9999: svensk tid ligger efter kalenderns slut
+        return value
+
+def swedish_year_start(year: int) -> datetime:
+    """Midnatt 1 januari svensk tid, uttryckt som databasen sparar tid."""
+    midnight = datetime(year, 1, 1, tzinfo=SWEDISH_TZ)
+    try:
+        return to_naive_utc(midnight)
+    except OverflowError:  # år 1: gränsen ligger före kalenderns början
+        return datetime.min
 
 class LoginIn(BaseModel):
     username: str
@@ -1138,7 +1157,7 @@ def export_csv(
     q = db.query(Trip, Vehicle).join(Vehicle, Trip.vehicle_id == Vehicle.id).filter(Trip.user_id == user.id)
     if vehicle: q = q.filter(Vehicle.reg_no == vehicle)
     if year:
-        q = q.filter(Trip.started_at >= datetime(year, 1, 1), Trip.started_at < datetime(year + 1, 1, 1))
+        q = q.filter(Trip.started_at >= swedish_year_start(year), Trip.started_at < swedish_year_start(year + 1))
     q = q.filter(Trip.ended_at.isnot(None))
 
     output = StringIO()
@@ -1149,9 +1168,10 @@ def export_csv(
     ])
 
     for t, v in q.order_by(Trip.started_at.asc()).all():
-        datum = t.started_at.strftime('%Y-%m-%d') if t.started_at else ""
+        started = to_swedish_time(t.started_at) if t.started_at else None
+        datum = started.strftime('%Y-%m-%d') if started else ""
         writer.writerow([
-            t.started_at.year if t.started_at else "",
+            started.year if started else "",
             v.reg_no, datum,
             t.start_address or "",
             t.end_address or "",
@@ -1173,11 +1193,13 @@ def export_pdf_endpoint(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
     vehicle: Optional[str] = Query(None),
-    year: Optional[int] = Query(datetime.utcnow().year),
+    year: Optional[int] = Query(None),
 ):
-    """Export trips as PDF – always for a specific year."""
-    start = datetime(year, 1, 1)
-    end = datetime(year + 1, 1, 1)
+    """Export trips as PDF – always for a specific year, by default the current one."""
+    if year is None:
+        year = to_swedish_time(datetime.utcnow()).year
+    start = swedish_year_start(year)
+    end = swedish_year_start(year + 1)
 
     q = (
         db.query(Trip, Vehicle)
@@ -1193,7 +1215,7 @@ def export_pdf_endpoint(
     rows = []
     for t, v in q.all():
         rows.append({
-            "datum": t.started_at.strftime('%Y-%m-%d') if t.started_at else "",
+            "datum": to_swedish_time(t.started_at).strftime('%Y-%m-%d') if t.started_at else "",
             "regnr": v.reg_no,
             "driver": t.driver_name or "",
             "start_odo": t.start_odometer_km,
