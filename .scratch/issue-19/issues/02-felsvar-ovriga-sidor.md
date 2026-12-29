@@ -10,3 +10,10 @@
 - [ ] 422-lista visas som fält och meddelande, utan det inskickade värdet.
 - [ ] Svar som inte är JSON visas som `HTTP <status>`, nätfel som text.
 - [ ] CHANGELOG.
+
+## Acceptansprov (testare)
+
+- Commit 9b7ee3b, `.team/issue-19/prov/prov.py`. Kör: `.team/issue-19/prov/kor.sh sidor`; enskilda fall med `FALL=namn1,namn2`. `kor.sh` utan argument kör nu även `sidor`.
+- Rött mot nuvarande webb: 9 fall, 9 röda (rå JSON), cirka 20 s utan bygge. Mot en tillfällig lösning (inte sparad) 9 av 9 gröna.
+- Fallen: `admin_skapa`, `admin_ta_bort`, `mall_spara`, `mall_ta_bort`, `installningar_spara`, `testa_poll`, `testa_force`, `inloggning`, `lista_422`. Varje ställe prövas med `detail`, svar som inte är JSON (`HTTP 502`) och nätfel (texten ska nämna att servern inte gick att nå). Lyckad poll ska visas som förut.
+- Sidornas laddfel (`GET /... 500`) ingår inte: ticketen nämner spara, ta bort, testknapparna och inloggningen. CHANGELOG provas inte.
