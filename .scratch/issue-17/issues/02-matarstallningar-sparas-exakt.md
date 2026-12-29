@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** öppen
+**Status:** pågår
 
 Kriteriernas nummer och värdetabellen står i specen.
 

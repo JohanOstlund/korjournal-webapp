@@ -24,7 +24,8 @@ Allvar: medel, från ett förslag: kedjan stannar. #20 och #21 kommer också fr�
 ## Läge
 - förberedd: branch och teamyta skapade
 - förfinad: spec och tickets i .scratch/issue-17/ (01, 02)
-- ticket 01: pågår
+- ticket 01: klar
+- ticket 02: pågår
 
 ## Miljö
 - Driftens API lyssnar på port 8080 här: kör `scripts/ci-smoke.sh` bara med en ledig `PORT` eller i containerblocket i `.team/issue-13/design.md`.
