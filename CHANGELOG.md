@@ -21,6 +21,16 @@ All notable changes to this project will be documented in this file.
   resans start.
 
 ### Fixed
+- **Webben sparar ingen resa utan mätarställning i tysthet.** Gav Home Assistant
+  inget värde och fältet var tomt startades eller avslutades resan ändå. Nu
+  sparas ingenting: webben visar varför och ber om mätarställningen. En pågående
+  resa kan fortfarande avslutas utan värde under Redigera, och API:t är
+  oförändrat. **Web-imagen måste byggas om och driftsättas.**
+- Förra resans start- och slutvärde ligger inte längre kvar i fälten.
+- `12 345` i ett mätarfält sparades som 12.
+- Force-update direkt mot webben (utan nginx) bröts alltid efter 30 sekunder.
+- Felsvar på startsidan visas som text i stället för rå JSON, och ett
+  misslyckat start- eller avslutsanrop säger att resan inte är sparad.
 - **Mätarställningar från 100 000 km avrundades.** 123456,7 lästes som 123457,
   och sträckan i en avslutad resa kunde bli upp till en kilometer fel. Km-värden
   sparas nu med dubbel precision (bara MariaDB och MySQL var drabbade).
