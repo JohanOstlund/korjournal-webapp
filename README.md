@@ -319,7 +319,8 @@ till UTC ger `422`, och inget sparas. Svaret pekar ut fältet men upprepar inte 
 `{"detail": [{"type": "...", "loc": ["body", "purpose"], "msg": "..."}]}`. Sparade värden utanför
 gränserna visas och exporteras som förut, men måste rättas när resan eller mallen sparas om.
 
-Ingen text som skickas till API:t får innehålla NUL-tecken (`422`).
+Textfälten i en JSON-kropp och parametern `vehicle` får inte innehålla NUL-tecken (`422`).
+Det gäller inte `force_data_json`.
 
 ### Mallar
 

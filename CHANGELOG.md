@@ -33,9 +33,12 @@ All notable changes to this project will be documented in this file.
   tokennamn och `scope` högst 100 tecken, användarnamn högst 190. Ett nytt
   lösenord får vara högst 72 byte; längre lösenord som sparats tidigare går att
   logga in med. Fälten för Home Assistant har också fått maxlängder, och NUL-tecken
-  nekas i all text som skickas in (se [README](README.md#autentisering)).
+  nekas i textfälten i en JSON-kropp (inte `force_data_json`) och i parametern
+  `vehicle` (se [README](README.md#autentisering)).
 - **En mall kan inte längre ändras till ett tomt namn som en annan mall redan har**
   (`400` i stället för `500`).
+- **En mall räknas inte längre som sin egen dubblett** när namnet bara byter
+  skiftläge eller blanksteg.
 - **Webben sparar ingen resa utan mätarställning i tysthet.** Gav Home Assistant
   inget värde och fältet var tomt startades eller avslutades resan ändå. Nu
   sparas ingenting: webben visar varför och ber om mätarställningen. En pågående

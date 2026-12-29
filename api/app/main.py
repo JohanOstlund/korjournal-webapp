@@ -1078,7 +1078,7 @@ def delete_trip(trip_id: int, user: User = Depends(get_current_user), db: Sessio
 def list_trips(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    vehicle: Optional[str] = Query(None),
+    vehicle: Optional[FreeText] = Query(None),
     include_active: bool = Query(True),
 ):
     """List all trips for current user."""
@@ -1167,7 +1167,9 @@ def update_template(tpl_id: int, payload: TemplateIn, user: User = Depends(get_c
         raise HTTPException(404, "Template not found")
 
     if payload.name != t.name:
-        exists = db.query(TripTemplate).filter(TripTemplate.user_id == user.id, TripTemplate.name == payload.name).first()
+        # Databasen kan räkna "Kund" och "kund" som samma namn: mallen själv undantas.
+        exists = db.query(TripTemplate).filter(TripTemplate.user_id == user.id, TripTemplate.name == payload.name,
+                                               TripTemplate.id != t.id).first()
         if exists:
             raise HTTPException(400, "En mall med detta namn finns redan")
 
@@ -1212,7 +1214,7 @@ def delete_template(tpl_id: int, user: User = Depends(get_current_user), db: Ses
 def export_csv(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    vehicle: Optional[str] = Query(None),
+    vehicle: Optional[FreeText] = Query(None),
     year: Optional[int] = Query(None, ge=1, le=9998),  # år + 1 ska också gå att räkna med
 ):
     """Export trips as CSV."""
@@ -1257,7 +1259,7 @@ def export_csv(
 def export_pdf_endpoint(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    vehicle: Optional[str] = Query(None),
+    vehicle: Optional[FreeText] = Query(None),
     year: Optional[int] = Query(None, ge=1, le=9998),  # år + 1 ska också gå att räkna med
 ):
     """Export trips as PDF – always for a specific year, by default the current one."""

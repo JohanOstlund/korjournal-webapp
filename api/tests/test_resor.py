@@ -702,3 +702,20 @@ def test_mall_far_tomt_namn_nar_ingen_annan_har_det(anvandare, ny_anvandare):
     r = anvandare.put(f"/templates/{mall['id']}", json={"name": ""})
 
     assert r.status_code == 200, f"{r.status_code} {r.text}"
+
+
+@pytest.mark.parametrize("sokvag", ["/trips", "/exports/journal.csv", "/exports/journal.pdf"])
+def test_vehicle_med_nul_tecken_ger_422(anvandare, sokvag):
+    r = anvandare.get(sokvag, params={"vehicle": NUL})
+
+    assert fel_i_svaret(r, "vehicle", "nul") is None, fel_i_svaret(r, "vehicle", "nul")
+
+
+@pytest.mark.parametrize("fran,till", [("Kund", "kund"), (" ", "")], ids=["skiftlage", "blanksteg-till-tomt"])
+def test_mall_raknas_inte_som_sin_egen_dubblett(anvandare, fran, till):
+    mall = ny_mall(anvandare, fran)
+
+    r = anvandare.put(f"/templates/{mall['id']}", json={"name": till})
+
+    assert r.status_code == 200, f"{r.status_code} {r.text}"
+    assert [m["name"] for m in mallar(anvandare)] == [till]

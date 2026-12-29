@@ -18,6 +18,6 @@
 - [x] Mall ändrad till tomt namn när en annan redan har det: `400`, inte `500`.
 - [x] NUL-tecken i någon sträng i indatamodellerna (resor, mallar, token, konton, HA): `422`, inget sparat.
 - [x] README och CHANGELOG uppdaterade.
-- [ ] `vehicle` med NUL i `GET /trips`, CSV och PDF: `422`.
-- [ ] En mall räknas inte som sin egen dubblett: `Kund` till `kund` och `" "` till tomt namn ger `200`.
-- [ ] README och CHANGELOG säger att NUL-regeln gäller textfält i JSON-kroppen och `vehicle` (inte `force_data_json`).
+- [x] `vehicle` med NUL i `GET /trips`, CSV och PDF: `422`.
+- [x] En mall räknas inte som sin egen dubblett: `Kund` till `kund` och `" "` till tomt namn ger `200`.
+- [x] README och CHANGELOG säger att NUL-regeln gäller textfält i JSON-kroppen och `vehicle` (inte `force_data_json`).
