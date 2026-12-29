@@ -64,3 +64,5 @@ Godkänd på `26c6ce8`: alla kriterier är belagda av `test_export_pdf.py`, inkl
 
 - `scripts/test-api.sh`: 238 gröna (262 s, Python 3.13), inklusive `test_vanliga_resor_efter_en_lang_resa_delas_inte`.
 - `prov/radbryt.py api 120`: 47 journaler inom tidsbudgeten, 0 undantag, 0 tappade eller dubbla ord, 0 delade vanliga resor.
+
+Backlogg: rad om extremt mycket gammal fritext i docs/backlog/issue-21.md.

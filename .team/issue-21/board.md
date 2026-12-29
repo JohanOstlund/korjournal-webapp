@@ -25,8 +25,12 @@ Allvar: låg, från ett förslag: kedjan stannar.
 - förberedd: branch och teamyta skapade
 - förfinad: spec och tickets i .scratch/issue-21/ (01, 02)
 - ticket 01: klar
+- ticket 02: klar
+- avslutad 2026-12-29: rapport, lärdomar, PR
 
 ## Miljö
 - Testcontainrar enligt WORKING_AGREEMENT.md, namn `korjournal-issue21-*`. `korjournal-*`-containrar i drift rörs aldrig, inte heller driftens databas.
 - Repot är publikt: ett nyfunnet säkerhetshål beskrivs aldrig i något som committas, utan i `~/.local/state/ai-team/sakerhet/korjournal-webapp-issue-21.md`.
 - `/tmp` är en delad tmpfs: lägg venv, kopior och provbyggen i `/home/johan/.claude/jobs/91e9a8e8/tmp` eller `~/.cache`.
+
+Senaste körning: 2026-12-29T16:51:31Z
