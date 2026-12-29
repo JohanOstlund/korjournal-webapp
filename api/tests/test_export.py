@@ -283,3 +283,24 @@ def test_adress_i_fritext_hamtas_aldrig(anvandare, regnr, latsas_ha):
 
     assert utan_blanksteg(bild) in text
     assert server.anrop == []
+
+
+# ----- Orimligt år (issue #20) -----
+
+@pytest.mark.parametrize("format", ["csv", "pdf"])
+@pytest.mark.parametrize("ar", ["-1", "0", "9999", "10000", "99999999999999999999"])
+def test_ar_utanfor_1_till_9998_avvisas(anvandare, regnr, format, ar):
+    skapa(anvandare, regnr, "2025-06-01")  # year=0 får inte ge alla år
+
+    r = anvandare.get(f"/exports/journal.{format}", params={"year": ar})
+
+    assert r.status_code == 422, f"{r.status_code} {r.text[:200]}"
+    assert any("year" in fel["loc"] for fel in r.json()["detail"]), r.text
+
+
+def test_ar_9998_ger_tom_export(anvandare, regnr):
+    skapa(anvandare, regnr, "2025-06-01")
+
+    assert csv_rader(anvandare, year=9998) == []
+    r = anvandare.get("/exports/journal.pdf", params={"year": 9998})
+    assert r.status_code == 404, f"{r.status_code} {r.text}"

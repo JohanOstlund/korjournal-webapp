@@ -72,3 +72,11 @@ I `api/tests/test_resor.py`, avsnitten för issue #20. Täcker R1, R2 (resor, ma
 Godkänd. Prov mot riktig API-process och MariaDB 11: kriterium 1-7 och 20 håller, webbens anrop godtas, sparade udda värden går att avsluta, lista, exportera, ta bort och rätta. R1, R3, R6, R7 och R8 täckta för resor och mallar.
 
 Kvar, fanns före sprinten (låg): `PUT /templates/{id}` med `"name": ""` när en annan mall redan har tomt namn ger 500 (unikhetsfel). Kontrollen hoppar över tomt namn. Webben kräver namn, så bara skript når dit.
+
+## Ticket 02: acceptanstester (tester)
+
+`test_export.py` (år), `test_behorighet.py` (giltighetstid, tokennamn, användarnamn, lösenord, gammal hash) och `test_resor.py` (NUL i alla indatamodeller, även HA; tomt mallnamn). Täcker kriterium 8-13 och 21-22, R5 (byte, inte tecken, även kapning mitt i ett å), R6 och R7.
+
+Rött på 904d964: 76 av 374 i de tre filerna. Gröna mot en tillfällig provisorisk lösning i en kopia (ej incheckad): 374 av 374. Längdtesterna för token och användarnamn är gröna sedan 01; utan gränsen i en kopia blir alla 5 röda.
+
+Provas inte: NUL i frågeparametern `vehicle` och i `force_data_json` (ingen strängtyp i en indatamodell; det senare sparas escapat). PostgreSQL provas inte, beviset är 422 mot MariaDB.

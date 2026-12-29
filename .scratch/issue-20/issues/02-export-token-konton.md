@@ -6,7 +6,7 @@
 
 **Redan i 01:** längdgränserna för token-, konto- och HA-fälten. Kriterierna nedan gäller fortfarande och ska visas här.
 
-**Status:** öppen
+**Status:** pågår
 
 - [ ] `year` utanför 1-9998 ger `422` i CSV och PDF, även `year=0`.
 - [ ] `expires_days` över 36500 ger `422`.

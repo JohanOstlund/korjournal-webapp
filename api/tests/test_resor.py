@@ -619,3 +619,86 @@ def test_mall_med_sparad_negativ_stracka_listas_och_kan_rattas(api, anvandare, r
     assert fel_i_svaret(r, "default_distance_km", -5) is None, f"{r.status_code} {r.text}"
     r = anvandare.put(f"/templates/{mall['id']}", json={"name": regnr, "default_distance_km": 5})
     assert r.status_code == 200, r.text
+
+
+# ----- NUL-tecken och tomt mallnamn (issue #20) -----
+
+NUL = "a\u0000b"
+
+
+@pytest.mark.parametrize("vag,falt", [(vag, falt) for vag, falt, _ in TEXTFALT])
+def test_nul_tecken_i_textfalt_avvisas(anvandare, vag, falt):
+    kravs_avvisade(anvandare, vag, falt, [NUL])
+
+
+@pytest.mark.parametrize("metod,sokvag,falt,ovrigt", OVRIGA_STRANGFALT,
+                         ids=[f"{s}-{f}" for _, s, f, _ in OVRIGA_STRANGFALT])
+def test_nul_tecken_avvisas_i_alla_indatamodeller(admin, anvandare, metod, sokvag, falt, ovrigt):
+    klient = admin if sokvag.startswith("/admin") else anvandare
+    if "username" in ovrigt:
+        ovrigt = ovrigt | {"username": f"nul-{uuid.uuid4().hex[:12]}"}
+
+    def laget():
+        return klient.get("/settings").json(), klient.get("/auth/tokens").json(), admin.get("/admin/users").json()
+
+    fore = laget()
+
+    r = skicka(klient, metod, sokvag, ovrigt | {falt: f"{uuid.uuid4().hex[:8]}\u0000b"})
+
+    assert fel_i_svaret(r, falt, "nul") is None, fel_i_svaret(r, falt, "nul")
+    assert laget() == fore
+
+
+@pytest.mark.parametrize("sokvag", ["/auth/login", "/auth/token"])
+@pytest.mark.parametrize("falt", ["username", "password"])
+def test_nul_tecken_i_inloggningen_ger_422(ny_klient, sokvag, falt):
+    kropp = {"username": "admin", "password": "Hemligt-losen-9"} | {falt: NUL}
+
+    r = skicka(ny_klient(), "POST", sokvag, kropp)
+
+    assert fel_i_svaret(r, falt, "nul") is None, fel_i_svaret(r, falt, "nul")
+
+
+def test_radbrytning_tabb_och_utskrivet_u0000_godtas(anvandare, regnr):
+    """Bara NUL nekas, inte andra styrtecken eller texten som beskriver det."""
+    syfte = "rad 1\r\nrad 2\tslut \\u0000"
+
+    skapa(anvandare, regnr, purpose=syfte)
+
+    assert resor(anvandare, regnr)[0]["purpose"] == syfte
+
+
+def ny_mall(klient, namn):
+    r = klient.post("/templates", json={"name": namn})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_mall_kan_inte_fa_tomt_namn_nar_en_annan_redan_har_det(anvandare):
+    ny_mall(anvandare, "")
+    mall = ny_mall(anvandare, "Kundbesök")
+    fore = mallar(anvandare)
+
+    r = anvandare.put(f"/templates/{mall['id']}", json={"name": "", "default_purpose": "Nytt"})
+
+    assert r.status_code == 400, f"{r.status_code} {r.text}"
+    assert r.json()["detail"] == "En mall med detta namn finns redan"
+    assert mallar(anvandare) == fore
+
+
+def test_mall_med_tomt_namn_kan_sparas_om(anvandare):
+    mall = ny_mall(anvandare, "")
+
+    r = anvandare.put(f"/templates/{mall['id']}", json={"name": "", "default_purpose": "Nytt"})
+
+    assert r.status_code == 200, f"{r.status_code} {r.text}"
+    assert r.json()["default_purpose"] == "Nytt"
+
+
+def test_mall_far_tomt_namn_nar_ingen_annan_har_det(anvandare, ny_anvandare):
+    ny_mall(ny_anvandare(), "")  # en annans mall räknas inte
+    mall = ny_mall(anvandare, "Kundbesök")
+
+    r = anvandare.put(f"/templates/{mall['id']}", json={"name": ""})
+
+    assert r.status_code == 200, f"{r.status_code} {r.text}"
