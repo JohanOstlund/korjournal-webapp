@@ -53,6 +53,12 @@ All notable changes to this project will be documented in this file.
 - Webben kräver nu minst Safari/iOS 16.4 eller Chrome, Edge eller Firefox 111.
   På äldre enheter kan sidan sluta fungera.
 
+### Documentation
+- README:s vägar, parametrar, inloggnings- och Home Assistant-exempel rättade så att de
+  fungerar mot API:t. Har du kopierat HA-exemplet: byt ut det mot det nya.
+- `IMPROVEMENTS.md`, `scripts/populate_trips.sh` och Postman-samlingen borttagna; de
+  stämde inte med API:t. API:ts gränssnitt visas på `/docs`.
+
 ## [2.3.2] - 2026-11-06
 ### Fixed
 - **Resor startade från Home Assistant avslutades utan slutmätarställning.**
