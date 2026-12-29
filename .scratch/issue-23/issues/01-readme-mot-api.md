@@ -18,11 +18,23 @@ Kriterierna med konkreta värden står i specen, numren hänvisar dit.
 
 ## Manuell checklista (testaren)
 
-Det `api/tests/test_readme.py` inte visar. Kontrolleras en gång, på den commit som ska granskas.
+Det `api/tests/test_readme.py` inte visar. Kontrollerad på 50b4fd8.
 
-- [ ] (7) `ls IMPROVEMENTS.md scripts/populate_trips.sh postman` finner inget, och `git grep -niI 'IMPROVEMENTS\|populate_trips\|postman' -- ':!.team' ':!.scratch' ':!CHANGELOG.md'` är tom
-- [ ] (8) `grep -n ACCESS_PEOPLE README.md` träffar; `grep -nwE 'PEOPLE|CORS_ORIGINS' README.md` är tom
-- [ ] Inventeringens rader utan kriterium: JSON-kroppen nämns för HA-anropen, gränsen 500 för `GET /trips`, sessionstidens förval, SQLite-datan försvinner vid `docker compose down`, kolumnskriptet gäller bara MariaDB, versionslistan ersatt av länk till `CHANGELOG.md` (länken går till en fil som finns)
-- [ ] Bara platshållare i diffen: ingen riktig token, adress, IP, regnr eller enhets-id
-- [ ] Exporttabellen, felsökningsraderna om HA-integration och PDF samt `conftest.py` är orörda (så länge PR #28 är öppen)
-- Provas inte: att Home Assistant tolkar YAML-exemplet som dokumentationen säger (antagande i specen)
+- [x] (7) `ls IMPROVEMENTS.md scripts/populate_trips.sh postman` finner inget, och `git grep -nI -e IMPROVEMENTS -e populate_trips -e '[Pp]ostman' -- ':!.team' ':!.scratch' ':!CHANGELOG.md'` är tom (utan `-i`: ordet "improvements" är ingen hänvisning)
+- [x] (8) `grep -n ACCESS_PEOPLE README.md` träffar; `PEOPLE` ensamt förekommer inte, och CORS-raden pekar inte på `CORS_ORIGINS` i `.env`
+- [ ] Inventeringens rader utan kriterium: allt finns och stämmer utom CORS-rådet, se Fynd
+- [x] Bara platshållare i diffen
+- [x] Exporttabellen, felsökningsraderna om HA-integration och PDF samt `conftest.py` är orörda (PR #28 öppen)
+
+## Testresultat (testaren, 50b4fd8)
+
+- Sviten 165 passed, 3 xfailed. `ci-smoke.sh` OK. Webbygget i docker OK.
+- Kriterium 1-6: `test_readme.py`. 7-8: checklistan.
+- `test_readme.py` blir röd för fem avsiktliga fel i en README-kopia: okänt fält i payloaden, saknad `timeout`, gammalt tokensvar, saknat variabelblock, saknad `Content-Type`.
+- Home Assistant 2026.12.2 (engångscontainer på internt nät, `.team/issue-23/prov/ha_prov.py`): laddar README:s `secrets.yaml` och `rest_command` och skickar båda anropen med rätt huvuden. Dess kropp för `kj_create_trip`, med citattecken, `\`, å, `<&>` och apostrof, gav 200 mot test-API:t och lästes tillbaka ordagrant.
+- README:s påståenden mot test-API:t: `POST` utan kropp ger 422, `include_active` och `vehicle` filtrerar, API-token får 403 på att skapa token.
+
+## Fynd
+
+1. **CORS-rådet i Felsökning skadar grinden.** README säger att `PUBLIC_ORIGIN` ska sättas till den andra webbsidans adress. `PUBLIC_ORIGIN` är appens egen adress: `scripts/deploy-access.sh` rad 46 tar värdnamnet därifrån. Den som följer rådet får vid nästa körning en vhost för fel värdnamn. Se även README, "Åtkomst utifrån". Förslag: hänvisa till raden `CORS_ORIGINS` i `docker-compose.yml`, och låt `PUBLIC_ORIGIN` vara.
+2. Lågt, inte nytt: `kj_create_trip` sätter sluttiden en timme fram, så ett andra anrop för samma bil inom timmen ger `400` (överlapp).

@@ -28,3 +28,10 @@ Allvar: låg (dokumentation). S = sannolikhet, K = konsekvens (L/M/H).
 - **F4 (PO): ska förvald port i `delete_all_trips.sh` och `Makefile` rättas?** Rek.: nej, utanför issuet; en rad i `docs/backlog/issue-23.md` med R5 som villkor.
 - **F5 (PO): rätta eller ta bort `populate_trips.sh`?** Rek.: ta bort; inget i repot anropar det.
 - **F6 (PO): uppdatera eller ta bort `IMPROVEMENTS.md`?** Rek.: ta bort; CHANGELOG och git bär historiken.
+
+## Läge efter ticket 01 (50b4fd8)
+- R1, R2: täckta av `api/tests/test_readme.py`.
+- R3: provad i Home Assistant 2026.12.2 (`prov/ha_prov.py`), inte längre bara ett antagande.
+- R4, R7, R8, R9: täckta (testet vägrar annan adress; diffen har bara platshållare; filen borttagen; HA-anropen går med API-token).
+- R5, R6: skriptets port orörd; `populate_trips.sh` borttaget.
+- Ny: CORS-rådet i README pekar på `PUBLIC_ORIGIN` (ticket 01, Fynd 1).
