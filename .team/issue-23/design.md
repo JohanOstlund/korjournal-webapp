@@ -17,7 +17,7 @@ Allt märkt **kört** är provat 2026-12-29 mot en tillfällig API-process och M
 | 273 | `kj_force_update` utan `timeout` | HA:s `rest_command` avbryter efter 10 s (HA:s källkod). API:t väntar 35 s och får ta upp till 165 s (`main.py:711-744`) | `timeout: 180` |
 | 285-298 | `date`, `startTime`, `carReg`, `type` med flera | `422`, **kört**. Fälten är `TripIn` (`main.py:372`) | se nedan |
 | 105 | "Redigera `PEOPLE` överst i skriptet" | Läses ur `ACCESS_PEOPLE` i `.env` (`deploy-access.sh:40,56`) | `ACCESS_PEOPLE` |
-| 331 | "`CORS_ORIGINS` i `.env`" | Compose bygger värdet själv och läser inte variabeln, **kört** med `docker compose config` | `PUBLIC_ORIGIN`, eller `SERVER_HOST`/`WEB_PORT` |
+| 331 | "`CORS_ORIGINS` i `.env`" | Compose bygger värdet själv och läser inte variabeln, **kört** med `docker compose config` | en annan webbsidas origin läggs till i `CORS_ORIGINS` i `docker-compose.yml` (och i `docker-compose.prod.yml` om den används, den har en egen rad som gäller före). Inte `PUBLIC_ORIGIN`: det är appens egen adress och styr nginx-vhosten (`deploy-access.sh:38,46`) |
 
 ### Missvisande
 | Rad | Rättas till |
