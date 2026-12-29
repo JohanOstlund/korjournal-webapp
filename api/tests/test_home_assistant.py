@@ -53,6 +53,17 @@ def test_matarstallningen_lases_fran_ha(anvandare, ha, vag):
     assert (avlasning.metod, avlasning.vag, avlasning.auth) == ("GET", "/api/states/sensor.odo", "Bearer egen-token")
 
 
+@pytest.mark.parametrize("vag", [POLL, FORCE], ids=["poll", "force"])
+@pytest.mark.parametrize("fran_ha,vantat", [("76543.2109375", 76543.2), ("123456.789", 123456.8)])
+def test_ha_vardet_avrundas_till_en_decimal(anvandare, ha, vag, fran_ha, vantat):
+    ha.svarar_varde(fran_ha)
+
+    r = hamta(anvandare, vag)
+
+    assert r.status_code == 200, r.text
+    assert r.json()["value_km"] == vantat
+
+
 def test_force_ber_ha_uppdatera_fore_avlasningen(anvandare, ha):
     hamta(anvandare, FORCE).raise_for_status()
 
