@@ -52,3 +52,4 @@ Det `api/tests/test_readme.py` inte visar. Kontrollerad på 50b4fd8.
 - CORS: en adress tillagd sist i `CORS_ORIGINS` kommer med i `docker compose config` för grundfilen, med prod och med postgres. API:t släpper in den och nekar en okänd. Fynd 1 är löst.
 - Nytt i `test_readme.py`: varje GET-rad med frågeparametrar anropas som den står och ska ge `200`. Röd mot 85f2083 (`/trips?vehicle=&include_active=` gav `422`). Hela sviten: 166 passed, 3 xfailed.
 - Fynd 3 (lågt): raden för `GET /trips` säger att `vehicle` jämförs exakt. Mot MariaDB ger `qqq111` samma träff som `QQQ111`. Förslag: stryk "jämförs exakt mot sparat regnummer" och skriv "är ett regnummer".
+- På 30aaa6e (påståendet om exakt jämförelse av `vehicle` struket): samma `test_readme.py`-kommando gav 13 passed.
