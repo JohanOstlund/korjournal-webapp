@@ -212,13 +212,41 @@ def test_kombinerande_accenter_lases_som_ett_tecken(anvandare):
 
 @pytest.mark.parametrize("falt", TEXTFALT)
 def test_tecken_som_typsnittet_saknar_blir_en_fylld_ruta(anvandare, falt):
-    # En emoji, två kinesiska och fem arabiska tecken.
-    skapa(anvandare, 0, **{falt: "Åka \U0001F697 till 北京 och مرحبا & <hem>"})
+    # En emoji, två kinesiska och fem arabiska tecken: inget av dem finns ens i reservtypsnitten.
+    skapa(anvandare, 0, **{falt: "Åka \U0001F600 till 北京 och مرحبا & <hem>"})
 
     text = radtext(anvandare)
 
     assert "Åka■till■■och■■■■■&<hem>" in utan_blanksteg(text)
     assert "\x00" not in text
+
+
+# Liberation saknar dem; de går att läsa i dag och ritas med reservtypsnitt. ❤️ har en variantväljare.
+SYMBOLER = "✓ ✔ ★ ❤\uFE0F ☎ ✈ ① ⇒"
+
+
+@pytest.mark.parametrize("falt", TEXTFALT)
+def test_symboler_gar_att_lasa_bredvid_annan_text(anvandare, falt):
+    skapa(anvandare, 0, **{falt: f"Łódź <{SYMBOLER}> & Київ"})
+
+    text = radtext(anvandare)
+
+    assert "Łódź<✓✔★❤☎✈①⇒>&Київ" in utan_blanksteg(text)
+    assert "■" not in text and "\x00" not in text
+
+
+@pytest.mark.parametrize("skrivet, last", [
+    ("Anna\u2011Lena", "Anna-Lena"),          # hårt bindestreck
+    ("Stor\uFEFFgatan", "Storgatan"),          # osynlig BOM, följer med inklistrad text
+    ("Hjärta ❤\uFE0E slut", "Hjärta❤slut"),    # variantväljare för text
+], ids=["U+2011", "U+FEFF", "U+FE0E"])
+def test_osynliga_tecken_och_hart_bindestreck_ger_ingen_ruta(anvandare, skrivet, last):
+    skapa(anvandare, 0, purpose=skrivet)
+
+    text = radtext(anvandare)
+
+    assert last in utan_blanksteg(text)
+    assert "■" not in text and "\x00" not in text
 
 
 def ritat_med(lasare):
@@ -249,7 +277,8 @@ def ritat_med(lasare):
 
 def test_all_text_ritas_med_inbaddad_liberation_sans(anvandare):
     # En resa ger titel, period, månad, tabellrubrik, cell, adresser, summor och sidnummer.
-    skapa(anvandare, 0, purpose=NAMN, driver_name="Åsa", start_address="A 1 \U0001F697", end_address="B 2 ✓")
+    # Inga reservtecken (■ eller symboler): då får inget annat typsnitt användas.
+    skapa(anvandare, 0, purpose=NAMN, driver_name="Åsa", start_address="Ängsgatan 1", end_address="B 2 & <C>")
 
     assert ritat_med(hamta(anvandare)) == {("LiberationSans", True), ("LiberationSans-Bold", True)}
 
