@@ -6,7 +6,7 @@ Dessutom: spara och ta bort under Redigera får inte vara tysta när servern int
 
 **Blocked by:** 01
 
-**Status:** pågår
+**Status:** klar
 
 **Dokument:** CHANGELOG.md (Unreleased). README.md beskriver inte de här felsvaren.
 
@@ -38,3 +38,7 @@ HEAD 4a33c02.
 Iakttagelser, låg:
 1. Får spara eller ta bort under Redigera 502/504 säger webben `Kunde inte spara resan: HTTP 504`, fast ändringen kan ha gått igenom. Kriteriet gäller bara uteblivet svar.
 2. Efter inloggning hamnar man på `/`, inte på sidan i `returnTo` (inte nytt).
+
+## Godkänd (PO)
+
+Alla kriterier visade på `4a33c02` (42 av 42, verifieringen grön). Iakttagelserna står i `docs/backlog/issue-19.md`.

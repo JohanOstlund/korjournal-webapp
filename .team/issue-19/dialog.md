@@ -59,3 +59,10 @@ Granskare varv 2: STOPP, startvärdet töms inte när föraren byter bil under a
 
 - Spara och ta bort under Redigera utan svar tas med i 02 (arkitekten): utvägen vi hänvisar till får inte vara tyst. Bara ett felbesked, inget annat av skyddet i 01.
 - Sidornas laddfel lämnas utanför (testaren). Till avslutningen, låg.
+
+## po: avslutning
+
+- Ticket 02 godkänd på 4a33c02.
+- Inga issues: inget högt fynd, inget medel eller högt som sprinten infört, inget ogjort. Resten i `docs/backlog/issue-19.md`.
+- Kan mergas utan granskning: nej. Testarens risk R11 (HA svarar med gammalt värde) är hög och öppen, start utan mätarställning går inte längre i webben (obekräftat antagande), och inloggningssidans felvisning ändras.
+- Releasenivå: patch. Det är en rättning; att lämna fältet tomt har alltid betytt "hämta från Home Assistant", och för annan bil fylls värdet redan i för hand. Människan kan höja den om någon medvetet sparar utan värde.
