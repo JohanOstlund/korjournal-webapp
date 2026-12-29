@@ -25,3 +25,16 @@ Dessutom: spara och ta bort under Redigera får inte vara tysta när servern int
 - Resultat (utvecklare): commit 0b8550b, `.team/issue-19/prov/kor.sh` 40 av 40 gröna (varav `sidor` 9), 78 s utan bygge. Web-bygget i board.md gick igenom. api är orört.
 
 - Redigera utan svar (utvecklare): commit 7315ce7, hela provet 42 av 42 gröna (varav `sidor` 11), 81 s utan bygge. Web-bygget gick igenom.
+
+## Test (testare)
+
+HEAD 4a33c02.
+
+- Verifiering: web-bygget rc=0. ci-smoke rc=0 (PORT 18765, egen MariaDB) och testsviten 223 passed, körda på 54bf88e; `api/` och `scripts/` är oförändrade sedan dess.
+- `.team/issue-19/prov/kor.sh`: 42 av 42 gröna (Chromium 28, sidor 11, WebKit 2, 35 s-fallet 1), 78 s utan bygge.
+- Lyckade vägar: `.team/issue-15/prov/kor.sh http webb webkit` 58 kontroller, 0 röda (inloggning, utloggning, resor, mallar, inställningar, admin, export). För hand: inloggning med Enter, ändra och ta bort mall, spara inställningar med token, riktig Testa Force ("Force OK"), riktig dubblett i admin och riktig hastighetsgräns i klartext.
+- Alla kriterier i ticketen uppfyllda, även Redigera utan svar.
+
+Iakttagelser, låg:
+1. Får spara eller ta bort under Redigera 502/504 säger webben `Kunde inte spara resan: HTTP 504`, fast ändringen kan ha gått igenom. Kriteriet gäller bara uteblivet svar.
+2. Efter inloggning hamnar man på `/`, inte på sidan i `returnTo` (inte nytt).
