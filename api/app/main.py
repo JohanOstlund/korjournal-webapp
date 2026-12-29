@@ -738,6 +738,8 @@ async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db:
     if not math.isfinite(value_km):
         logger.error(f"HA gave no odometer value: {r.text}")
         raise HTTPException(502, "Home Assistant gav inget tal som mätarställning")
+    # En sensor kan ge många decimaler (76543.2109375); ingen mätare har mer än en.
+    value_km = round(value_km, 1)
     at = datetime.utcnow()
     logger.info(f"HA poll successful for user {user.username}: {value_km} km")
     return {"status": "ok", "value_km": value_km, "entity": eid, "at": at.isoformat()}

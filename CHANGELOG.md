@@ -32,6 +32,9 @@ All notable changes to this project will be documented in this file.
   visa mätarställningar vars skillnad inte är sträckan. Startas API:t mot en
   databas som inte uppgraderats loggas en varning. Marginalen som lät en resa
   avslutas strax under startvärdet är borta.
+- **Mätarställningen från Home Assistant avrundas till en decimal** när den
+  hämtas. En sensor kan ge många decimaler, som annars hade synts i listan, CSV
+  och PDF. Värden som matas in avrundas inte.
 - **En befintlig databas uppgraderas med ett kommando ur API-imagen.** Det går
   att köra på varje databas och flera gånger. `make migrate` och
   `scripts/migrate-ha-vehicle-reg.sh` är borttagna.
