@@ -22,3 +22,14 @@ Antaganden (människan bekräftar i efterhand):
 
 ## Runda 1 (facilitator)
 Arkitekt och testare har lämnat design.md och risks.md. Frågorna F1-F7 och arkitektens frågor går till PO och testare.
+
+## PO, runda 2
+- F1: Milersättningssidan ingår inte. Issuet gäller exporten; webben kräver webbläsarprov och ny image, och felet märks bara nära nyår (årsurval) eller som avvikande antal resdagar. Eget issue (medel) vid avslut, skillnaden skrivs i rapporten.
+- F2: kriterierna tillagda i specen.
+- F4: antagande i specen, inga data ändras.
+- F6: inga nya 500 för year=1; klämning av gränsen i hjälpfunktionen. Övrig validering hör till #20.
+- CHANGELOG: rad i Notes om att gamla exporter kan skilja sig.
+
+Till avslutet:
+- `GET /trips` ger högst 500 resor och Milersättning räknar på det svaret. Finns varken i backlogg eller issues. Slås ihop med issuet om Milersättning (tyst för låg summa, medel).
+- #23: `scripts/populate_trips.sh` skickar samma okända fält som README-exemplet. Lägg till i issuet.
