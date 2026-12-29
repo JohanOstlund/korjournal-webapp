@@ -23,11 +23,13 @@ class _TripTable(LongTable):
         if parts or sum(self._rowHeights[:2]) <= full_height:   # rubrik + första raden
             return parts
         self.splitInRow = 1
-        try:
-            return super().split(availWidth, availHeight)
-        finally:
-            self.splitInRow = 0
+        parts = super().split(availWidth, availHeight)
+        for table in (self, *parts):    # delarna ärver 1 och skulle annars dela vanliga rader
+            table.splitInRow = 0
+        return parts
 ```
+
+Rättat efter granskning: första skissen återställde bara `self`, så vanliga resor efter en lång kunde delas. Mina mätningar nedan hade inget sådant läge. Provet behöver en lång resa följd av vanliga resor över en sidbrytning.
 
 Underklassen skapas om av reportlab med samma konstruktor, så höjden ska vara en konstant eller ett klassattribut, inte ett nytt konstruktorargument. `_rowHeights` är internt i reportlab; versionen är låst och sömmens tester fångar ett byte.
 
