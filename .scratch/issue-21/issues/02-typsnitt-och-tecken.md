@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** klar
+**Status:** pågår
 
 - [x] `Łódź`, `Źródlana`, `Plzeň`, `Šiauliai`, `Rīga`, `Θεσσαλονίκη`, `Київ` i syfte, förare, adresser och regnr går att läsa.
 - [x] `o` följt av U+0301 går att läsa som `ó`.
@@ -67,7 +67,7 @@ Samma träd som committen med typsnittet. Python 3.13 lokalt, 3.12 i imagen.
 - `prov/radbryt.py`: 63 journaler (tidsbudget), 0 undantag, 0 tappad text, 0 delade vanliga resor. 100 resor à 10 000 tecken: 826 sidor, 9,7 s.
 - Web-jobbet inte kört: `web/` oförändrad.
 
-## Testvarv på c655109 (testare): godkänd
+## Testvarv på c655109 (testare)
 
 Verifiering (api-jobbet, ur `git archive c655109`):
 - `scripts/test-api.sh`: 263 gröna (264 s, Python 3.13).
@@ -85,3 +85,15 @@ Utforskat:
 - `prov/radbryt.py` med typsnittsbyten i texten: 34 journaler (tidsbudget), 0 undantag, 0 delade vanliga resor. En träff på "tappad text" var provets fel (en 190 tecken lång förarcell hamnade mitt i ett ord som delats över två sidor); provet är rättat och journalen går igenom.
 - Täta typsnittsbyten (`a✓` × 5000 i tre fält): 10,5 s mot 7,3 s före. 100 resor à 10 000 tecken: 16 s.
 
+
+### STOPP (granskarens fynd, bekräftat): samtidiga exporter
+
+Två exporter i samma process delar typsnittets filposition när det byggs in: 500 eller trasig PDF. Mitt testvarv ovan missade det.
+
+Rött test `test_samtidiga_exporter_bygger_inte_samma_typsnitt_samtidigt` i commit 68367c7 (undantag från "inga enhetstester mot `pdf.py`"):
+- på c655109: rött 8 av 8 körningar, under 1 s;
+- tillfällig kopia med ett lås runt `addObjects` i en underklass till `TTFont`: grönt 5 av 5, cirka 2 s.
+
+Belastningsprov (8 trådar, hela PDF:er, `setswitchinterval(1e-5)`, innehållet kontrollerat): c655109 gav 7 undantag av 1500 (`KeyError`, `IndexError`), kopian med lås 1500 av 1500 rätt.
+
+Hela sviten med `main` (3770301, PR #32) inmergad i 68367c7: 591 gröna, 1 röd (det nya testet), 13 min på en hårt belastad dator.

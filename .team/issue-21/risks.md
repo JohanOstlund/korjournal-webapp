@@ -58,3 +58,4 @@ Prov: `prov/test_baslinje.py` (cirka 2,5 min).
 - R7: faller med Liberation Sans; före och efter ger samma text och sidindelning.
 - R8, R9: täckta. R10: testerna ligger i egen fil.
 - R12 (symboler som gick att läsa blir `■`): täckt av tester och `prov/tecken.py`.
+- R13 (ny): samtidiga exporter delar typsnittsobjektet och kan ge 500 eller trasig PDF. Hög sannolikhet att missas av prov genom HTTP. Rött test 68367c7.
