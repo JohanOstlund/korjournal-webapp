@@ -1,5 +1,5 @@
 from sqlalchemy import (
-    Column, Integer, String, Text, DateTime, Float, Boolean,
+    Column, Integer, String, Text, DateTime, Float, Double, Boolean,
     ForeignKey, UniqueConstraint, Index
 )
 from sqlalchemy.orm import declarative_base, relationship
@@ -34,7 +34,7 @@ class OdometerSnapshot(Base):
     id = Column(Integer, primary_key=True)
     vehicle_id = Column(Integer, ForeignKey("vehicles.id"), nullable=False, index=True)
     at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    value_km = Column(Float, nullable=False)
+    value_km = Column(Double, nullable=False)
 
 class Trip(Base):
     __tablename__ = "trips"
@@ -50,9 +50,9 @@ class Trip(Base):
     start_place_id = Column(Integer, ForeignKey("places.id"), nullable=True)
     end_place_id   = Column(Integer, ForeignKey("places.id"), nullable=True)
 
-    start_odometer_km = Column(Float, nullable=True)
-    end_odometer_km   = Column(Float, nullable=True)
-    distance_km       = Column(Float, nullable=True)
+    start_odometer_km = Column(Double, nullable=True)
+    end_odometer_km   = Column(Double, nullable=True)
+    distance_km       = Column(Double, nullable=True)
 
     purpose  = Column(Text, nullable=True)
     business = Column(Boolean, nullable=False, default=True)
@@ -81,7 +81,7 @@ class TripTemplate(Base):
     name = Column(String(190), nullable=False)
     default_purpose = Column(Text, nullable=True)
     business = Column(Boolean, nullable=False, default=True)
-    default_distance_km = Column(Float, nullable=True)
+    default_distance_km = Column(Double, nullable=True)
     default_vehicle_reg = Column(String(64), nullable=True)
     default_driver_name = Column(String(190), nullable=True)
     default_start_address = Column(Text, nullable=True)

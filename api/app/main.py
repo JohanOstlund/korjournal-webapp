@@ -20,7 +20,8 @@ from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, or_, text
+from sqlalchemy import Double, and_, inspect, or_, text
+from sqlalchemy.dialects import mysql
 from pydantic import AfterValidator, BaseModel, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
@@ -98,12 +99,35 @@ def ensure_admin(db: Session):
             db.commit()
         logger.info(f"Admin user '{username}' already exists")
 
+def varna_om_km_kolumner_inte_uppgraderats():
+    """create_all ändrar aldrig befintliga kolumner. Med FLOAT avrundas mätarställningarna."""
+    try:
+        if engine.dialect.name not in ("mysql", "mariadb"):
+            return
+        schema = inspect(engine)
+        kvar = []
+        for tabell in Base.metadata.sorted_tables:
+            km = [k.name for k in tabell.columns if isinstance(k.type, Double)]
+            if not km:
+                continue
+            typer = {k["name"]: k["type"] for k in schema.get_columns(tabell.name)}
+            kvar += [f"{tabell.name}.{k}" for k in km if not isinstance(typer[k], mysql.DOUBLE)]
+        if kvar:
+            logger.warning(
+                f"Databasen är inte uppgraderad, mätarställningar avrundas ({', '.join(kvar)}). "
+                "Kör alembic upgrade head, se Uppgradera i README."
+            )
+    except Exception:
+        # Kontrollen får aldrig hindra starten.
+        logger.exception("Kunde inte kontrollera km-kolumnerna")
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Lifespan context manager for startup/shutdown."""
     # Startup
     logger.info("Starting up Körjournal API...")
     Base.metadata.create_all(bind=engine)
+    varna_om_km_kolumner_inte_uppgraderats()
     db = SessionLocal()
     try:
         ensure_admin(db)
@@ -271,23 +295,15 @@ def odo_delta_distance(start_odo: Optional[float], end_odo: Optional[float]) -> 
     """Calculate distance from odometer readings."""
     if start_odo is None or end_odo is None:
         return None
-    d = end_odo - start_odo
-    # validate_trip släpper bara igenom en negativ skillnad när den är avrundning.
-    return round(max(d, 0), 1)
-
-def float_slack(stored: float) -> float:
-    """Så mycket kan ett sparat värde ha avrundats: FLOAT-kolumnen ger sex siffror."""
-    if not stored:
-        return 0.0
-    return 0.5 * 10 ** (math.floor(math.log10(abs(stored))) - 5)
+    return round(end_odo - start_odo, 1)
 
 def validate_trip(started_at: datetime, ended_at: Optional[datetime],
                   start_odo: Optional[float], end_odo: Optional[float],
-                  distance_km: Optional[float], start_odo_slack: float = 0.0):
+                  distance_km: Optional[float]):
     """Avvisa en resa med orimliga tider, mätarställningar eller sträcka."""
     if ended_at is not None and ended_at <= started_at:
         raise HTTPException(400, "Sluttiden måste vara efter starttiden")
-    if start_odo is not None and end_odo is not None and start_odo - end_odo > start_odo_slack:
+    if start_odo is not None and end_odo is not None and end_odo < start_odo:
         raise HTTPException(
             400,
             f"Slutmätarställningen {end_odo:.10g} är lägre än startmätarställningen {start_odo:.10g}"
@@ -863,9 +879,7 @@ def finish_trip(payload: FinishTripIn, user: User = Depends(get_current_user), d
 
     ended_at = payload.ended_at or datetime.utcnow()
     end_odo = payload.end_odometer_km if payload.end_odometer_km is not None else t.end_odometer_km
-    # Startvärdet kommer från databasen och kan ha avrundats uppåt.
-    slack = float_slack(t.start_odometer_km) if t.start_odometer_km is not None else 0.0
-    validate_trip(t.started_at, ended_at, t.start_odometer_km, end_odo, payload.distance_km, slack)
+    validate_trip(t.started_at, ended_at, t.start_odometer_km, end_odo, payload.distance_km)
     ensure_no_overlap(db, user.id, t.vehicle_id, t.started_at, ended_at, exclude_id=t.id)
 
     t.ended_at = ended_at

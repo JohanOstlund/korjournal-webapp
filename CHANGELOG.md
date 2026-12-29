@@ -21,6 +21,20 @@ All notable changes to this project will be documented in this file.
   resans start.
 
 ### Fixed
+- **Mätarställningar från 100 000 km avrundades.** 123456,7 lästes som 123457,
+  och sträckan i en avslutad resa kunde bli upp till en kilometer fel. Km-värden
+  sparas nu med dubbel precision (bara MariaDB och MySQL var drabbade).
+  **Uppgraderingen krävs:** hämta den nya imagen, säkerhetskopiera, stoppa API:t,
+  kör `alembic upgrade head` ur imagen och starta, se
+  [Uppgradera](README.md#uppgradera). Migrationen tar fram de decimaler som varit
+  dolda: under 100 000 km läses värdena som förut, från 100 000 km avrundas de
+  till en decimal. **Sparade sträckor räknas inte om**, så en gammal resa kan
+  visa mätarställningar vars skillnad inte är sträckan. Startas API:t mot en
+  databas som inte uppgraderats loggas en varning. Marginalen som lät en resa
+  avslutas strax under startvärdet är borta.
+- **En befintlig databas uppgraderas med ett kommando ur API-imagen.** Det går
+  att köra på varje databas och flera gånger. `make migrate` och
+  `scripts/migrate-ha-vehicle-reg.sh` är borttagna.
 - **Exporten räknade år och datum i UTC.** En resa strax efter midnatt svensk tid
   fick gårdagens datum och kunde hamna i fel månadssumma eller fel års journal.
   CSV och PDF följer nu svensk tid, och PDF utan `year` ger innevarande år i

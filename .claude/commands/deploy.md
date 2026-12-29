@@ -48,7 +48,7 @@ docker inspect korjournal-api --format '{{index .Config.Labels "com.docker.compo
    PORT=$(E NAS_DB_PORT)
    (umask 077; MYSQL_PWD="$(E NAS_DB_PASS)" docker run --rm -e MYSQL_PWD mariadb:11 mariadb-dump \
      -h "$(E NAS_DB_HOST)" -P "${PORT:-3306}" -u "$(E NAS_DB_USER)" --single-transaction \
-     "$(E NAS_DB_NAME)" > ~/korjournal-fore-$(date +%F-%H%M).sql)
+     "$(E NAS_DB_NAME)" > ~/korjournal-fore-$(date +%F-%H%M%S).sql)
    ```
 
    Kontrollera att filen inte är tom. Dumpen skriver mätarställningarna med sex siffror: återläst saknar den de

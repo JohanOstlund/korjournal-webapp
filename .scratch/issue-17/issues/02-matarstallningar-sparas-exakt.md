@@ -37,3 +37,22 @@ Säkerheten i ticket 01:s checklista gäller: eget projekt, egen env-fil, egna n
       återläsnings- och kontrollkommandona använder samma namn.
 - [ ] CHANGELOG: vad som ändras, att uppgraderingen krävs, att sparade sträckor inte räknas om.
 - [ ] Granskning: varningskontrollen kan inte stoppa starten (`try/except`) och ändrar inget schema.
+
+## Bygget
+
+**Dokument:** `CHANGELOG.md` (Fixed: avrundningen, uppgraderingen och ordningen, sträckor räknas inte om),
+`README.md` (datum och klockslag i kopiornas namn, vad steg 4 skriver, felsökningsraden),
+`.claude/commands/deploy.md` (sekunder i kopians namn). `api/alembic/README.md`: inget behövdes, den beskriver
+redan hur en migration skrivs.
+
+**Körningar 2026-12-29** (arbetsträdet som committades som utvecklarens commit för ticket 02):
+
+- `scripts/test-api.sh`: 219 gröna. `ci-smoke.sh` i containerblocket (eget nät): exit 0. Webbygget: exit 0.
+  Sökningen efter `float_slack`, `make migrate` och skriptnamnet: tom.
+- Byggd image, egna namn och portar, README:s block utlästa ur filen: MariaDB omärkt med värdetabellen i alla
+  fem kolumnerna (läses enligt tabellen före och efter, `alembic.003` nämner kolumnerna, ingen varning, två
+  kopior gav två filer); återläst kopia utan uppgradering (varningen i `docker compose logs api`, API:t uppe,
+  schemat orört); PostgreSQL tom och omärkt med 123456,78 (två körningar, oförändrat, ingen varning).
+  Avvikelser från ordagrant: platshållarna byttes, `docker-compose.yml` utan prod-filen (`build` i stället för
+  `pull`), klientcontainern nådde testservern på containeradressen. `/deploy` kördes inte.
+

@@ -103,35 +103,38 @@ Bygger du själv från ett utcheckat repo (utan `docker-compose.prod.yml`): `git
 **2. Säkerhetskopiera databasen.**
 
 Kopian innehåller lösenordshashar och HA-token. Lägg den utanför repot; kommandona nedan lägger
-den i din hemkatalog, läsbar bara för dig.
+den i din hemkatalog, läsbar bara för dig, med datum och klockslag i namnet så att en ny kopia
+inte skriver över den från före uppgraderingen.
 
 MariaDB på en annan dator (värdena i `NAS_DB_*`). Lösenordet frågas efter och hamnar inte i
 skalets historik:
 
 ```bash
 read -rsp 'Databaslösenord: ' MYSQL_PWD && export MYSQL_PWD && echo
-(umask 077; docker run --rm -e MYSQL_PWD mariadb:11 mariadb-dump -h <NAS_DB_HOST> -P <NAS_DB_PORT> -u <NAS_DB_USER> --single-transaction <NAS_DB_NAME> > ~/korjournal-fore.sql)
+(umask 077; docker run --rm -e MYSQL_PWD mariadb:11 mariadb-dump -h <NAS_DB_HOST> -P <NAS_DB_PORT> -u <NAS_DB_USER> --single-transaction <NAS_DB_NAME> > ~/korjournal-fore-$(date +%F-%H%M%S).sql)
 ```
 
 PostgreSQL i Docker:
 
 ```bash
-(umask 077; docker compose -f docker-compose.yml -f docker-compose.postgres.yml exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/korjournal-fore.sql)
+(umask 077; docker compose -f docker-compose.yml -f docker-compose.postgres.yml exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/korjournal-fore-$(date +%F-%H%M%S).sql)
 ```
 
 SQLite (kör efter steg 3, när API:t står stilla), med bara `docker-compose.prod.yml`:
 
 ```bash
-docker compose -f docker-compose.prod.yml cp api:/app/data/app.db ~/korjournal-fore.db && chmod 600 ~/korjournal-fore.db
+f=~/korjournal-fore-$(date +%F-%H%M%S).db
+docker compose -f docker-compose.prod.yml cp api:/app/data/app.db "$f" && chmod 600 "$f"
 ```
 
 SQLite med bara `docker-compose.yml`:
 
 ```bash
-docker compose -f docker-compose.yml cp api:/app/data/app.db ~/korjournal-fore.db && chmod 600 ~/korjournal-fore.db
+f=~/korjournal-fore-$(date +%F-%H%M%S).db
+docker compose -f docker-compose.yml cp api:/app/data/app.db "$f" && chmod 600 "$f"
 ```
 
-Kontrollera direkt efter kopieringen att filen finns och inte är tom (`ls -l ~/korjournal-fore.*`).
+Kontrollera direkt efter kopieringen att filen finns och inte är tom (`ls -l ~/korjournal-fore-*`).
 
 En dump från MariaDB eller MySQL skriver mätarställningarna med sex siffror. En **återläst dump
 saknar därför de decimaler** som databasen har sparat men inte visar (123456,7 blir 123457). Den
@@ -142,7 +145,7 @@ MariaDB-dumpen ska läsas tillbaka i en **tom** databas, till exempel en nyskapa
 allt.
 
 ```bash
-docker run --rm -i -e MYSQL_PWD mariadb:11 mariadb -h <NAS_DB_HOST> -P <NAS_DB_PORT> -u <NAS_DB_USER> <TOM_DATABAS> < ~/korjournal-fore.sql
+docker run --rm -i -e MYSQL_PWD mariadb:11 mariadb -h <NAS_DB_HOST> -P <NAS_DB_PORT> -u <NAS_DB_USER> <TOM_DATABAS> < ~/korjournal-fore-<DATUM-KLOCKSLAG>.sql
 ```
 
 **3. Stoppa API:t.**
@@ -168,7 +171,8 @@ använder SQLite saknas en `-f`-fil: **starta inte API:t**, kör om kommandot me
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 ```
 
-Kontrollera några resor efteråt. Den förra versionen av API:t fungerar mot en uppgraderad
+Kontrollera några resor efteråt. Har du MariaDB eller MySQL sedan tidigare skriver steg 4 vilka
+km-kolumner det ändrar; decimaler som varit dolda från 100 000 km syns sedan igen. Den förra versionen av API:t fungerar mot en uppgraderad
 databas, så det går att backa utan att läsa tillbaka säkerhetskopian.
 
 **Undantag: SQLite med bara `docker-compose.yml`.** Databasen ligger då i en volym utan namn, och
@@ -454,8 +458,9 @@ filen mot API:t, så en ändring här eller i API:t kan göra sviten röd.
   i slutet av `CORS_ORIGINS` under `api` i `docker-compose.yml`, och även i
   `docker-compose.prod.yml` om du använder den (dess rad går före). Adresserna skiljs med komma,
   utan mellanslag och utan avslutande `/`. Kör sedan `docker compose up -d` med samma `-f` som förut.
-- **DB/migration** – fel om en kolumn som saknas betyder att databasen inte är uppgraderad,
-  se [Uppgradera](#uppgradera).
+- **DB/migration** – ett fel om en kolumn som saknas, eller en varning i loggen om att
+  mätarställningar avrundas, betyder att databasen inte är uppgraderad, se
+  [Uppgradera](#uppgradera).
 - **HA-integration** – kontrollera `HA_TOKEN` och nätverksåtkomst från API-containern.
 
 ---
