@@ -14,6 +14,7 @@ Dessutom: spara och ta bort under Redigera får inte vara tysta när servern int
 - [x] 422-lista visas som fält och meddelande, utan det inskickade värdet.
 - [x] Svar som inte är JSON visas som `HTTP <status>`, nätfel som text.
 - [x] CHANGELOG.
+- [ ] Redigera: spara och ta bort utan svar säger att det är osäkert om det gick igenom (specen, "Redigera utan svar"). Tillagt efter bygget.
 
 ## Acceptansprov (testare)
 
