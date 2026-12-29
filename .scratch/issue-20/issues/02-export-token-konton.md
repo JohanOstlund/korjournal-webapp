@@ -6,9 +6,9 @@
 
 **Redan i 01:** längdgränserna för token-, konto- och HA-fälten. Kriterierna nedan gäller fortfarande och ska visas här.
 
-**Status:** pågår
+**Status:** klar
 
-**Dokument:** README (Autentisering, Resor, Export, Home Assistant), CHANGELOG (`Unreleased`).
+**Dokument:** README (Autentisering, Resor, Mallar, Export, Home Assistant), CHANGELOG (`Unreleased`).
 
 - [x] `year` utanför 1-9998 ger `422` i CSV och PDF, även `year=0`.
 - [x] `expires_days` över 36500 ger `422`.
