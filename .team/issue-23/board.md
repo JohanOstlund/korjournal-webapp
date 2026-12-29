@@ -13,13 +13,20 @@ Utanför: `make migrate` (eget issue om avrundade mätarställningar).
 ## Roster
 | Roll | Agent-id |
 |---|---|
+| po | a5f503ba34f7486ad |
+| architect | aece3b47600559f53 |
+| tester | a10faf7245bfed49c |
 
 ## Körningar
 - id 0426ece9, startad 2026-12-29
 
 ## Läge
 - förberedd: branch och teamyta skapade
+- förfinad: spec och ticket 01 i .scratch/issue-23/ (8640031)
+- ticket 01: pågår
 
 ## Miljö
 - Följ reglerna för testcontainrar i WORKING_AGREEMENT.md (namn `korjournal-issue23-*`). `korjournal-*`-containrar i drift rörs aldrig, och exempel körs aldrig mot driften.
 - Repot är publikt: ett nyfunnet säkerhetshål beskrivs aldrig i något som committas, utan i `~/.local/state/ai-team/sakerhet/korjournal-webapp-issue-23.md`.
+
+Kommandon för verifieringen, även webbygget i docker: `design.md` avsnitt 5.
