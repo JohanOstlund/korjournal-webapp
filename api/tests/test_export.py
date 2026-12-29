@@ -249,6 +249,15 @@ def test_ar_1_ger_tom_export(anvandare, regnr):
     assert r.status_code == 404, f"{r.status_code} {r.text}"
 
 
+def test_resa_vid_kalenderns_slut_faller_inte_exporten(anvandare, regnr):
+    resa_vid(anvandare, regnr, "9999-12-31T23:30:00+00:00", "Sist")
+
+    text = anvandare.get("/exports/journal.csv").raise_for_status().content.decode("utf-8-sig")
+    [rad] = csv.DictReader(io.StringIO(text), delimiter=";")
+
+    assert (rad["År"], rad["Datum"]) == ("9999", "9999-12-31")
+
+
 def test_fritext_syns_ordagrant_i_pdf(anvandare, regnr):
     falt = {
         "purpose": "Möte <b>x</b> & <AB> &amp; 3<4",

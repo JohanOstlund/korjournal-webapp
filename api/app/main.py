@@ -367,7 +367,10 @@ SWEDISH_TZ = ZoneInfo("Europe/Stockholm")
 
 def to_swedish_time(value: datetime) -> datetime:
     """Tid ur databasen (UTC utan tidszon) till svensk tid."""
-    return value.replace(tzinfo=timezone.utc).astimezone(SWEDISH_TZ)
+    try:
+        return value.replace(tzinfo=timezone.utc).astimezone(SWEDISH_TZ)
+    except OverflowError:  # sista timmen år 9999: svensk tid ligger efter kalenderns slut
+        return value
 
 def swedish_year_start(year: int) -> datetime:
     """Midnatt 1 januari svensk tid, uttryckt som databasen sparar tid."""

@@ -68,7 +68,7 @@ En, befintlig: **HTTP mot den riktiga API-processen**, i `api/tests/test_export.
 - **Gamla exporter kan skilja sig från nya** för resor nära midnatt. Det är meningen och ska stå i CHANGELOG.
 - **Resor sparade före rättningen av tider med tidszon** (`[Unreleased]` i CHANGELOG) kan ligga i lokal tid om en egen automation skickade tidszon. De förskjuts 1-2 timmar i exporten och kan få fel dag om de startade sent på kvällen. Webben och HA-knappen skickar ingen lokal tid. Antagande: inga sådana finns.
 - **`year=1` ger inget nytt 500** (PO:s beslut). Midnatt 1 januari år 1 svensk tid ligger före det tidigaste datum Python kan räkna med. Hjälparen för årsgränser klämmer därför starten till `datetime.min`. CSV ger 200 med bara rubrikraden och PDF 404, som i dag. År 0 och 9999 beter sig som förut och hör till #20.
-- **En resa som startar 9999-12-31 kl. 23 UTC eller senare** går inte att räkna om till svensk tid. Den ger 500 i CSV utan `year`. Med `year=9999` svarar båda exporterna 500 redan före ändringen. Accepteras; rimliga gränser för indata hör till #20.
+- **En resa som startar 9999-12-31 kl. 23 UTC eller senare** går inte att räkna om till svensk tid. Hjälparen ger då den sparade UTC-tiden, så att CSV utan `year` svarar 200 med datum 9999-12-31. Med `year=9999` svarar båda exporterna 500, liksom före ändringen; rimliga gränser för indata hör till #20.
 
 ## Utanför sprinten
 

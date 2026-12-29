@@ -40,3 +40,5 @@ Utforskat mot riktig API-process och MariaDB, före (`d6d4ee7`) och efter:
 - `year` = 0, 2, 9999, 10000, -1, 10^20, text och tomt svarar likadant före och efter.
 - **Avvikelse:** en resa med start 9999-12-31 från 23:00 UTC gör att CSV utan `year` svarar 500 (före: 200). Återskapa: `POST /trips` med `started_at` `9999-12-31T23:30:00Z` och `ended_at` `9999-12-31T23:40:00Z`, sedan `GET /exports/journal.csv`. PDF utan år och export av andra år påverkas inte, och resan går att ta bort.
 
+
+Rättning efter granskningen (developer): en resa 9999-12-31 från 23:00 UTC gav 500 i CSV utan år (testarens avvikelse ovan). Nu 200 med datum 9999-12-31, med test i `test_export.py`. Sviten 168 gröna, 1 xfail (#17); `ci-smoke.sh` OK. Webbygget och imageprovet är inte omkörda (ingen ändring i `web/` eller beroenden).
