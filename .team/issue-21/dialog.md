@@ -28,3 +28,7 @@ Underlag: `design.md` (444835c) och `risks.md` (3f408a4).
 ## Uppdelning (po, 2026-12-29)
 - Två tickets enligt arkitektens skiss: `01` lång text, `02` typsnitt och tecken (blockerad av `01`).
 - Spec: räckvidden preciserad till latin, nutida grekiska och kyrilliska (U+0400–04FF). Inget `fonttools` i `requirements-dev.txt`.
+
+## Symboler som går att läsa i dag (po, 2026-12-29)
+- Fråga (arkitekt): cirka 225 symboler går att läsa i dag men hade blivit `■` med Liberation. Behålla dem via Helvetica-reserven (`design.md` beslut 3, 9bae630)?
+- Beslut: ja. Att tappa dem vore en försämring, och kostnaden är cirka sex rader. U+2329/232A som `■` accepteras. Inbäddningskravet gäller text utan reservtecken. Spec och ticket 02 uppdaterade.

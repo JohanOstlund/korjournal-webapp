@@ -8,7 +8,7 @@ Föraren som ska lämna underlag till deklarationen får inte ut årets PDF om e
 
 ## Solution
 
-PDF:en går alltid att hämta och innehåller all sparad text. En resa som inte ryms på en sida fortsätter på nästa. Latin, nutida grekiska och kyrilliska (U+0400–04FF) går att läsa; övriga tecken blir `■`. I övrigt ser journalen ut som förut.
+PDF:en går alltid att hämta och innehåller all sparad text. En resa som inte ryms på en sida fortsätter på nästa. Latin, nutida grekiska och kyrilliska (U+0400–04FF) går att läsa; symboler som går att läsa i dag (till exempel ✓ ★ ☎ ①) gör det fortfarande; övriga tecken blir `■`. I övrigt ser journalen ut som förut.
 
 ## User Stories
 
@@ -17,7 +17,8 @@ PDF:en går alltid att hämta och innehåller all sparad text. En resa som inte 
 3. Som deklarant vill jag att redan sparade långa resor fungerar utan att jag behöver korta dem.
 4. Som förare vill jag kunna läsa namn och orter som Łódź, Plzeň, Rīga, Θεσσαλονίκη och Київ.
 5. Som mottagare av journalen vill jag att en vanlig resa hålls samlad på en sida och att datum och regnr inte bryts.
-6. Som förare vill jag att en emoji eller ett kinesiskt tecken syns som en ruta och aldrig fäller exporten.
+6. Som förare vill jag att symboler som ✓ och ★ går att läsa som förut.
+7. Som förare vill jag att en emoji eller ett kinesiskt tecken syns som en ruta och aldrig fäller exporten.
 
 ## Acceptanskriterier
 
@@ -33,7 +34,8 @@ Exempelvärden: regnr `ABC123`, datum i 2025.
 ### Tecken
 - Given syfte, förare, startadress, slutadress och regnr med latinska (svenska, polska, tjeckiska, baltiska), nutida grekiska och kyrilliska (U+0400–04FF) bokstäver, till exempel `Łódź`, `Źródlana`, `Plzeň`, `Šiauliai`, `Rīga`, `Θεσσαλονίκη`, `Київ`, when PDF:en hämtas, then varje tecken ritas med en riktig glyf och går att läsa ur texten.
 - Given samma namn inskrivet med kombinerande accenter (`o` följt av U+0301), then det går att läsa som `ó`.
-- Given ett syfte med en emoji, kinesisk och arabisk text, when PDF:en hämtas, then 200, varje sådant tecken visas som `■` (inte en tom ruta eller NUL vid kopiering) och övrig text är oförändrad.
+- Given ett syfte med `✓ ★ ☎ ①`, when PDF:en hämtas, then tecknen går att läsa ur texten, som i dag.
+- Given ett syfte med en emoji (till exempel 😀), kinesisk och arabisk text, when PDF:en hämtas, then 200, varje sådant tecken visas som `■` (inte en tom ruta eller NUL vid kopiering) och övrig text är oförändrad.
 
 ### Oförändrat
 - Given en vanlig journal, then datum (`2025-03-01`) och regnr på sex tecken (`ABC123`, `MMM99M`) står var för sig hela på en rad.
@@ -49,7 +51,8 @@ Exempelvärden: regnr `ABC123`, datum i 2025.
 - Bara en rad som inte ryms på en hel sida (tillsammans med tabellrubriken) delas.
 - Över en sådan rad får tabellrubriken upprepas mitt på sidan, och fortsättningen har tomma celler för datum, regnr och övriga kolumner.
 - All text i PDF:en, även rubriker och sidnummer, får Liberation Sans (normal och fet), incheckad i repot. Den har samma teckenbredder som dagens typsnitt, så sidindelningen ändras inte.
-- Tecken som typsnittet saknar ersätts med `■`.
+- Tecken som Liberation saknar ritas med dagens reserv (Helvetica, som tar Symbol eller ZapfDingbats), annars `■`. Variantväljare (U+FE0E, U+FE0F) och U+FEFF tas bort, hårt bindestreck (U+2011) skrivs som `-`.
+- Reservtecknen bäddas inte in, precis som i dag. Text utan dem ritas bara med inbäddat typsnitt.
 - Bara PDF-genereringen ändras: ingen ändring i endpoint, datamodell, webb, CSV eller beroenden för drift.
 
 ## Testing Decisions
@@ -69,7 +72,7 @@ Exempelvärden: regnr `ABC123`, datum i 2025.
 
 ## Antaganden att verifiera
 
-1. Latin, nutida grekiska och kyrilliska (U+0400–04FF) räcker. Övriga tecken blir `■`: emoji, andra skriftsystem och vissa tilläggstecken (enligt arkitektens mätning saknas bland annat 9 latinska och 24 kyrilliska).
+1. Latin, nutida grekiska och kyrilliska (U+0400–04FF) räcker. Symboler som går att läsa i dag behålls, utom vinkelparenteserna U+2329 och U+232A som blir `■`. Övriga tecken blir `■`: emoji, andra skriftsystem och vissa tilläggstecken (enligt arkitektens mätning saknas bland annat 9 latinska och 24 kyrilliska).
 2. Det är godtagbart att en mycket lång resa fortsätter på nästa sida utan datum och regnr, med upprepad tabellrubrik ovanför.
 3. Extrema mängder redan sparad text får ta lång tid: uppmätt 137 s för en resa med 65 000 tecken i tre fält och 39 s för 336 resor med 10 000 tecken. Webben bryter vid 180 s, en nginx-grind framför redan vid 60 s.
 4. Ett typsnitt på cirka 825 kB (SIL OFL 1.1) får checkas in i det publika repot.
