@@ -1,0 +1,64 @@
+# Risker, issue-20 (grillning, runda 1)
+
+S = sannolikhet, K = konsekvens (L/M/H). Mätt 2026-12-29 på 69e2168 mot riktig API-process och MariaDB 11.
+
+## Dagens beteende
+
+| Indata | Svar |
+|---|---|
+| `NaN`, `Infinity`, `"nan"`, `"inf"`, `1e309` i mätarställning, sträcka (start, finish, create) och mallens sträcka | 500 (utom `distance_km` -Infinity: 400) |
+| `start` -1e308 och `end` 1e308 (skillnaden blir oändlig) | 500 |
+| 1e308 och -5 i mätarställning, -5 i mallens sträcka | 200, sparas |
+| `0001-01-01T00:00:00+02:00`, `9999-12-31T23:00:00-02:00` | 500 |
+| `0001-01-01T00:00:00` utan zon | 200, sparas; CSV visar `1;...;1-01-01` |
+| export `year` -1, 9999, 10000, 20 siffror | 500 (csv och pdf) |
+| export `year=0` | pdf 500; csv 200 med **alla** år |
+| `expires_days` 3000000 och större | 500 |
+| tokennamn 101 | 500 (100 emoji går) |
+| för långt: `scope`, regnr (33), förare, mallnamn, mallens regnr, användarnamn, `ha_vehicle_reg`, entitet, force-domän och -tjänst, HA-URL och -token, syfte 70000 | 500 |
+| lösenord över 72 byte: skapa användare, byta lösenord (bcrypt 5) | 500 (inloggning: 401) |
+| ensamt surrogattecken (`\ud800`) i en sträng | 500 |
+| fel typ med `NaN` i, t.ex. `vehicle_reg: NaN`, även oinloggad på `/auth/token` | 500 (422-svaret kan inte skrivas) |
+| HA-token med å eller ’ | sparas 200; poll och force 500 |
+| HA-token med radbrytning eller NUL | sparas 200; poll 502 |
+| HA svarar `-1`, `-0.04` | 200, `-1.0` och `-0.0` |
+| HA svarar `1e308` | 200 |
+| `wait_seconds` enormt | 500, efter att HA redan anropats |
+
+## Risker
+
+| # | Risk | S/K | Hantering |
+|---|---|---|---|
+| R1 | Den uppenbara rättningen ger fortfarande 500: `FiniteFloat` avvisar `NaN`, men FastAPI ekar värdet i 422-svaret, som inte kan skrivas. Provat: `NaN` 500, `"nan"` 422. | H/M | Design (F1) + test med rå JSON |
+| R2 | Bara issuets exempel rättas; syskonen ovan ger fortsatt 500. | H/L | F2 |
+| R3 | **Sparade data:** nya gränser gör att en redan sparad rad inte går att avsluta, ändra, visa eller exportera (negativ eller enorm mätarställning, år 1). | M/H | F3 + test: raden läggs in före regeln (SQL mot testdatabasen) |
+| R4 | **Sparade data:** en HA-token med å finns redan i databasen eller i `HA_TOKEN`. Kontroll bara vid sparning lämnar 500 vid poll. | H/L | F4 + test med token satt via `HA_TOKEN` och via SQL |
+| R5 | Gräns för lösenord eller text räknad i tecken i stället för byte släpper igenom 500 (72 byte bcrypt, 65535 byte TEXT). | M/L | Test med flerbytestecken vid gränsen |
+| R6 | En för snäv gräns avvisar riktiga värden: 0 km, mätare över 100 000 med decimal, 100 tecken tokennamn, å i syfte, `-0.0` från HA. | M/M | Varje avvisning testas i par med närmaste godtagna värde |
+| R7 | Ett avvisat anrop har ändå ändrat något (fordon skapat, förra resans slut ifyllt, resa halvt ändrad). | L/M | Test: läs tillbaka efter 4xx |
+| R8 | En gemensam felhanterare ändrar formen på dagens 400/422 som webben och skript läser. | L/M | Befintliga sviten + test av `detail[].loc` och `msg` |
+| R9 | (#21) Längdgräns ensam rättar inte redan sparade långa rader: PDF för det året förblir 500. | H/L | F6 |
+| R10 | (#21) Typsnitt ur värdmaskinen: test grönt lokalt, svarta rutor i imagen (`python:3.12-slim` har inga TTF). | M/L | F7 |
+
+Indata till `entity_id` och HA-URL hör till en redan noterad punkt utanför repot; de ingår inte här.
+
+## Frågor
+
+| F | Till | Fråga | Rekommenderat svar |
+|---|---|---|---|
+| F1 | arkitekt | Hur blir 422 alltid skrivbart? | Ett gemensamt ställe: en hanterare för `RequestValidationError` som behåller `type`, `loc`, `msg` och utelämnar `input` och `ctx`; ändligt-tal-regeln i en gemensam typ. Surrogattecken avvisas på samma ställe. |
+| F2 | PO | Gäller "aldrig 500" issuets exempel eller all indata av samma slag? | All indata i tabellen ovan. Kriterium: "inget av dessa ger 500", med båda ändar (år, datum, tal, längd). Strängar får kolumnens längd. |
+| F3 | PO | Vilka tal och datum är rimliga, och gäller reglerna sparade rader? | Mätarställning och sträcka 0 till 10 000 000, även mallen (tar även backloggens övre gräns). Datum: avvisa bara det som inte går att räkna om (422), ingen årsgräns. Reglerna gäller det som skickas in, inte sparade värden: finish på en resa med udda sparad start ska gå. `PUT` som skickar tillbaka ett udda värde får 4xx som säger vilket fält. |
+| F4 | PO | HA-token med å: fel vid sparning, vid användning eller båda? | Båda: 400 vid `PUT /settings` (inget i anropet sparas) och 400 med "token innehåller otillåtna tecken" vid poll och force, utan att HA anropas. Kontrollregel: utskrivbar ASCII. |
+| F5 | PO | Negativt HA-värde: gränsfallen? | Råvärde `< 0` ger 502 (också `-0.04`); `-0.0` och `0` godtas som 0. Över 10 000 000: 502. Force likadant som poll. `wait_seconds` 0 till 120, annars 422 utan HA-anrop. `year` 1 till 9998, annars 422 (även `year=0` i csv, som i dag ger alla år). |
+| F6 | PO | Tas #21 med, och hur? | Ja, liten. Bryt raden över sidor (`LongTable(..., splitInRow=1)`; provat: utan den `LayoutError`, med den går det). Ingen ny längdgräns för PDF:ens skull. Gränsen i dag är cirka 1400 tecken syfte (708 breda tecken), inte 6000. Kriterium även för lång adress och för rader som redan finns. |
+| F7 | arkitekt | (#21) Varifrån kommer typsnittet? | DejaVu Sans incheckad under `api/app/` med licens, så att samma test bevisar det lokalt, i CI och i imagen. Reportlabs Vera räcker inte (saknar ź). Emoji lovas inte: kriteriet gäller latinska tecken ("Łódź"). |
+
+## Sömmar och bevis
+
+De tre befintliga sömmarna räcker: HTTP mot riktig API-process och MariaDB, låtsas-HA (visar också att HA inte anropats) och PDF-text via `pypdf`. Inga nya behövs. SQLite duger inte som bevis: längder kontrolleras inte där.
+
+## Utanför sprinten, bra att veta
+
+- `bcrypt>=4.0.0` är opinnad. Ett befintligt lösenord över 72 byte, hashat med bcrypt 4, ger 401 med bcrypt 5. Läst, inte provat mot bcrypt 4; driftens version inte kontrollerad.
+- Postgres sparar `NaN` och `inf`; sådana rader skulle ge 500 i listan även efter rättningen. Inte provat.
