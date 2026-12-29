@@ -44,3 +44,7 @@ Rekommendation: ta inget.
 
 Tickets för #17: 2. (1) Skelettet: km-kolumnerna i `DOUBLE`, uppgraderingssteget som återställer värdena, migration 003, dokument och `make migrate`. (2) `float_slack` bort.
 #20 uppskattas till 1-2, #21 till 2.
+
+## Facilitator: paketbeslut
+
+#20 och #21 tas inte med (PO och arkitekten överens). #21 är en annan del av koden (`pdf.py`, typsnitt). #20 är indatavalidering och rör bara delvis samma fält. Alla tre blir cirka sex tickets. Raden `paket=` är borttagen ur registreringen.

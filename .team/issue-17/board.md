@@ -3,6 +3,7 @@
 Uppdrag: `17 --paket 20,21 --i-bakgrunden`. GitHub-issue #17 "Mätarställningar med decimaler avrundas från 100 000 km" (`gh issue view 17 --comments`, inga kommentarer). Kandidater i paketet: #20 och #21.
 Branch: `team/issue-17`
 Tracker: lokal, `.scratch/issue-17/` (repot har ingen `docs/agents/issue-tracker.md`)
+Paket: inget (#20 och #21 prövade och lämnade i kön, se dialog.md)
 Allvar: medel, från ett förslag: kedjan stannar. #20 och #21 kommer också från förslag (låg).
 
 ## Verifiering (alla CI-jobb i `.github/workflows/ci.yml`, inga `paths`-filter)
