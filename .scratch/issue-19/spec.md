@@ -34,10 +34,11 @@ Bil ABC123, kopplingen gäller den bilen om inget annat står.
 - **Utväg:** Given en pågående resa och HA-fel, when föraren under Redigera sätter Sluttid och sparar, then är resan avslutad utan slutvärde.
 - **Sparat slutvärde:** Given en pågående resa med start 12345,6 och redan sparat slutvärde 12350, when föraren trycker Avsluta med tomt fält, then avslutas den med 12350 (4,4 km) och HA frågas inte. Det gäller även en annan bil än den kopplade: den resan stoppas inte.
 - **Två resor i följd:** Given att en resa startats med ifyllt `12345,6` och avslutats med `12358,1`, when sidan inte laddats om, then är båda fälten tomma, och nästa Starta hämtar från HA.
-- **Byte av resa:** Given ett ifyllt slutfält för ABC123, when bilfiltret byts så att en annan pågående resa visas, then är slutfältet tomt och inget gammalt felbesked visas.
+- **Byte av resa:** Given ett ifyllt slutfält för ABC123, when bilfiltret byts så att en annan pågående resa visas, then är slutfältet tomt och inget gammalt felbesked visas på kortet.
+- **Byte under väntan:** Given att HA-hämtningen pågår, when en annan resa (vid start: ett annat regnr) visas när felet kommer, then säger en ruta (alert) med den ursprungliga resans regnr att den inte sparades och varför. Visas samma resa, även om regnr skrivits i ett tomt filter, står beskedet på kortet. Inget fel försvinner tyst.
 - **Kortet för pågående resa** visar bara resans sparade startvärde; saknas det visas `–`.
 - **Mellanslag:** Given `12 345` i ett mätarfält, when det sparas, then sparas 12345.
-- **Nätfel:** Given att start- eller avslutsanropet inte får något svar, then säger webben att servern inte gick att nå och att det är osäkert om resan sparades, ber föraren ladda om sidan och kontrollera, och knappen går att trycka igen.
+- **Nätfel:** Given att start- eller avslutsanropet inte får något svar eller får 5xx (till exempel 500, 502, 504), then säger webben vad som hände (servern gick inte att nå, eller `HTTP <status>`/`detail`) och att det är osäkert om resan sparades, ber föraren ladda om sidan och kontrollera, och knappen går att trycka igen.
 - **Spärrat fält:** Given att en start eller ett avslut pågår, then går kortets mätarfält inte att skriva i; när det är klart går det igen, och vid misslyckad hämtning får det fokus.
 - **Svar som inte är JSON:** Given att hämtningen får 504 med HTML, then visas `HTTP 504`, ingen HTML, och inget sparas.
 - **Långsam hämtning:** Given ett HA där force-hämtningen tar minst 35 s, when resan avslutas direkt mot webben (utan nginx), then sparas det nya värdet.
@@ -50,7 +51,7 @@ Bil ABC123, kopplingen gäller den bilen om inget annat står.
 - Ett ifyllt fält används direkt. Ett tomt fält frågar HA igen vid varje tryck. Ordningen mellan de två hämtningsvägarna behålls.
 - Faller båda vägarna visas felet från den vanliga avläsningen.
 - En gemensam tolkning av felsvar: `detail` som text; 422-lista som fält och meddelande; `error` (hastighetsgränsen); annars `HTTP <status>`. Svaret "not configured" får svensk text.
-- Beskedet vid misslyckad hämtning visas på start- eller avslutskortet och fältet får fokus. Det nollas vid nytt försök och när bil eller pågående resa byts.
+- Beskedet vid misslyckad hämtning visas på start- eller avslutskortet och fältet får fokus. Beskedet hör till den resa försöket gällde (vid avslut resans id) och nollas vid nytt försök. Visas en annan resa när svaret kommer sägs det i en ruta med regnr, både för hämtning och sparande.
 - Webbens vidarebefordran till API:t ska tåla minst 180 s (bryter i dag efter 30 s, mätt).
 - CHANGELOG under `Unreleased`, och README:s avsnitt om bilar utan Home Assistant: webben ber om värdet även när HA inte svarar. Web-imagen måste byggas om.
 

@@ -40,3 +40,8 @@ Spec och tickets: `.scratch/issue-19/`.
 
 - Uteblivet svar vid sparandet: servern kan ha sparat, så texten säger att det är osäkert och ber föraren ladda om och kontrollera. Gäller start och avslut.
 - R9 omprövad: kortets mätarfält spärras medan start eller avslut pågår. Väntan är nu upp till cirka 70 s, och ett värde skrivet då raderades.
+
+## po: granskarens STOPP och R18
+
+- Byter kortet under väntan sägs även HA-felet i en alert med regnr (granskaren). Testarens "bara sparfel" valt bort: föraren kan annars tro att resan avslutats.
+- R18: 5xx vid start eller avslut ger samma "osäkert om resan sparades". Alla 5xx, inte bara 502/504: webbens vidarebefordran svarar 500 när den bryter.
