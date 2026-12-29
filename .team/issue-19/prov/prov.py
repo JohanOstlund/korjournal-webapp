@@ -333,7 +333,8 @@ def natfel_sparande(p):
         p.tryck(knapp)
         text = p.synligt()
         krav(re.search(r"\bnå(dde)?\b[^.\n]*server|server[^\n]*\bnå", text, re.I), f"{knapp}: inget om servern: {p.dialoger} {p.kort().inner_text()!r}")
-        krav(re.search(r"inte[^.\n]*spara|spara\w*[^.\n]* inte", text, re.I), f"{knapp}: säger inte att resan inte sparats: {p.dialoger}")
+        krav(re.search("osäkert", text, re.I) and re.search("ladda om", text, re.I),
+             f"{knapp}: säger inte att det är osäkert och att sidan ska laddas om: {p.kort().inner_text()!r}")
         expect(p.page.get_by_role("button", name=knapp)).to_be_enabled()
         p.page.unroute(vag)
         p.tryck(knapp)
@@ -395,6 +396,72 @@ def sidans_felbesked(p):
     klartext("starta", "Bilen är upptagen")
 
 
+def sent_ha_svar_efter_bilbyte(p):
+    """HA:s fel kommer efter att föraren bytt bil: inget sparas och beskedet visas inte på den andra bilens kort."""
+    p.pagaende()
+    p.pagaende("DEF456", start=700)
+    p.oppna("ABC123")
+    ko = []
+    p.page.route("**/api/integrations/home-assistant/*", lambda r: ko.append(r))
+
+    def slapp():
+        for _ in range(100):
+            if ko:
+                return ko.pop(0).fulfill(status=502, json={"detail": HA_500})
+            p.page.wait_for_timeout(50)
+        raise AssertionError("inget HA-anrop")
+
+    p.page.get_by_role("button", name="Avsluta resa").click()
+    p.page.wait_for_timeout(200)
+    p.regnr("DEF456")
+    slapp()
+    slapp()
+    p.vanta_klart()
+    krav(all(t["ended_at"] is None for t in p.resor()), f"något avslutades: {p.resor()}")
+    krav("status 500" not in p.kort().inner_text(), f"ABC:s besked på DEF:s kort: {p.kort().inner_text()!r}")
+    expect(p.slutfalt()).to_be_editable()
+
+
+def byte_under_sparandet(p):
+    """Bilbyte medan avslutet är på väg: resan som trycktes sparas med sitt värde, den andra rörs inte."""
+    p.pagaende()
+    p.pagaende("DEF456", start=700)
+    p.oppna("ABC123")
+    ko = []
+    p.page.route("**/api/trips/finish", lambda r: ko.append(r))
+    p.slutfalt().press_sequentially("12358,1")
+    p.page.get_by_role("button", name="Avsluta resa").click()
+    p.page.wait_for_timeout(200)
+    p.regnr("DEF456")
+    ko.pop(0).continue_()
+    p.vanta_klart()
+    abc, annan = p.resa(), p.resa("DEF456")
+    krav(abc["end_odometer_km"] == 12358.1 and abc["distance_km"] == 12.5, f"{abc}")
+    krav(annan["ended_at"] is None and annan["end_odometer_km"] is None, f"{annan}")
+
+
+def sparrat_falt(p):
+    """Kortets mätarfält går inte att skriva i medan start eller avslut pågår."""
+    ko = []
+    p.page.route("**/api/integrations/home-assistant/*", lambda r: ko.append(r))
+    p.oppna()
+    for knapp, falt in (("Starta resa", p.startfalt), ("Avsluta resa", p.slutfalt)):
+        if knapp == "Avsluta resa":
+            p.pagaende()
+            p.oppna()
+        p.page.get_by_role("button", name=knapp).click()
+        expect(falt()).not_to_be_editable(timeout=2000)
+        for _ in range(2):
+            for _ in range(100):
+                if ko:
+                    break
+                p.page.wait_for_timeout(50)
+            ko.pop(0).fulfill(status=502, json={"detail": HA_500})
+        p.vanta_klart()
+        expect(falt()).to_be_editable()
+        expect(falt()).to_be_focused()
+
+
 def langsam_force(p):
     """Riktig force (minst 35 s) genom webbens rewrite. HA:s värde ändras först vid cacheuppdateringen."""
     p.ha.svarar_varde("12345.6")
@@ -420,7 +487,8 @@ def langsam_force(p):
 
 CHROMIUM = [avslut_ha_fel, start_ha_fel, avslut_andra_vagen, start_andra_vagen, pollens_fel_visas, inte_installt,
             annan_bil, sparat_slutvarde, utvagen_redigera, tva_resor, byte_av_resa, kortet_visar_sparat_varde,
-            mall_behaller_startvarde, mellanslag, natfel_sparande, natfel_hamtning, html_504, sidans_felbesked]
+            mall_behaller_startvarde, mellanslag, natfel_sparande, natfel_hamtning, html_504, sidans_felbesked,
+            sent_ha_svar_efter_bilbyte, byte_under_sparandet, sparrat_falt]
 DELAR = {"chromium": ("chromium", CHROMIUM), "webkit": ("webkit", [avslut_ha_fel, start_ha_fel]),
          "langsam": ("chromium", [langsam_force])}
 
