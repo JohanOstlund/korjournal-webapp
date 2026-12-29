@@ -59,3 +59,8 @@ Delarna av en delad rad får `splitInRow = 0`, så resorna efter den långa hål
 ## Godkänd (PO)
 
 Godkänd på `26c6ce8`: alla kriterier är belagda av `test_export_pdf.py`, inklusive det röda testet från `0110506`, och sviten (238 gröna) och `ci-smoke.sh` går igenom. Granskare och arkitekt utan fynd. CHANGELOG-raden stämmer med det föraren märker. Testarens bekräftelse på `26c6ce8` pågick när detta skrevs; ett STOPP därifrån öppnar ticketen igen.
+
+## Omprov på 26c6ce8 (testare): klar
+
+- `scripts/test-api.sh`: 238 gröna (262 s, Python 3.13), inklusive `test_vanliga_resor_efter_en_lang_resa_delas_inte`.
+- `prov/radbryt.py api 120`: 47 journaler inom tidsbudgeten, 0 undantag, 0 tappade eller dubbla ord, 0 delade vanliga resor.
