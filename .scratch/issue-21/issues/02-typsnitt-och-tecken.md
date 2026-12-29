@@ -15,3 +15,29 @@
 - [ ] Typsnittets licens följer med i repot och imagen.
 - [ ] Testerna från 01 och befintliga exportprov gröna.
 - [ ] CHANGELOG: en rad under Unreleased / Fixed.
+
+## Acceptanstester (testare)
+
+Commit 0a56fd4, `api/tests/test_export_pdf.py`.
+
+`PYTHON=<venv>/bin/python scripts/test-api.sh tests/test_export_pdf.py tests/test_export.py`
+
+- Nu (pdf.py som 26c6ce8): **12 röda, 50 gröna**. Röda: namnen per fält och i regnr, hela alfabeten (latin, grekiska, kyrilliska), kombinerande accenter, inbäddad Liberation Sans.
+- Gröna vakter: `■` för emoji, kinesiska och arabiska (rött vid typsnittsbyte utan ersättning); datum och regnr obrutna.
+- Tillfällig kopia med Liberation 2.1.5 och designens `_text()`: 62 gröna.
+
+## Manuell checklista (testaren, efter bygget)
+
+Image (CI bygger den inte):
+- [ ] `docker build api` går igenom; `ls /app/app/fonts` i imagen visar Regular, Bold och `LICENSE`.
+- [ ] Mot byggd image och MariaDB: PDF med `Łódź` i syfte, förare, adresser och regnr ger 200; texten stämmer.
+- [ ] `prov/glyfer.py` på den PDF:en (fonttools i provets venv): inga saknade glyfer, inget reservtypsnitt.
+- [ ] En tillfällig kopia utan typsnittsfilen: API:t startar inte (ingen tyst reserv till Helvetica).
+
+Licens och filer:
+- [ ] `LICENSE` är SIL OFL 1.1, oförändrad från utgåva 2.1.5, och incheckad bredvid typsnitten.
+- [ ] sha256 för de incheckade TTF-filerna stämmer med `design.md`.
+
+Oförändrat utseende:
+- [ ] Samma journal (cirka 300 resor) före och efter: samma sidantal och samma text per sida.
+- [ ] `prov/radbryt.py` utan undantag, tappad text eller delad vanlig resa.
