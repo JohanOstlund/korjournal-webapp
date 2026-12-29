@@ -28,7 +28,7 @@ API:t avvisar värdet med `400` eller `422`, säger vad som är fel och sparar i
 - Ingen årsgräns på resors tidpunkter. Bara en tidpunkt som inte går att räkna om till UTC avvisas.
 - `year` i CSV och PDF: 1 till 9998, även `year=0`.
 - `expires_days`: 1 till 36500. `wait_seconds`: 0 till 120.
-- Text i fält med fast kolumnbredd får högst kolumnens längd. All annan fritext högst 10 000 tecken. Strängar med ogiltiga Unicode-tecken (ensamt surrogat) avvisas.
+- Text i fält med fast kolumnbredd får högst kolumnens längd. All annan fritext högst 10 000 tecken. Strängar med ogiltiga Unicode-tecken (ensamt surrogat) avvisas, i alla indata, även inloggningen. I `force_data_json` gäller det både nycklar och värden (`400`).
 - Nytt lösenord (skapa användare, byta lösenord): minst 8 tecken som förut, högst 72 byte i UTF-8, annars `400`. Ett lösenord över 72 byte som sparats med en äldre `bcrypt` (som bara läste de första 72 byten) går fortfarande att logga in med.
 - HA-token: bara utskrivbar ASCII. Kontrolleras både när den sparas (`400`, inget i anropet sparas) och när den används (`400`, Home Assistant anropas inte), så att redan sparad token och `HA_TOKEN` täcks. Felet ekar aldrig token.
 - Råvärdet från Home Assistant under 0 eller över 10 000 000 ger `502` (även `-0.04`). `0` och `-0.0` godtas som 0. Forcerad avläsning beter sig likadant.
@@ -69,6 +69,8 @@ Home Assistant
 16. Given att Home Assistant svarar `-1`, `-0.04`, `10000001` eller `1e308`, when poll eller force anropas, then `502` och inget värde. Svaren `0`, `-0.0` och `10000000` ger `200`.
 17. Given `wait_seconds` `-1`, `121` eller ett enormt tal, then `422`, och Home Assistant har inte anropats. `0` godtas.
 18. Given för lång entitet, `ha_vehicle_reg`, force-domän eller force-tjänst, eller HA-URL eller token över 10 000 tecken, when inställningarna sparas, then `422` och inget sparas. Given för stor `force_data_json`, then `400` eller `422`.
+19. Given `force_data_json` med ett ensamt surrogat i en nyckel eller ett värde, when inställningarna sparas, then `400`, inget sparas och `GET /settings` ger fortsatt `200`.
+20. Given ett ensamt surrogat i användarnamn eller lösenord, when `POST /auth/login` anropas oinloggad, then `422`.
 
 ## Antaganden att verifiera
 
