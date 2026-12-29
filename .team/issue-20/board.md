@@ -16,8 +16,9 @@ Paket: inget (#21 prövat och lämnat i kön, se dialog.md)
 |---|---|
 | po | a35af85e572413751 |
 | architect | ae3feaaaf683efb82 |
-| tester | afc781af5c5d79ba4 |
+| tester | a764f47b193651854 |
 | developer | a8060c37a0a786b8f |
+| reviewer (01) | ac30d39814a3d8366 |
 
 ## Körningar
 - id a0497bce, startad 2026-12-29
@@ -26,7 +27,7 @@ Paket: inget (#21 prövat och lämnat i kön, se dialog.md)
 - förberedd: branch och teamyta skapade
 - förfining: runda 1 (po, arkitekt, testare)
 - förfinad: spec och tickets i .scratch/issue-20/ (01, 02, 03)
-- ticket 01: pågår (byggd a03722b; granskning, test, design)
+- ticket 01: klar
 
 ## Miljö
 - Driftens API lyssnar på port 8080 här: kör `scripts/ci-smoke.sh` bara med en ledig `PORT`.
