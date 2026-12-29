@@ -16,6 +16,7 @@ Allvar: medel, från ett förslag: kedjan stannar. #20 och #21 kommer också fr�
 | po | ada3929ad6dd0ce4b |
 | architect | ae8f7c0c27140ae6f |
 | tester | a9724e7ce9eb29af8 |
+| developer | af983ecf1a25eb1ac |
 
 ## Körningar
 - id 8b1caff7, startad 2026-12-29
