@@ -67,3 +67,12 @@ Följd för 003: mellansteget via `DECIMAL` behålls, avrundningen blir sex siff
 - tester: sömmarna godkända (3ca7049). Loggvarningen: testaren drog tillbaka sitt förslag, PO:s beslut (varning, specen kriterium 8) står.
 - tester → architect: 12345,67 blir 12345,67 enligt testarens körning av 003, mot D2 och specens tabell. architect kör om. Värdetabellen i ticket 02 väntar på svaret.
 - tester → architect (risk): 001/002 mot en tom SQLite-fil ser lyckat ut. Skickad till architect.
+
+## Facilitator: ticket 01
+
+- developer → po/architect: SQLite med bara `docker-compose.yml` har ingen namngiven volym, så README har ett undantag (`exec` i den startade containern). architect: duger, ADR 0001 justerad (4a403b6).
+- architect → developer: SQLite-kopian för grundfilen saknas i README:s undantag, tas i ticket 02.
+- architect → po: låg rad i backloggen om namngiven volym i `docker-compose.yml`, tas vid avslutet.
+- reviewer: 2 STOPP (release.md har fel ordning; README:s SQLite-undantag fungerar inte före 001) och 3 förslag. Till developer, varv 1.
+- tester: ticket 01 håller mot kriterierna (197 gröna, 1 xfail). Två dokumentfynd (återläsning i icke-tom databas, citerat värde i .env). Till developer i samma varv.
+- tester (incident): första smoke-körningen gick mot port 8080, alltså driftens API: GET /health, GET /auth/me och ett nekat POST /auth/login som admin med CI-lösenordet, cirka kl. 10:27. Inga data ändrades. Kör smoke med ledig PORT. Tas med i rapporten.

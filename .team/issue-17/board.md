@@ -27,5 +27,6 @@ Allvar: medel, från ett förslag: kedjan stannar. #20 och #21 kommer också fr�
 - ticket 01: pågår
 
 ## Miljö
+- Driftens API lyssnar på port 8080 här: kör `scripts/ci-smoke.sh` bara med en ledig `PORT` eller i containerblocket i `.team/issue-13/design.md`.
 - Följ reglerna för testcontainrar i WORKING_AGREEMENT.md (namn `korjournal-issue17-*`). `korjournal-*`-containrar i drift rörs aldrig, inte heller driftens databas.
 - Repot är publikt: ett nyfunnet säkerhetshål beskrivs aldrig i något som committas, utan i `~/.local/state/ai-team/sakerhet/korjournal-webapp-issue-17.md`.
