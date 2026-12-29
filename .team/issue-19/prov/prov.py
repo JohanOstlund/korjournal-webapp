@@ -803,6 +803,25 @@ def lista_422(p):
         p.page.unroute(monster)
 
 
+def redigera_utan_svar(p, knappen, metod, pagar):
+    p.pagaende()
+    p.oppna()
+    rad(p, "ABC123").get_by_role("button", name="Redigera").click()
+    falla(p, re.compile(r".*/api/trips/\d+$"), metod)
+    p.dialoger.clear()
+    knapp(p.page, knappen)
+    vanta_besked(p, knappen, r"Servern gick inte att nå[^\n]*osäkert om " + pagar)
+    expect(p.page.get_by_role("button", name=knappen, exact=True)).to_be_enabled()
+
+
+def redigera_spara_utan_svar(p):
+    redigera_utan_svar(p, "Spara ändringar", "PUT", "ändringen sparades")
+
+
+def redigera_ta_bort_utan_svar(p):
+    redigera_utan_svar(p, "Ta bort", "DELETE", "resan togs bort")
+
+
 CHROMIUM = [avslut_ha_fel, start_ha_fel, avslut_andra_vagen, start_andra_vagen, pollens_fel_visas, inte_installt,
             annan_bil, sparat_slutvarde, utvagen_redigera, tva_resor, byte_av_resa, kortet_visar_sparat_varde,
             mall_behaller_startvarde, mellanslag, natfel_sparande, natfel_hamtning, html_504, sidans_felbesked,
@@ -812,7 +831,8 @@ CHROMIUM = [avslut_ha_fel, start_ha_fel, avslut_andra_vagen, start_andra_vagen, 
 DELAR = {"chromium": ("chromium", CHROMIUM), "webkit": ("webkit", [avslut_ha_fel, start_ha_fel]),
          "langsam": ("chromium", [langsam_force]),
          "sidor": ("chromium", [admin_skapa, admin_ta_bort, mall_spara, mall_ta_bort, installningar_spara,
-                                testa_poll, testa_force, inloggning, lista_422])}
+                                testa_poll, testa_force, inloggning, lista_422,
+                                redigera_spara_utan_svar, redigera_ta_bort_utan_svar])}
 
 
 def vanta_pa_stacken(ctx):

@@ -34,6 +34,8 @@ All notable changes to this project will be documented in this file.
   inget svar säger sidan att servern inte gick att nå.
 - Får start eller avslut inget svar, eller ett serverfel (5xx), säger webben att
   det är osäkert om resan sparades och ber dig ladda om och kontrollera.
+- Får spara eller ta bort under Redigera inget svar säger webben att det är
+  osäkert om det gick igenom.
 - Mätarfälten är spärrade medan start eller avslut pågår. Byter du resa eller sida
   under tiden visas ett eventuellt fel i en ruta med regnumret.
 - **Mätarställningar från 100 000 km avrundades.** 123456,7 lästes som 123457,

@@ -460,7 +460,10 @@ export default function Home() {
         end_address: editEndAddr || null,
         distance_km: editDistance ?? null,
       };
-      const r = await fetchAuth(`${API}/trips/${editId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      let r: Response;
+      try {
+        r = await fetchAuth(`${API}/trips/${editId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      } catch { alert(`${INGEN_SERVER}. Det är osäkert om ändringen sparades. Ladda om sidan och kontrollera.`); return; }
       if (!r.ok) { alert(`Kunde inte spara resan: ${await felText(r)}`); return; }
       await loadTrips();
       resetEditor();
@@ -472,7 +475,10 @@ export default function Home() {
     if (!confirm('Ta bort den här resan?')) return;
     try {
       setEditDeleting(true);
-      const r = await fetchAuth(`${API}/trips/${editId}`, { method: 'DELETE' });
+      let r: Response;
+      try {
+        r = await fetchAuth(`${API}/trips/${editId}`, { method: 'DELETE' });
+      } catch { alert(`${INGEN_SERVER}. Det är osäkert om resan togs bort. Ladda om sidan och kontrollera.`); return; }
       if (!r.ok) { alert(`Kunde inte ta bort resan: ${await felText(r)}`); return; }
       await loadTrips();
       resetEditor();
