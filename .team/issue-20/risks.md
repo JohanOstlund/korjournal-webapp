@@ -66,3 +66,9 @@ De tre befintliga sömmarna räcker: HTTP mot riktig API-process och MariaDB, l�
 ## Ticket 01: acceptanstester (tester)
 
 I `api/tests/test_resor.py`, avsnitten för issue #20. Täcker R1, R2 (resor, mallar, surrogat i alla indatamodeller), R3, R6, R7 och R8. Rött på 2a0ac2c: 120 av 203 (500, sparade värden, felsvarets form). Gröna mot en tillfällig provisorisk lösning (ej incheckad): 203 av 203. Längdgränser för token, konton och HA-inställningar hör till 02 och 03. PDF med lång text provas inte (#21).
+
+## Ticket 01: utfall på a03722b (tester)
+
+Godkänd. Prov mot riktig API-process och MariaDB 11: kriterium 1-7 och 20 håller, webbens anrop godtas, sparade udda värden går att avsluta, lista, exportera, ta bort och rätta. R1, R3, R6, R7 och R8 täckta för resor och mallar.
+
+Kvar, fanns före sprinten (låg): `PUT /templates/{id}` med `"name": ""` när en annan mall redan har tomt namn ger 500 (unikhetsfel). Kontrollen hoppar över tomt namn. Webben kräver namn, så bara skript når dit.
