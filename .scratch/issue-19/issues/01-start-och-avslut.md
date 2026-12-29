@@ -50,3 +50,15 @@ Iakttagelser, ingen är ny i denna ändring utom den första:
 - Commit 95f98f3, `.team/issue-19/prov/kor.sh`: 29 av 29 gröna, 69 s utan bygge. Web-bygget i board.md gick igenom. api är orört.
 - Dokument: CHANGELOG.md uppdaterad, README.md stämmer (ingen ändring).
 
+## Test varv 2 (testare)
+
+Kod 95f98f3 (HEAD fa8b40c).
+
+- `kor.sh` alla delar: 29 av 29 gröna (Chromium 26, WebKit 2, 35 s-fallet 1), 68 s utan bygge. Web-bygget i board.md rc=0. api-jobbet inte omkört (api orört).
+- De fem nya fallen i `prov.py` är genomlästa: väntade värden följer specen. `serverfel_sparande` täcker bara 500, `alert_vid_annan_resa` bara hämtningsfel; 504 och uteblivet svar efter byte är provade för hand.
+- Nätfel/5xx, Spärrat fält, Byte under väntan: uppfyllda. Utforskat: sparfel (nätfel, 504) efter byte ger ruta med regnr vid avslut och start; byte och tillbaka ger beskedet på kortet; 429 säger inte "osäkert"; 500 efter att servern sparat ger "osäkert"; mobilbredd.
+
+Iakttagelser:
+1. Byter föraren sida (t.ex. till Mallar) under väntan och hämtningen sedan faller, sägs ingenting, varken där eller tillbaka på Resor. Inget sparas, resan är pågående.
+2. Medan ett avslut eller en start pågår är även det andra kortets mätarfält spärrat, men dess knapp går att trycka på. Båda resorna sparades rätt i provet.
+3. Tryck igen efter "osäkert" när resan var sparad ger "Trip already finished" (engelska, inte nytt).

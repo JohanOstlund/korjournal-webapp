@@ -22,11 +22,11 @@ S = sannolikhet, K = konsekvens (L, M, H). H i K: fel eller saknad mätarställn
 | R14 | Redigera kan inte spara en sluttid i samma minut som starten (backlogg issue-15), så utvägen nekas för en alldeles nystartad resa. | L | L | Accepteras; går en minut senare |
 | R15 | Genom nginx bryts en force över 60 s; avläsningen kan då ge ett gammalt värde. Inte provat. | L | M | Utanför; förslag vid avslutningen |
 | R16 | Sent svar efter bilbyte hamnar på fel kort eller resa. | M | H | Byggd nyckel på felrutan. Prov: `sent_ha_svar_efter_bilbyte`, `byte_under_sparandet` |
-| R17 | Fel som kommer efter bilbyte visas ingenstans; föraren tror att resan sparades. | L | M | Fråga till PO |
-| R18 | Sparandet får 502 eller 504 (nginx): servern kan ha sparat, texten säger bara `HTTP 504`. | L | M | Fråga till PO |
+| R17 | Fel som kommer efter bilbyte visas ingenstans. | L | M | Löst: ruta med regnr. Prov: `alert_vid_annan_resa`. Kvar: byte till annan sida under väntan är tyst (fråga till PO) |
+| R18 | Sparandet får 5xx: servern kan ha sparat. | L | M | Löst: "osäkert". Prov: `serverfel_sparande` |
 
 #20 och #21 ingår inte (dialog.md), deras risker har tagits bort.
 
 ## Hur #19 bevisas
 
-`.team/issue-19/prov/kor.sh`: byggd web-image, riktigt API, låtsas-HA (`api/tests/fake_ha.py`), resorna läses tillbaka genom API:t. Chromium 21 fall, WebKit 2, ett långsamt fall med riktig force. Cirka 1 minut utan bygge. `page.route` används bara där ett riktigt HA inte kan ge svaret (504 med HTML, nätfel, fel på `/trips`) eller skulle kosta 35 s (`start_andra_vagen`). Ticket 02 får egna fall för övriga sidor.
+`.team/issue-19/prov/kor.sh`: byggd web-image, riktigt API, låtsas-HA (`api/tests/fake_ha.py`), resorna läses tillbaka genom API:t. Chromium 26 fall, WebKit 2, ett långsamt fall med riktig force. Cirka 1 minut utan bygge. `page.route` används bara där ett riktigt HA inte kan ge svaret (504 med HTML, nätfel, fel på `/trips`) eller skulle kosta 35 s (`start_andra_vagen`). Ticket 02 får egna fall för övriga sidor.
