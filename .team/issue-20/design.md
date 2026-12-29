@@ -40,6 +40,7 @@ En hanterare för `RequestValidationError` bredvid den för `RateLimitExceeded` 
 - `UtcDateTime`: en omslutande funktion gör `OverflowError` till `ValueError`. `to_naive_utc` själv ändras inte: `swedish_year_start` fångar dess `OverflowError`.
 - `FreeText`: högst 10 000 tecken, för alla `Text`-kolumner. MariaDB rymmer 65 535 byte, alltså 16 383 tecken i värsta fall. För `force_data_json` kontrolleras den serialiserade längden i `put_settings`, 400.
 - **Ensamt surrogattecken:** ingen indatamodell har kvar en ren `str`. Pydantic släpper igenom tecknet i `str` men nekar det (`string_unicode`, 422) så snart fältet har `max_length` (**kört**). Därför får även `LoginIn`, `ChangePasswordIn`, `CreateUserIn` och `HAPollIn` en längd: kolumnens, annars `FreeText`. Lösenordens 72 byte kontrolleras efter det.
+- **NUL-tecken** nekas av samma strängtyp (`input_text`), 422. PostgreSQL kan inte spara dem.
 - **`force_data_json`** är en `dict` och täcks inte av typerna. Ett surrogat där sparas i dag och gör att `GET /settings` ger 500 därefter (**kört**). `put_settings` provar `json.dumps(..., ensure_ascii=False).encode()` före sparandet; `UnicodeEncodeError` ger 400. Hör till ticket 3.
 - Fält med fast bredd: `Field(max_length=APIToken.name.type.length)` och så vidare. Längden hämtas ur `models.py` och kan inte glida isär från kolumnen.
 
