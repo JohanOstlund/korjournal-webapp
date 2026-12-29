@@ -100,9 +100,9 @@ Imagen: bygg, exportera en PDF med "Łódź" i alla fritextfält och kontrollera
 - Utöver CI: `docker build api`. `docker-publish` körs bara på taggar.
 
 ## PR #32 (`team/issue-20`)
-- Båda rör: `CHANGELOG.md` ("Fixed" under Unreleased). Nya tester läggs i en egen fil (testarens R10), så bara CHANGELOG återstår som konflikt. Lägg raden sist i avsnittet.
-- `api/app/main.py` och `README.md` rörs av #32 och ska inte röras här.
-- Beroende: inget. #32 begränsar ny fritext till 10 000 tecken. Utan den finns ingen gräns, och testerna får inte förutsätta någon.
+Mergad till `main` 2026-12-29. Vår branch går ihop med `main` utan konflikt (provat med `git merge-tree` på c655109). Svitens slutkörning görs med `main` inmergad, eftersom #32 ändrar indatagränserna i `main.py`.
+
+README får en rad om typsnittets licens i avsnittet Licens, efter `MIT`. Den går också ihop utan konflikt.
 
 ## Backloggen
 - `docs/backlog/` på den här branchen: inget fynd rör `pdf.py`, `test_export.py` eller typsnitt.
