@@ -43,3 +43,10 @@ Iakttagelser, ingen är ny i denna ändring utom den första:
 2. Efter lyckat sparande med bytt bilfilter visar kortet "Starta ny resa" för en bil med pågående resa, tills filtret ändras (listan hämtas med det gamla filtret).
 3. `12.345,6` sparas som 12,345 och `-5` godtas.
 4. "Not authenticated" (utgången session) och "Trip already finished" visas på engelska.
+
+## Varv 2 (utvecklare)
+
+- Åtgärdat: beskedet försvinner inte när regnr ändras under väntan (samma resa: kortet, annan: ruta med regnr); startvärdet töms även efter lyckat avslut; fokus bara på samma resa; listan hämtas för aktuellt filter; osäkert sparande vid uteblivet svar och 5xx; spärrade mätarfält.
+- Commit 95f98f3, `.team/issue-19/prov/kor.sh`: 29 av 29 gröna, 69 s utan bygge. Web-bygget i board.md gick igenom. api är orört.
+- Dokument: CHANGELOG.md uppdaterad, README.md stämmer (ingen ändring).
+
