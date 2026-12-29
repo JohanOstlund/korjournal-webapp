@@ -42,3 +42,10 @@ Prov: `prov/test_baslinje.py` (cirka 2,5 min).
 ## Befintlig täckning
 
 `test_export.py` prövar urval, summor, svensk tid, å ä ö och markup. Inget prövar långa rader, sidbrytning, tecken utanför WinAnsi eller layout.
+
+## Läge efter testvarvet för ticket 01
+
+- R1: täckt av `test_export_pdf.py`.
+- R2: täckt av testerna och `prov/radbryt.py` (inga tappade ord).
+- R3: 100 resor à 10 000 tecken 14 s; inom det accepterade.
+- R11 (ny, inträffad): tillstånd från en delad tabell följer med till delarna så att vanliga resor delas. Rött test 0110506; kör om `prov/radbryt.py` efter rättningen.

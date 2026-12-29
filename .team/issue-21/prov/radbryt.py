@@ -1,57 +1,84 @@
-"""Prov, issue #21: tappar splitInRow=1 text, och vad kostar långa rader?
+"""Prov, issue #21: slumpade journaler mot den byggda radbrytningen.
 
-    <venv>/bin/python .team/issue-21/prov/radbryt.py
-Sätter splitInRow=1 utifrån; produktionskoden ändras inte.
+    <venv>/bin/python .team/issue-21/prov/radbryt.py [api-mapp] [antal]
+
+Tre invarianter per journal: inget undantag, varje ord finns exakt en gång, och en resa
+som ryms på en sida (provad ensam) står hel på en sida. Sist tiden för många långa resor.
+(Före bygget mätte filen splitInRow=1 genom att byta ut LongTable, se git.)
 """
 import io
+import random
 import sys
 import time
-from functools import partial
 from pathlib import Path
 
 from pypdf import PdfReader
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "api"))
-from app import pdf as modul  # noqa: E402
+API = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parents[3] / "api")
+ANTAL = int(sys.argv[2]) if len(sys.argv) > 2 else 200
+sys.path.insert(0, API)
+from app.pdf import render_journal_pdf  # noqa: E402
 
-modul.LongTable = partial(modul.LongTable, splitInRow=1)
-
-
-def ord_(prefix, langd):
-    delar, i = [], 0
-    while sum(len(d) + 1 for d in delar) < langd:
-        delar.append(f"{prefix}{i:04d}x")
-        i += 1
-    return delar
+RUBRIK = "DatumRegnrFörareMätarställningstartMätarställningslutAntalkmSyfte"
 
 
-def rad(syfte="", start="", slut=""):
-    return {"datum": "2025-01-01", "regnr": "ABC123", "driver": "", "start_odo": 1.0, "end_odo": 2.0, "km": 1.0,
-            "syfte": syfte, "tjanst": True, "start_adress": start, "slut_adress": slut}
+def rad(nr, manad, slump):
+    """En resa och dess ord. Längden väljs bland korta, medelstora, nära en sida och flera sidor."""
+    ord_ = {}
+    for falt, prefix in (("syfte", "s"), ("start_adress", "a"), ("slut_adress", "b")):
+        if falt == "syfte":
+            n = slump.choice([1, 3, 3, 3, 12, 12, 40, slump.randint(150, 200), 300, 900])
+        else:
+            n = slump.choice([0, 0, 0, 2, 10, 60])
+        ord_[falt] = [f"{prefix}{nr:03d}x{i:04d}q" for i in range(n)]
+    sep = slump.choice([" ", " ", " ", "\n", "  &<  "])
+    r = {"datum": f"2025-{manad:02d}-01", "regnr": "ABC123", "driver": slump.choice(["", "Bo", "W" * 190]),
+         "start_odo": 1.0, "end_odo": 2.0, "km": 1.0, "tjanst": True} | {f: sep.join(o) for f, o in ord_.items()}
+    return r, [o for lista in ord_.values() for o in lista]
 
 
-def kor(namn, rader, ord_alla):
-    t = time.monotonic()
+def sidtexter(rader):
+    sidor = PdfReader(io.BytesIO(render_journal_pdf(rader))).pages
+    return ["".join(s.extract_text().split()).replace(f"Sida{n}", "", 1).replace(RUBRIK, "")
+            for n, s in enumerate(sidor, 1)]
+
+
+fel = {"undantag": [], "text": [], "delad": []}
+ryms_ensam = {}
+borjan = time.monotonic()
+for fro in range(ANTAL):
+    slump = random.Random(fro)
+    manad, rader, ordlistor = 1, [], []
+    for nr in range(slump.randint(1, 60)):
+        manad = min(12, manad + (slump.random() < 0.08))
+        r, o = rad(nr, manad, slump)
+        rader.append(r)
+        ordlistor.append(o)
     try:
-        data = modul.render_journal_pdf(rader)
+        sidor = sidtexter(rader)
     except Exception as e:
-        print(f"{namn}: {type(e).__name__} {str(e)[:100]}", flush=True)
-        return
-    t = time.monotonic() - t
-    sidor = PdfReader(io.BytesIO(data)).pages
-    text = "".join("".join(s.extract_text().split()) for s in sidor)
-    # Sidfot och upprepad rubrik kan hamna mitt i ett ord vid sidbrytning.
-    saknas = [o for o in ord_alla if o not in text]
-    print(f"{namn}: {len(sidor)} sidor, {t:.2f}s, saknade ord {len(saknas)}/{len(ord_alla)} {saknas[:3]}", flush=True)
+        fel["undantag"].append((fro, type(e).__name__, str(e)[:80]))
+        continue
+    text = "".join(sidor)
+    for r, o in zip(rader, ordlistor):
+        if any(text.count(x) != 1 for x in o):
+            fel["text"].append((fro, o[0]))
+            break
+        if sum(any(x in s for x in o) for s in sidor) > 1:
+            ensam = sidtexter([r])
+            if sum(any(x in s for x in o) for s in ensam) == 1:
+                fel["delad"].append((fro, o[0]))
+                break
+    if time.monotonic() - borjan > 240:
+        print(f"avbrutet efter {fro + 1} journaler (tidsbudget)", flush=True)
+        ANTAL = fro + 1
+        break
+print(f"{ANTAL} journaler, {time.monotonic() - borjan:.0f}s: " +
+      ", ".join(f"{k} {len(v)} {v[:3]}" for k, v in fel.items()), flush=True)
 
-
-for langd in (1000, 6000, 10000, 65000):
-    a, b, c = ord_("s", langd), ord_("a", langd), ord_("b", langd)
-    kor(f"en rad, tre fält à {langd}", [rad(" ".join(a), " ".join(b), " ".join(c))], a + b + c)
-# Var på sidan den långa raden börjar: svep antalet korta rader före.
-for fore in range(0, 40, 3):
-    a = ord_("s", 3000)
-    kor(f"{fore} korta rader före", [rad("kort")] * fore + [rad(" ".join(a)), rad("sistaraden")], a + ["sistaraden"])
-for antal in (100, 336):
-    a = ord_("s", 10000)
-    kor(f"{antal} rader à 10000", [rad(" ".join(a))] * antal, a)
+lang = " ".join(f"s{i:04d}x" for i in range(1430))
+for antal in (1, 100):
+    t = time.monotonic()
+    sidor = sidtexter([{"datum": "2025-01-01", "regnr": "ABC123", "driver": "", "start_odo": 1.0, "end_odo": 2.0,
+                        "km": 1.0, "tjanst": True, "syfte": lang, "start_adress": "", "slut_adress": ""}] * antal)
+    print(f"{antal} resor à 10000 tecken syfte: {len(sidor)} sidor, {time.monotonic() - t:.2f}s", flush=True)

@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** klar
+**Status:** pågår
 
 - [x] 10 000 tecken (numrerade ord) i syfte, startadress och slutadress: 200 inom 30 s, varje ord finns.
 - [x] Syfte på 6000 tecken: 200.
 - [x] En lång resa mellan två korta: alla tre finns med, månadssumma och totalsumma räknar var och en en gång.
 - [x] Lång resa först i sin månad, eller i en månad som börjar långt ned på en sida: 200, ingen text saknas.
-- [x] Många resor som var och en ryms på en sida, även en först i sin månad längst ned: ingen delas. Provet går rött om alla rader tillåts delas.
+- [ ] Många resor som var och en ryms på en sida, även en först i sin månad längst ned: ingen delas. Provet går rött om alla rader tillåts delas.
 - [x] Befintliga exportprov gröna.
 - [x] CHANGELOG: en rad under Unreleased / Fixed.
 
@@ -31,3 +31,20 @@ Commit 8f4a33a, `api/tests/test_export_pdf.py`.
 - Tillfällig kopia med designens underklass: 14 gröna, befintliga exportprov likaså (43 av 43 med en tidigare, snävare version av längdsvepet).
 - CHANGELOG-raden prövas inte av testerna.
 - pypdf finns redan i `requirements-dev.txt`; inget nytt beroende.
+
+## Testvarv på 2c1c3b4 (testare): inte klar
+
+**STOPP (granskarens fynd, bekräftat):** vanliga resor efter en lång resa i samma månad delas. Delarna ärver `splitInRow=1`. Rött test `test_vanliga_resor_efter_en_lang_resa_delas_inte` i commit 0110506. `sidor()` tar nu bara bort sidans eget nummer.
+
+Verifiering (api-jobbet):
+- `scripts/test-api.sh`: 237 gröna på 2c1c3b4 (253 s, Python 3.13).
+- `scripts/ci-smoke.sh`: OK (ledig port, MariaDB 11).
+- `test_export_pdf.py` + `test_export.py` i byggd image (Python 3.12, commit 0110506): 43 gröna, 1 röd (den väntade).
+- Web-jobbet inte kört: `web/` oförändrad.
+
+Kriterier: 10 000 x 3, 6000, lång mellan korta (summor), lång först i månaden (5 lägen), längdsvep runt sidhöjden, befintliga exportprov och CHANGELOG-raden är belagda. "Ingen delas" är inte uppfyllt.
+
+Utforskat:
+- `prov/radbryt.py api 120` (slumpade journaler, 4 min): bygget 93 journaler, 0 undantag, 0 tappade eller dubbla ord, **79 med delad vanlig resa**. Med provisorisk rättning (`part.splitInRow = 0` på delarna, tillfällig kopia): 57 journaler, 0 / 0 / 0, och 44 av 44 gröna i de två testfilerna.
+- 100 resor à 10 000 tecken: 821 sidor, 14 s.
+- Byggd image mot MariaDB, riktiga anrop: ett ord på 10 000 `W`, 10 000 radbrytningar, markup, förare 190 + regnr 32 och 65 000 tecken i syftet gav alla 200 med slutordet kvar (som mest 4,9 s); CSV 200. Tre samtidiga exporter med 65 000 tecken 20 s, `/health` svarade 200 på 0,45 s under tiden. Inga spårutskrifter i loggen.
