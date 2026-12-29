@@ -6,7 +6,7 @@
 
 **Redan i 01:** längdgränserna för token-, konto- och HA-fälten. Kriterierna nedan gäller fortfarande och ska visas här.
 
-**Status:** öppen
+**Status:** pågår
 
 - [ ] Token med icke utskrivbar ASCII: `400` vid sparning, tidigare token kvar.
 - [ ] Redan sparad token och `HA_TOKEN`: `400` vid poll och force utan anrop till HA.
