@@ -24,7 +24,8 @@ Utanför: `make migrate` (eget issue om avrundade mätarställningar).
 ## Läge
 - förberedd: branch och teamyta skapade
 - förfinad: spec och ticket 01 i .scratch/issue-23/ (8640031)
-- ticket 01: pågår
+- ticket 01: klar
+- avslutad 2026-12-29: rapport, lärdomar, PR
 
 ## Miljö
 - Följ reglerna för testcontainrar i WORKING_AGREEMENT.md (namn `korjournal-issue23-*`). `korjournal-*`-containrar i drift rörs aldrig, och exempel körs aldrig mot driften.

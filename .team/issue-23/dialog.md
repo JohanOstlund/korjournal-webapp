@@ -13,3 +13,7 @@
 4. HA-exemplet: alla fyra felen ingår (`!secret` ensamt med hela värden, `payload: "{}"` med `Content-Type`, `timeout: 180`).
 5. PR #28: rör inte exporttabellen, felsökningsraderna om HA-integration och "PDF kräver year", eller `conftest.py` medan den är öppen. "PDF kräver year" är undantagen från kriterierna här. Har #28 mergats före bygget: merge av main först, och HA-raden rättas.
 6. `delete_all_trips.sh`, Makefile och `api/alembic/README.md`: backlogg vid avslut.
+
+## Avslut (facilitator)
+- Retro. PO och arkitekt: CORS-rådet skrevs utan att `deploy-access.sh` lästes; att köra exemplen mot ett riktigt API hjälpte. Testare: samma CORS-fel bromsade; röda tester före bygget hjälpte.
+- Mergebarhet: PO, testare och arkitekt säger ja. Releasenivå (PO): ingen.
