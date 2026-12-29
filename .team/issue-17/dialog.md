@@ -48,3 +48,15 @@ Tickets för #17: 2. (1) Skelettet: km-kolumnerna i `DOUBLE`, uppgraderingsstege
 ## Facilitator: paketbeslut
 
 #20 och #21 tas inte med (PO och arkitekten överens). #21 är en annan del av koden (`pdf.py`, typsnitt). #20 är indatavalidering och rör bara delvis samma fält. Alla tre blir cirka sex tickets. Raden `paket=` är borttagen ur registreringen.
+
+## Grillning runda 2 (PO): beslut, fronten tom
+| Fråga | Beslut |
+|---|---|
+| Uppgradering ur API-imagen i stället för skript | Ja (ADR 0001). Ersätter mitt förslag i D. |
+| Visningen och sparade sträckor | Sträckor räknas inte om. Antagande och CHANGELOG. Visningen ändras bara enligt återställningsregeln. |
+| Ny image mot FLOAT-databas | Testarens förslag: en loggvarning med kommandot. Ingen ALTER, ingen startvägran. Arkitektens invändning (ingen läser loggen) stämmer delvis, men utan varning finns inget spår alls, och kostnaden är liten. |
+| Återställningsregel | Testarens kriterium: under 100 000 läses allt exakt som före; från 100 000 avrundas till en decimal. |
+| Tickets | Arkitektens två, i den ordningen. |
+
+Arkitektens 003 (sju siffror överallt) och kriteriet är **oförenliga**: 12345,67 visas i dag som 12345,7 och blir 12345,67. Jag väljer kriteriet. Vinsten med sju siffror är en andra decimal som ingen mätare antas ge, priset är att redan redovisade siffror ändras. Bortvalt: sju siffror.
+Följd för 003: mellansteget via `DECIMAL` behålls, avrundningen blir sex siffror under 100 000 och `ROUND(x, 1)` därifrån. Metoden äger arkitekten; "läses som före" är facit (se upp med exakta halvor, där `ROUND` och FLOAT-visningen kan avrunda olika).
