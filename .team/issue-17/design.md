@@ -48,12 +48,18 @@ Bara på `mysql`/`mariadb`. Per tabell, för km-kolumner som är `float` eller `
 3. `MODIFY` till `DOUBLE`, med `NOT NULL` kvar på `value_km`
 
 - **Under 100 000 läses värdet exakt som före**, eftersom databasens egen text för `FLOAT` används. `ROUND` till sex siffror duger inte: 1024,125 läses i dag som 1024,12 men blir 1024,13. Av cirka 64 700 värden, varav många exakta halvor, blev 547 fel med `ROUND` och 0 med text. Samma resultat på MariaDB 10.5 och 11 och MySQL 8.0 (**kört**).
+- **Hela specens värdetabell håller** i alla fem kolumnerna: riktiga `FLOAT`-kolumner, spiken som den är committad, `alembic upgrade head` två gånger, läst genom API:ts databasdrivrutin på MariaDB 11 och 10.5 (**kört**). 12345,67 läses 12345,7 både före och efter. Testarens mätning i `risks.md` gäller den tidigare varianten med sju siffror.
 - **Från 100 000** återställs en decimal. Gränsen går på det sparade värdet: 99999,96 läses i dag som 100000 och förblir 100000 (**kört**).
 - **Mellansteget** gör en avbruten körning möjlig att köra om: typen visar vad som är kvar, och steg 2 två gånger ger samma värde (**kört**). Med `DOUBLE` direkt går en halvfärdig kolumn inte att skilja från en färdig.
 - **Kolumner som redan är `DOUBLE` rörs aldrig**, så nya värden avrundas inte.
 - `distance_km` räknas inte om (PO, fråga C).
 - **`downgrade` gör inget** (PO): `FLOAT` skulle kasta decimaler, och äldre API-versioner fungerar med `DOUBLE`.
 - **Utskrift:** 003 skriver vilka kolumner den ändrar. `alembic/env.py` skriver databastyp och databasnamn (`engine.dialect.name`, `engine.url.database`), aldrig hela URL:en. `env.py` hör till ticket 1.
+
+**Fel databas (ticket 1).** Med fel `-f`-filer går kommandot mot SQLite och lyckas, eftersom 001 och 002 hoppar över tabeller som saknas. Det får inte bli ett fel: SQLite och en tom databas är tillåtna. I stället ska det synas:
+- `env.py` skriver raden `Databas: <typ> <namn>` före migrationerna, med en logger under `alembic.` så att `alembic.ini` släpper igenom den.
+- Saknas tabellen `users` skriver 001 att databasen är tom och att inget uppgraderas.
+- README och `/deploy`: raden ska börja `Databas: mysql` för den som har MariaDB eller MySQL (`mariadb` om `DATABASE_URL` börjar så). Står det `sqlite` saknas en `-f`-fil: starta inte API:t, kör om med rätt filer.
 
 ### D3. Koden
 - `models.py`: `Double` (SQLAlchemy 2.0) på de fem kolumnerna.
