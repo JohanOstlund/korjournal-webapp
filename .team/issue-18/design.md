@@ -56,9 +56,12 @@ En, befintlig: **HTTP mot den riktiga API-processen**, i `api/tests/test_export.
 | Årets sista timme | `2025-12-31T23:30:00Z` hör till 2026, inte 2025 |
 | Sommartid | `2025-07-01T00:30:00+02:00` får datum 2025-07-01 |
 | Månadssumma i PDF | resa `2025-07-01T00:30:00+02:00` räknas i `Månadssumma 2025-07`, inte i 2025-06 |
+| `year=1` | CSV 200 med bara rubrikraden, PDF 404 |
 | Förvalt år | se nedan |
 
 **Förvalt år utan att vrida på klockan:** ett test som bara exporterar utan `year` är grönt redan i dag, eftersom processen startar samma år. `/openapi.json` visar felet: `year` för PDF har i dag `"default": 2026` (mätt), och efter ändringen inget förval. Det är rött före och grönt efter, över HTTP. Lägg till ett anrop utan `year` med en resa i dag som visar att årets journal kommer. Läs svenskt år i testet, inte UTC-år. `libfaketime` eller en inställbar klocka behövs inte.
+
+**Svenskt år, inte UTC-år, i förvalet:** testerna ovan skiljer inte de två åt, eftersom de bara skiljer sig den första timmen på nyårsdagen. Förvalet ska därför räknas med samma hjälpare som datumen: `<hjälparen>(datetime.utcnow()).year`. Omräkningen bevisas av nyårstestet över HTTP, och granskaren läser att förvalet använder den. Hjälparen tar tiden som argument, så den går att anropa med en fast tid. Ingen extra funktion och inget enhetstest rekommenderas: ett enhetstest av hjälparen upprepar nyårstestet och visar ändå inte att förvalet använder den. Kräver testaren det, kör det i en egen process med `ren_miljo` ur `conftest.py`, så att sviten fortfarande inte importerar `app`. Priset är att #11 då måste följa med funktionens plats.
 
 `test_resor.py:206` är också strikt xfail men gäller avrundade mätarställningar (#17). Den ska vara kvar. Efter sprinten är 1 test xfail i stället för 3.
 
@@ -66,7 +69,7 @@ En, befintlig: **HTTP mot den riktiga API-processen**, i `api/tests/test_export.
 
 - **Gamla exporter kan skilja sig från nya** för resor nära midnatt. Det är meningen och ska stå i CHANGELOG.
 - **Resor sparade före rättningen av tider med tidszon** (`[Unreleased]` i CHANGELOG) kan ligga i lokal tid om en egen automation skickade tidszon. De förskjuts 1-2 timmar i exporten och kan få fel dag om de startade sent på kvällen. Webben och HA-knappen skickar ingen lokal tid. Antagande: inga sådana finns.
-- **`year=1` ger 500** efter ändringen (före: tom CSV, 404 för PDF), eftersom gränsen i UTC hamnar före år 1. År 0 och 9999 beter sig som förut. Rättas i #20, som redan validerar `year`. Gränsen där blir 2-9998.
+- **`year=1` ger inget nytt 500** (PO:s beslut). Midnatt 1 januari år 1 svensk tid ligger före det tidigaste datum Python kan räkna med. Hjälparen för årsgränser klämmer därför starten till `datetime.min`. CSV ger 200 med bara rubrikraden och PDF 404, som i dag. År 0 och 9999 beter sig som förut och hör till #20.
 
 ## Utanför sprinten
 
