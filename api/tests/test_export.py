@@ -1,6 +1,8 @@
 """Export av ett år i CSV och PDF: rätt resor, rätt summor, å ä ö."""
 import csv
 import io
+from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -148,25 +150,103 @@ def test_saknade_varden_ar_tomma_falt_i_csv(anvandare, regnr):
         assert rad[kolumn] == "", f"{kolumn}: {rad[kolumn]!r}"
 
 
-# ----- Svensk tid (orättat) -----
+# ----- Svensk tid -----
 
-@pytest.mark.xfail(
-    raises=AssertionError,
-    reason="Orättat: exporten räknar år och datum i UTC. Förslag läggs vid sprintens slut.",
-)
+def resa_vid(klient, regnr, start, syfte, **falt):
+    """start har svensk förskjutning. Resan är tio minuter lång."""
+    slut = datetime.fromisoformat(start) + timedelta(minutes=10)
+    kropp = {"vehicle_reg": regnr, "started_at": start, "ended_at": slut.isoformat(), "purpose": syfte}
+    klient.post("/trips", json=kropp | falt).raise_for_status()
+
+
 @pytest.mark.parametrize("format", ["csv", "pdf"])
-def test_resa_strax_efter_nyar_svensk_tid_hor_till_det_nya_aret(anvandare, regnr, format):
-    # raise_for_status i förberedelsen: bara den sista kontrollen får ge det väntade felet.
-    for start, slut in [
-        ("2025-01-01T00:30:00+01:00", "2025-01-01T01:30:00+01:00"),
-        ("2025-06-01T12:00:00+02:00", "2025-06-01T13:00:00+02:00"),  # så att PDF:en inte blir 404
-    ]:
-        anvandare.post("/trips", json={"vehicle_reg": regnr, "started_at": start, "ended_at": slut}).raise_for_status()
+@pytest.mark.parametrize("start, ar, annat_ar", [
+    ("2025-01-01T00:30:00+01:00", 2025, 2024),
+    ("2025-01-01T00:00:00+01:00", 2025, 2024),
+    ("2024-12-31T23:30:00+01:00", 2024, 2025),
+])
+def test_resa_strax_efter_nyar_svensk_tid_hor_till_det_nya_aret(anvandare, regnr, format, start, ar, annat_ar):
+    resa_vid(anvandare, regnr, start, "Grans")
+    for a in (2024, 2025):
+        resa_vid(anvandare, regnr, f"{a}-06-01T12:00:00+02:00", "Mitt")  # så att PDF:en inte blir 404
+    datum = start[:10]
 
-    r = anvandare.get(f"/exports/journal.{format}", params={"year": 2025}).raise_for_status()
-    text = r.content.decode("utf-8-sig") if format == "csv" else utan_blanksteg(pdf_text(r.content))
+    if format == "csv":
+        rader = {r["Ärende/Syfte"]: (r["År"], r["Datum"]) for r in csv_rader(anvandare, year=ar)}
+        assert rader.get("Grans") == (str(ar), datum)
+        assert "Grans" not in [r["Ärende/Syfte"] for r in csv_rader(anvandare, year=annat_ar)]
+    else:
+        text = pdf(anvandare, year=ar)
+        assert "Grans" in text and datum in text
+        assert "Grans" not in pdf(anvandare, year=annat_ar)
 
-    assert "2025-01-01" in text
+
+@pytest.mark.parametrize("format", ["csv", "pdf"])
+@pytest.mark.parametrize("start", ["2025-07-01T00:30:00+02:00", "2025-06-30T23:30:00+02:00"])
+def test_sommartid_ger_svenskt_datum(anvandare, regnr, format, start):
+    resa_vid(anvandare, regnr, start, "Sommar")
+
+    if format == "csv":
+        [rad] = csv_rader(anvandare)
+        assert rad["Datum"] == start[:10]
+    else:
+        assert f"{start[:10]}{regnr}" in pdf(anvandare)
+
+
+def test_manadssumman_i_pdf_foljer_svenskt_datum(anvandare, regnr):
+    resa_vid(anvandare, regnr, "2025-07-01T00:30:00+02:00", "Natt", distance_km=7)
+    resa_vid(anvandare, regnr, "2025-03-10T12:00:00+01:00", "Dag", distance_km=3)
+
+    text = pdf(anvandare)
+
+    assert "Månadssumma2025-077.0km" in text
+    assert "Månadssumma2025-06" not in text
+    assert "Totalt10.0km" in text
+
+
+def test_csv_utan_ar_ger_alla_ar_med_svenska_datum(anvandare, regnr):
+    resa_vid(anvandare, regnr, "2024-12-31T23:30:00+01:00", "Gammalt")
+    resa_vid(anvandare, regnr, "2025-01-01T00:30:00+01:00", "Nytt")
+
+    text = anvandare.get("/exports/journal.csv").raise_for_status().content.decode("utf-8-sig")
+    rader = csv.DictReader(io.StringIO(text), delimiter=";")
+
+    assert [(r["Ärende/Syfte"], r["År"], r["Datum"]) for r in rader] == [
+        ("Gammalt", "2024", "2024-12-31"),
+        ("Nytt", "2025", "2025-01-01"),
+    ]
+
+
+def test_pdf_utan_ar_ger_svenskt_ar_vid_varje_anrop(starta_api, ny_anvandare, regnr, tmp_path):
+    """Klockan går över svenskt nyår medan API:t kör. Framtida år, så att inloggningen inte går ut."""
+    klocka = tmp_path / "nu"
+    klocka.write_text("2030-06-15T12:00:00")
+    api = starta_api({"PYTHONPATH": str(Path(__file__).parent / "klocka"), "TEST_NU_FIL": str(klocka)})
+    klient = ny_anvandare(mot=api)
+    resa_vid(klient, regnr, "2030-06-01T12:00:00+02:00", "Gammalt")
+    resa_vid(klient, regnr, "2031-01-01T00:10:00+01:00", "Nytt")
+
+    def utan_ar():
+        r = klient.get("/exports/journal.pdf")
+        assert r.status_code == 200, f"{r.status_code} {r.text}"
+        return r.headers["content-disposition"], utan_blanksteg(pdf_text(r.content))
+
+    assert "korjournal_2030.pdf" in utan_ar()[0]
+
+    klocka.write_text("2030-12-31T23:30:00")  # 00:30 den 1 januari 2031 i Sverige
+    filnamn, text = utan_ar()
+
+    assert "korjournal_2031.pdf" in filnamn
+    assert "Nytt" in text and "Gammalt" not in text
+
+
+def test_ar_1_ger_tom_export(anvandare, regnr):
+    resa_vid(anvandare, regnr, "2025-06-01T12:00:00+02:00", "Mitt")
+
+    assert csv_rader(anvandare, year=1) == []
+    assert hamta(anvandare, "csv", year=1).decode("utf-8-sig").startswith("År;Regnr;Datum;")
+    r = anvandare.get("/exports/journal.pdf", params={"year": 1})
+    assert r.status_code == 404, f"{r.status_code} {r.text}"
 
 
 def test_fritext_syns_ordagrant_i_pdf(anvandare, regnr):

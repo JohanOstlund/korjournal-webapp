@@ -81,6 +81,8 @@ def ren_miljo(databas_url, extra_env=None):
     env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG") if k in os.environ}
     env |= {
         "PYTHONDONTWRITEBYTECODE": "1",
+        # Inte maskinens zon: svensk tid ska komma ur koden, på en svensk dator också.
+        "TZ": "UTC",
         "DATABASE_URL": databas_url,
         "SECRET_KEY": "bara-for-test-" + "0" * 50,
         "ADMIN_USERNAME": ADMIN[0],
