@@ -189,7 +189,7 @@ Att skapa och återkalla kräver inloggning; en API-token får `403`.
 | `POST` | `/trips` | Skapa resa (komplett) |
 | `POST` | `/trips/start` | Starta resa |
 | `POST` | `/trips/finish` | Avsluta pågående resa |
-| `GET` | `/trips?vehicle=&include_active=` | Lista resor, högst de 500 senaste. `vehicle` är ett regnr; `include_active=false` utelämnar pågående resor |
+| `GET` | `/trips?vehicle=ABC123&include_active=false` | Lista resor, högst de 500 senaste. Båda parametrarna kan utelämnas. `vehicle` jämförs exakt mot sparat regnummer; `include_active=false` utelämnar pågående resor |
 | `PUT` | `/trips/{id}` | Uppdatera resa |
 | `DELETE` | `/trips/{id}` | Ta bort resa |
 
@@ -344,9 +344,11 @@ filen mot API:t, så en ändring här eller i API:t kan göra sviten röd.
 ## Felsökning
 
 - **401 Unauthorized** – kontrollera `Authorization: Bearer <token>`.
-- **CORS-fel** – webben anropar API:t på samma origin och behöver ingen CORS. Anropar en annan
-  webbsida API:t direkt, sätt `PUBLIC_ORIGIN` i `.env` till dess adress (`SERVER_HOST` och
-  `WEB_PORT` styr de övriga tillåtna) och kör `docker compose up -d` igen.
+- **CORS-fel** – webben anropar API:t på samma origin och behöver ingen CORS. `PUBLIC_ORIGIN` i
+  `.env` är bara appens egen adress. Anropar en annan webbsida API:t direkt, lägg till dess adress
+  i slutet av `CORS_ORIGINS` under `api` i `docker-compose.yml`, och även i
+  `docker-compose.prod.yml` om du använder den (dess rad går före). Adresserna skiljs med komma,
+  utan mellanslag och utan avslutande `/`. Kör sedan `docker compose up -d` med samma `-f` som förut.
 - **DB/migration** – API:t skapar saknade tabeller vid start men lägger aldrig till kolumner,
   och `alembic.ini` och migrationerna finns inte i imagen. Saknas `ha_settings.vehicle_reg` men
   `users.is_admin` finns, kör `scripts/migrate-ha-vehicle-reg.sh` (bara MariaDB). Saknas även `users.is_admin`,
