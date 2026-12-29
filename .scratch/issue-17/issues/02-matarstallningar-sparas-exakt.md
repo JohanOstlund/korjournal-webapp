@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** pågår
+**Status:** klar
 
 Kriteriernas nummer och värdetabellen står i specen.
 
@@ -18,7 +18,7 @@ Kriteriernas nummer och värdetabellen står i specen.
 - [x] 003 följer 001 och 002: hoppar över tabeller och kolumner som saknas eller redan är rätt, och loggar under `alembic.` så att raderna syns. Tom databas går fortfarande.
 - [x] Värden från 100 000 har ett eget test i alla fem kolumnerna (ticket 01:s testdata stannar under gränsen, så de befintliga testerna bevisar inte återställningen).
 - [x] Säkerhetskopiorna i README har datum och klockslag i filnamnet, så att en omkörning inte skriver över kopian från före uppgraderingen. Återläsnings- och kontrollkommandona stämmer med namnen.
-- [ ] Tillagt vid demon: Home Assistants mätarvärde avrundas till en decimal när det hämtas. Given sensorn ger 76543,2109375, when värdet hämtas (poll och force-update-and-poll), then svaret och den sparade avläsningen är 76543,2. Inmatade värden avrundas fortfarande inte. CHANGELOG nämner det.
+- [x] Tillagt vid demon: Home Assistants mätarvärde avrundas till en decimal när det hämtas. Given sensorn ger 76543,2109375, when värdet hämtas (poll och force-update-and-poll), then svaret är 76543,2. Inmatade värden avrundas fortfarande inte. CHANGELOG nämner det.
 
 ## Acceptanstester
 
@@ -44,7 +44,8 @@ Säkerheten i ticket 01:s checklista gäller: eget projekt, egen env-fil, egna n
 **Dokument:** `CHANGELOG.md` (Fixed: avrundningen, uppgraderingen och ordningen, sträckor räknas inte om),
 `README.md` (datum och klockslag i kopiornas namn, vad steg 4 skriver, felsökningsraden),
 `.claude/commands/deploy.md` (sekunder i kopians namn). `api/alembic/README.md`: inget behövdes, den beskriver
-redan hur en migration skrivs.
+redan hur en migration skrivs. Efter granskningen: `README.md` (småsaker) och `CHANGELOG.md` (Home Assistants värde
+avrundas till en decimal).
 
 **Körningar 2026-12-29** (arbetsträdet som committades som utvecklarens commit för ticket 02):
 
@@ -56,4 +57,5 @@ redan hur en migration skrivs.
   schemat orört); PostgreSQL tom och omärkt med 123456,78 (två körningar, oförändrat, ingen varning).
   Avvikelser från ordagrant: platshållarna byttes, `docker-compose.yml` utan prod-filen (`build` i stället för
   `pull`), klientcontainern nådde testservern på containeradressen. `/deploy` kördes inte.
-
+- Efter kriterium 11 (9553ee1), testarens körning: 223 gröna, `ci-smoke.sh` exit 0, webbygget exit 0. Ny
+  granskare utan fynd på båda Home Assistant-vägarna.
