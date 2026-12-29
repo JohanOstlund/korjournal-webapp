@@ -36,16 +36,18 @@ En hanterare för `RequestValidationError` bredvid den för `RateLimitExceeded` 
 ### D2. Gemensamma typer, ovanför `TripIn`
 - `Km`: `ge=0, le=MAX_KM, allow_inf_nan=False`. För mätarställningar och mallens sträcka.
 - `TripKm`: som `Km` men utan `ge=0`. För resans sträcka, så att en negativ sträcka fortsatt ger 400 från `validate_trip`.
-- `MAX_KM = 9_999_999` (PO).
+- `MAX_KM = 10_000_000` (PO).
 - `UtcDateTime`: en omslutande funktion gör `OverflowError` till `ValueError`. `to_naive_utc` själv ändras inte: `swedish_year_start` fångar dess `OverflowError`.
 - `FreeText`: högst 10 000 tecken, för alla `Text`-kolumner. MariaDB rymmer 65 535 byte, alltså 16 383 tecken i värsta fall. För `force_data_json` kontrolleras den serialiserade längden i `put_settings`, 400.
+- **Ensamt surrogattecken:** ingen indatamodell har kvar en ren `str`. Pydantic släpper igenom tecknet i `str` men nekar det (`string_unicode`, 422) så snart fältet har `max_length` (**kört**). Därför får även `LoginIn`, `ChangePasswordIn`, `CreateUserIn` och `HAPollIn` en längd: kolumnens, annars `FreeText`. Lösenordens 72 byte kontrolleras efter det.
+- **`force_data_json`** är en `dict` och täcks inte av typerna. Ett surrogat där sparas i dag och gör att `GET /settings` ger 500 därefter (**kört**). `put_settings` provar `json.dumps(..., ensure_ascii=False).encode()` före sparandet; `UnicodeEncodeError` ger 400. Hör till ticket 3.
 - Fält med fast bredd: `Field(max_length=APIToken.name.type.length)` och så vidare. Längden hämtas ur `models.py` och kan inte glida isär från kolumnen.
 
 ### D3. Övriga gränser
 - `year`: `Query(None, ge=1, le=9998)` i CSV och PDF. `year=0` i CSV ger alltså 422 i stället för alla år.
 - `expires_days`: `le=36500`.
-- `wait_seconds`: `Query(35, ge=0, le=300)`.
-- Lösenord (förslag, väntar på PO): högst 72 byte i UTF-8, 400 på svenska bredvid kontrollen av minst 8 tecken, i `create_user` och `change_password`.
+- `wait_seconds`: `Query(35, ge=0, le=120)`.
+- Lösenord (PO, ticket 2): högst 72 byte i UTF-8, 400 på svenska bredvid kontrollen av minst 8 tecken, i `create_user` och `change_password`.
 
 ### D4. Home Assistant
 - En funktion `ensure_ha_token_usable(token)`: `isascii()` och `isprintable()`, annars 400 på svenska. Den anropas i `put_settings` före sparandet, och i `ha_poll` och `ha_force_update_and_poll` innan huvudet byggs. Det senare täcker redan sparade token och `HA_TOKEN` ur miljön. Felet ekar aldrig token.
@@ -70,7 +72,7 @@ Inga nya. HTTP mot riktig API-process och MariaDB, och låtsas-HA:t `api/tests/f
 - Redan sparad HA-token med å: skriv den direkt i testdatabasen eller starta API:t med `HA_TOKEN`.
 - Ett avvisat anrop ska inte ha sparat något.
 
-**Öppen fråga till PO:** ett konto med lösenord över 72 byte som skapats med `bcrypt` 4 (som kortade av tyst) kan inte logga in när imagen byggs med `bcrypt` 5 (**kört** med 4.3.0 och 5.1.0). `requirements.txt` låser inte versionen. Förslag: `verify_password` jämför de första 72 byten, i ticket 2.
+**Långa lösenord från förr (PO: tas med i ticket 2):** ett konto med lösenord över 72 byte som skapats med `bcrypt` 4 (som kortade av tyst) kan inte logga in när imagen byggs med `bcrypt` 5 (**kört** med 4.3.0 och 5.1.0). `requirements.txt` låser inte versionen. `verify_password` jämför därför de första 72 byten.
 
 ## 5. Uppdelning (förslag, tre tickets)
 1. **Resor och mallar:** D1, D2.

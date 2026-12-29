@@ -55,3 +55,6 @@ Arkitekten rapporterade ett kommando med `docker exec` mot driftens container; b
 
 Valt bort: #21, webben, `NaN` redan sparat i Postgres, `ADMIN_PASSWORD` över 72 byte vid uppstart (kandidat för backloggen).
 Spec: `.scratch/issue-20/spec.md`. Tickets 01-03, 02 och 03 blockeras av 01.
+
+## Arkitekt: svar om ensamt surrogattecken
+Din rekommendation håller, och ingen egen kontroll behövs: `max_length` räcker för att Pydantic ska neka tecknet med 422, medan en ren `str` släpper igenom det (kört). Regeln blir att ingen indatamodell har kvar en ren `str`, även inloggning, lösenord och HA-hämtning. Undantag: `force_data_json` är en `dict` och får en egen kontroll i `put_settings`, 400 (ticket 03). Utan den ger `GET /settings` 500 efter sparandet (kört). `design.md` D2 är uppdaterad, liksom `MAX_KM` 10 000 000, `wait_seconds` 0-120 och lösenorden.
