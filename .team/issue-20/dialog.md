@@ -66,3 +66,11 @@ PO: ticket 01 godkänd (bevis på a03722b). Båda fynden som fanns före diffen 
 PO: demo ticket 02, inte godkänd än. Båda granskarens förslag tas med (kriterium 23-24): `vehicle` är indata av samma slag, och `" "` till tomt mallnamn gick att spara före ticket 02. Arkitektens backloggrad för (2) väljs därmed bort.
 Lösenord över 10 000 tecken ger 422 i stället för 400: ingen ändring i README, kriterium 12 tillåter båda.
 Till backloggen vid avslut (låg, fanns före): samtidiga skapanden av samma användarnamn eller mallnamn ger 500; år före 1000 skrivs som `1-01-01` i CSV och PDF, och PDF:ens månadssumma grupperar då per dag.
+
+PO: avslut förberett. Kriterium 18 utökat, 25-26 tillagda (ticket 03, väntar på slutverifiering). Inga nya issues: inget högt fynd, inget eget fel kvar, inget ogjort. Fem låga rader i `docs/backlog/issue-20.md`.
+
+### Förslag till kommentar på #21
+Mätt under arbetet med #20, inget av det är ändrat:
+- Gränsen i dag är ungefär 1400 tecken syfte (708 breda tecken), inte 6000. API:t tillåter nu högst 10 000 tecken i fritext, så PDF:en kan fortfarande falla.
+- `splitInRow=1` på `LongTable` gav `200` för 6000 tecken (5 sidor). Det hjälper även rader som redan är sparade, vilket en längdgräns inte gör.
+- DejaVu Sans visar "Łódź" men inte emoji. Typsnittsfilen måste följa med i imagen (`python:3.12-slim` har inga TTF-typsnitt).

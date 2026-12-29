@@ -70,13 +70,15 @@ Home Assistant
 15. Given en sådan token redan sparad eller i `HA_TOKEN`, when poll eller force anropas, then `400`, och Home Assistant har inte anropats.
 16. Given att Home Assistant svarar `-1`, `-0.04`, `10000001` eller `1e308`, when poll eller force anropas, then `502` och inget värde. Svaren `0`, `-0.0` och `10000000` ger `200`.
 17. Given `wait_seconds` `-1`, `121` eller ett enormt tal, then `422`, och Home Assistant har inte anropats. `0` godtas.
-18. Given för lång entitet, `ha_vehicle_reg`, force-domän eller force-tjänst, eller HA-URL eller token över 10 000 tecken, when inställningarna sparas, then `422` och inget sparas. Given för stor `force_data_json`, then `400` eller `422`. Given `ha_vehicle_reg` på 64 `ß` (128 tecken som versaler), then `400` eller `422` och inget sparas.
+18. Given för lång entitet, `ha_vehicle_reg`, force-domän eller force-tjänst, eller HA-URL eller token över 10 000 tecken, when inställningarna sparas, then `422` och inget sparas. Given för stor `force_data_json`, then `400` eller `422`. Given `ha_vehicle_reg` på 64 `ß` (128 tecken som versaler), then `400` eller `422` och inget sparas. Given `force_data_json` så djupt nästlad att den inte kan lämnas tillbaka, then `400`, inget sparas och `GET /settings` ger fortsatt `200`.
 19. Given `force_data_json` med ett ensamt surrogat i en nyckel eller ett värde, when inställningarna sparas, then `400`, inget sparas och `GET /settings` ger fortsatt `200`.
 20. Given ett ensamt surrogat i användarnamn eller lösenord, when `POST /auth/login` anropas oinloggad, then `422`.
 21. Given en mall med tomt namn, when en annan mall ändras till tomt namn, then `400` "En mall med detta namn finns redan", och mallen är oförändrad.
 22. Given syfte, adress, förare, regnr, mallnamn eller tokennamn med NUL-tecken (`"a\u0000b"`), when det skickas in, then `422` som pekar ut fältet, och inget sparas.
 23. Given `vehicle` med NUL-tecken (`a%00b`), when `GET /trips`, CSV eller PDF hämtas, then `422`.
 24. Given mallen `Kund`, when den byter namn till `kund`, then `200`. Given en mall med namnet `" "`, when namnet ändras till tomt och ingen annan mall har tomt namn, then `200`.
+25. Given att Home Assistant svarar med ett `state` på hundratals siffror eller med extremt djupt nästlad JSON, when poll eller force anropas, then `502` och inget värde.
+26. Given `HA_TOKEN` med blanksteg eller radbrytning före eller efter token, when poll eller force anropas, then trimmas den och anropet fungerar.
 
 ## Antaganden att verifiera
 
@@ -87,6 +89,7 @@ Home Assistant
 5. Ingen behöver längre fritext än 10 000 tecken. En redan sparad längre text kan läsas och exporteras, men måste kortas när posten sparas om.
 6. Inget skript förlitar sig på att `year=0` i CSV ger alla år (utelämna `year` i stället).
 7. Inget skript läser `input` eller `ctx` i ett `422`-svar.
+8. `force_data_json` sparas nu utan escapning, så MariaDB-anslutningen måste använda `utf8mb4` (compose-filen anger det redan).
 
 ## Out of Scope
 

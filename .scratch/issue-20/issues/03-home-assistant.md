@@ -1,6 +1,6 @@
 # 03: Home Assistant: oanvändbar token och orimliga värden ger begripligt fel
 
-**What to build:** En token med otillåtna tecken nekas när den sparas och när den används. Ett orimligt mätarvärde från Home Assistant ger `502` och inget värde. Orimlig väntetid och för långa HA-inställningar avvisas. Se specens Acceptanskriterier 14-19.
+**What to build:** En token med otillåtna tecken nekas när den sparas och när den används. Ett orimligt mätarvärde från Home Assistant ger `502` och inget värde. Orimlig väntetid och för långa HA-inställningar avvisas. Se specens Acceptanskriterier 14-19 och 25-26.
 
 **Blocked by:** 01
 
@@ -18,3 +18,6 @@
 - [x] `force_data_json` med ensamt surrogat i nyckel eller värde: `400`, inget sparat, `GET /settings` fortsatt `200`.
 - [x] `ha_vehicle_reg` som blir längre än 64 tecken som versaler (64 `ß`): `400` eller `422`, inget sparat.
 - [x] README (HA-avsnittet, även felsökningen som bara nämner `HA_TOKEN`) och CHANGELOG uppdaterade; den raden tas bort ur `docs/backlog/issue-23.md`.
+- [ ] För djupt nästlad `force_data_json`: `400`, inget sparat.
+- [ ] HA-svar som inte går att tolka (jättelikt tal, extremt djup JSON): `502`.
+- [ ] `HA_TOKEN` trimmas från blanksteg och radbrytning i ändarna.
