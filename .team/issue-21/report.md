@@ -1,6 +1,8 @@
 # Sprintrapport issue #21: PDF-exporten tål lång text och visar europeiska tecken
 
-**Kan mergas utan granskning: ja**, bara PDF-exporten ändras (ingen data, inloggning, CI eller driftsättning), inget måste göras före merge. PO, testare och arkitekt är överens; CI på PR:en ska vara grön.
+**Kan mergas utan granskning: nej**, PR:en ändrar CI: tidsgränsen för `api`-jobbet höjs från 10 till 20 minuter.
+
+**Se före merge:** jobbet avbröts vid 10 minuter på den här PR:en. Det tog redan 9 min 34 s på main efter PR #32, och sprintens tester lägger till cirka en minut. Höjningen ger luft men gör inte sviten snabbare.
 
 ## Antaganden att verifiera
 - Latin, nutida grekiska och kyrilliska (U+0400–04FF) räcker. Symboler som går att läsa i dag behålls, utom U+2329/U+232A. Övriga tecken (emoji, kinesiska, arabiska, vissa tilläggstecken) blir `■`.
@@ -20,13 +22,14 @@ Granskningen stoppade två fel som testerna missade: vanliga resor delades efter
 - `scripts/test-api.sh`: 592 gröna på slutläget, med main (PR #32) inslagen. `ci-smoke.sh` OK (på 5755cd0, samma kod). Lokalt körs Python 3.13, CI har 3.12; i byggd image (3.12) kördes exporttesterna på ticket 01.
 - Byggd API-image: startar, glyfkontroll utan anmärkning, 200 samtidiga anrop parvis alla 200. CI bygger inte imagen.
 - 1600 samtidiga PDF-byggen rätt (före låset 7 fel av 1500).
+- CI: första körningen avbröts i `api` av tidsgränsen (64 % av sviten efter 8,5 min); `web` grön. Resultatet med 20 minuter syns på PR:en.
 - Web-jobbet inte kört lokalt: `web/` är oförändrad.
 
 ## Övrigt
 - **Efter merge:** API-imagen måste byggas om och driftsättas. Ingen databasuppgradering för den här ändringen.
 - Dokument: CHANGELOG, README (licensraden).
 - Förslag att granska: inga.
-- Backlogg: tre låga rader i [`docs/backlog/issue-21.md`](https://github.com/JohanOstlund/korjournal-webapp/blob/team/issue-21/docs/backlog/issue-21.md). Inga rader borttagna.
+- Backlogg: en rad med allvar medel (sviten är långsam) och tre låga rader i [`docs/backlog/issue-21.md`](https://github.com/JohanOstlund/korjournal-webapp/blob/team/issue-21/docs/backlog/issue-21.md). Inga rader borttagna.
 - Så justerar du: ändra spec (`.scratch/issue-21/`), tickets eller `.team/issue-21/`, eller skriv i `feedback.md`, och kör `/ai-team:sprint issue-21`.
 
 ## Release

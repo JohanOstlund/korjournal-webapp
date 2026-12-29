@@ -5,3 +5,4 @@
 - Kriterier för förfiningen: vad händer efter en delning, och vid samtidiga anrop.
 - Ett nytt typsnitt kan ta bort tecken som reportlabs reserv ritade: jämför vad som går att läsa före och efter.
 - Hela `scripts/test-api.sh` kan slå i gränsen på 600 s när datorn är lastad: sätt `TIDSGRANS=1800`.
+- Jämför CI-jobbets tid på main med `timeout-minutes` i förfiningen: 9,6 av 10 min märktes först på PR:en.
