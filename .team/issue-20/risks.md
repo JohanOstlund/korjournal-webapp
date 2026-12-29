@@ -88,3 +88,12 @@ Godkänd. Prov mot riktig API-process och MariaDB 11 (engångsprov, 20 s): konto
 Kvar, fanns före sprinten (låg):
 - Samtidiga anrop som skapar samma användare eller mall: ett ger 200, övriga 500 (unikhetsfel efter kontrollen).
 - CSV och PDF skriver år före 1000 utan inledande nollor (`1-01-01`), och PDF:ens månadssumma grupperar då per dag.
+
+## Ticket 03: utfall på be88d8f (tester)
+
+Godkänd. Prov mot riktig API-process, MariaDB 11 och låtsas-HA (engångsprov, drygt 1 min): kriterium 14-19 håller. Redan sparade inställningar (token på 190 ASCII-tecken, escapad `force_data_json`) går att läsa, polla, forcera och spara om med webbens anrop. Felsvaren blir läsbar text i webbens `felText`. Alla djup på `force_data_json` 1-3975 ger 200 eller 400, och `GET /settings` 200 efteråt. Stickprov på 1, 2, 5, 6, 8-10, 12, 13, 22 och 23: oförändrade. R1, R3, R4, R6 och R7 täckta för Home Assistant. R5 (lösenord): bara hashar av minst 72 byte godtar tillägg efter byte 72, som `bcrypt` 4.
+
+Kvar, fanns före sprinten (låg):
+- HA som svarar med ett heltal på hundratals siffror som `state`, eller med extremt djupt nästlad JSON, ger 500 i poll och force. En riktig HA skickar `state` som text.
+- Ett `force_data_json` med ensamt surrogat som sparats före ändringen ger fortfarande 500 på `GET /settings`, även när webben sparar med tom ruta. `{}` i rutan rensar det.
+- `HA_TOKEN` med avslutande blanksteg ger 502 (radbrytning ger nu 400).
