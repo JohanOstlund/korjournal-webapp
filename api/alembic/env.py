@@ -1,4 +1,5 @@
 """Alembic environment configuration."""
+import logging
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
@@ -75,6 +76,11 @@ def run_migrations_online() -> None:
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
+
+    # Fel -f-filer ger SQLite och en lyckad körning: raden visar vilken databas det blev.
+    # Aldrig hela URL:en, den innehåller lösenordet.
+    logging.getLogger("alembic.env").info(
+        "Databas: %s %s", connectable.dialect.name, connectable.url.database)
 
     with connectable.connect() as connection:
         context.configure(

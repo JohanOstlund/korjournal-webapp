@@ -181,38 +181,43 @@ def test_negativ_stracka_avvisas(anvandare, regnr, vag):
     avvisas_utan_andring(anvandare, regnr, vag, distance_km=-5)
 
 
-@pytest.mark.parametrize("slutvarde", [123456.7, 123456.9])
-def test_resa_med_hog_matarstallning_gar_att_avsluta(anvandare, regnr, slutvarde):
-    """Startvärdet läses tillbaka avrundat (123457); det får inte låsa resan."""
+# ----- Mätarställningar från 100 000 km (issue #17) -----
+
+def test_start_och_avslut_over_100000_lases_tillbaka_oforandrade(anvandare, regnr):
     trip = starta(anvandare, regnr, start_odometer_km=123456.7)
 
-    r = avsluta(anvandare, trip, end_odometer_km=slutvarde)
+    r = avsluta(anvandare, trip, end_odometer_km=123468.9)
 
     assert r.status_code == 200, r.text
-    assert (r.json()["distance_km"] or 0) >= 0
-    assert resor(anvandare, regnr)[0]["ended_at"] is not None
+    [sparad] = resor(anvandare, regnr)
+    assert (sparad["start_odometer_km"], sparad["end_odometer_km"], sparad["distance_km"]) == (123456.7, 123468.9, 12.2)
 
 
-@pytest.mark.parametrize("slutvarde", [123455, 123456])
-def test_avrundningsmarginalen_slapper_inte_igenom_ett_lagre_varde(anvandare, regnr, slutvarde):
-    trip = starta(anvandare, regnr, start_odometer_km=123456.7)
-
-    r = avsluta(anvandare, trip, end_odometer_km=slutvarde)
+@pytest.mark.parametrize("vag", VAGAR)
+def test_slut_strax_under_start_avvisas(anvandare, regnr, vag):
+    r = forsok(anvandare, regnr, vag, start_odometer_km=123456.7, end_odometer_km=123456.6)
 
     assert r.status_code == 400, f"{r.status_code} {r.text}"
-    assert resor(anvandare, regnr)[0]["ended_at"] is None
 
 
-@pytest.mark.xfail(
-    raises=AssertionError,
-    reason="Orättat: FLOAT-kolumnen avrundar mätarställningar från 100 000 km. Förslag läggs vid sprintens slut.",
-)
-def test_matarstallning_med_decimal_over_100000_lases_tillbaka(anvandare, regnr):
-    # raise_for_status i stället för assert: ett annat fel får inte räknas som det väntade.
-    anvandare.post("/trips", json=resa(regnr, start_odometer_km=123456.7)).raise_for_status()
-    r = anvandare.get("/trips", params={"vehicle": regnr}).raise_for_status()
+@pytest.mark.parametrize("vag", VAGAR)
+def test_slut_lika_med_start_over_100000_godtas(anvandare, regnr, vag):
+    r = forsok(anvandare, regnr, vag, start_odometer_km=123456.7, end_odometer_km=123456.7)
 
-    assert r.json()[0]["start_odometer_km"] == 123456.7
+    assert r.status_code == 200, r.text
+    sparad = resor(anvandare, regnr)[0]
+    assert (sparad["start_odometer_km"], sparad["end_odometer_km"], sparad["distance_km"]) == (123456.7, 123456.7, 0)
+
+
+@pytest.mark.parametrize("varde", [123456.7, 123456.78, 700000.1])
+def test_nya_varden_avrundas_aldrig(anvandare, regnr, varde):
+    skapa(anvandare, regnr, start_odometer_km=varde, end_odometer_km=varde, distance_km=varde)
+    mall = {"name": f"m-{regnr}", "default_distance_km": varde}
+    anvandare.post("/templates", json=mall).raise_for_status()
+
+    [sparad] = resor(anvandare, regnr)
+    assert (sparad["start_odometer_km"], sparad["end_odometer_km"], sparad["distance_km"]) == (varde,) * 3
+    assert [m["default_distance_km"] for m in anvandare.get("/templates").json()] == [varde]
 
 
 # ----- Ändra och ta bort -----

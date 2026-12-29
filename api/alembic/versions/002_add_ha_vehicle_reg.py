@@ -20,6 +20,11 @@ depends_on = None
 
 
 def upgrade() -> None:
+    schema = sa.inspect(op.get_bind())
+    if not schema.has_table('ha_settings'):
+        return
+    if any(k['name'] == 'vehicle_reg' for k in schema.get_columns('ha_settings')):
+        return
     op.add_column('ha_settings', sa.Column('vehicle_reg', sa.String(64), nullable=True))
 
 
