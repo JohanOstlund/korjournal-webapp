@@ -18,6 +18,7 @@ from fastapi import FastAPI, Depends, Query, Response, HTTPException, Request, A
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import Double, and_, inspect, or_, text
@@ -150,6 +151,13 @@ app = FastAPI(
 limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    """422 utan det avvisade värdet: nan och ensamma surrogat går inte att skriva som JSON,
+    och inklistrade hemligheter ska inte ekas tillbaka."""
+    detail = [{k: fel[k] for k in ("type", "loc", "msg")} for fel in exc.errors()]
+    return JSONResponse({"detail": detail}, status_code=422)
 
 # CORS – wildcard ("*") fungerar inte med credentials, så default till localhost
 origins = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:3001").split(",")
@@ -312,11 +320,28 @@ def validate_trip(started_at: datetime, ended_at: Optional[datetime],
         raise HTTPException(400, "Sträckan kan inte vara negativ")
     # ===== Protected Router =====
 protected = APIRouter(dependencies=[Depends(get_current_user)])
+# ===== Gemensamma indatatyper =====
+MAX_KM = 10_000_000
+# Mätarställning, och mallens förvalda sträcka.
+Km = Annotated[float, Field(ge=0, le=MAX_KM, allow_inf_nan=False)]
+# En resas sträcka: negativ nekas av validate_trip med 400.
+TripKm = Annotated[float, Field(le=MAX_KM, allow_inf_nan=False)]
+
+# Ingen indatamodell har en ren str: utan max_length släpper Pydantic igenom ensamma surrogat.
+FreeText = Annotated[str, Field(max_length=10_000)]
+
+def column_text(column):
+    """Text som sparas i en kolumn med fast bredd får högst kolumnens längd."""
+    return Annotated[str, Field(max_length=column.type.length)]
+
+RegNo = column_text(Vehicle.reg_no)
+DriverName = column_text(Trip.driver_name)
+
 # ===== Bearer Token =======
 
 class CreateTokenIn(BaseModel):
-    name: str
-    scope: Optional[str] = "full"
+    name: column_text(APIToken.name)
+    scope: Optional[column_text(APIToken.scope)] = "full"
     expires_days: Optional[int] = Field(None, ge=1)  # None = aldrig (rekommenderas ej)
 
 class TokenOut(BaseModel):
@@ -376,7 +401,14 @@ def to_naive_utc(value: datetime) -> datetime:
         return value
     return value.astimezone(timezone.utc).replace(tzinfo=None)
 
-UtcDateTime = Annotated[datetime, AfterValidator(to_naive_utc)]
+def input_to_naive_utc(value: datetime) -> datetime:
+    """to_naive_utc för indata: en tid som hamnar utanför kalendern i UTC blir ett valideringsfel."""
+    try:
+        return to_naive_utc(value)
+    except OverflowError:
+        raise ValueError("Tidpunkten går inte att räkna om till UTC")
+
+UtcDateTime = Annotated[datetime, AfterValidator(input_to_naive_utc)]
 
 # Journalen är svensk: exportens datum, månad och år räknas i svensk tid (resdatum).
 SWEDISH_TZ = ZoneInfo("Europe/Stockholm")
@@ -397,25 +429,25 @@ def swedish_year_start(year: int) -> datetime:
         return datetime.min
 
 class LoginIn(BaseModel):
-    username: str
-    password: str
+    username: column_text(User.username)
+    password: FreeText
 
 class ChangePasswordIn(BaseModel):
-    current_password: str
-    new_password: str
+    current_password: FreeText
+    new_password: FreeText
 
 class TripIn(BaseModel):
-    vehicle_reg: str
+    vehicle_reg: RegNo
     started_at: UtcDateTime
     ended_at: Optional[UtcDateTime] = None
-    start_odometer_km: Optional[float] = None
-    end_odometer_km: Optional[float] = None
-    distance_km: Optional[float] = None
-    purpose: Optional[str] = None
+    start_odometer_km: Optional[Km] = None
+    end_odometer_km: Optional[Km] = None
+    distance_km: Optional[TripKm] = None
+    purpose: Optional[FreeText] = None
     business: bool = True
-    driver_name: Optional[str] = None
-    start_address: Optional[str] = None
-    end_address: Optional[str] = None
+    driver_name: Optional[DriverName] = None
+    start_address: Optional[FreeText] = None
+    end_address: Optional[FreeText] = None
 
 class TripOut(BaseModel):
     id: int
@@ -435,35 +467,35 @@ class TripOut(BaseModel):
         from_attributes = True
 
 class StartTripIn(BaseModel):
-    vehicle_reg: str
+    vehicle_reg: RegNo
     started_at: Optional[UtcDateTime] = None
-    start_odometer_km: Optional[float] = None
-    purpose: Optional[str] = None
+    start_odometer_km: Optional[Km] = None
+    purpose: Optional[FreeText] = None
     business: bool = True
-    driver_name: Optional[str] = None
-    start_address: Optional[str] = None
-    end_address: Optional[str] = None
+    driver_name: Optional[DriverName] = None
+    start_address: Optional[FreeText] = None
+    end_address: Optional[FreeText] = None
 
 class FinishTripIn(BaseModel):
-    vehicle_reg: Optional[str] = None
+    vehicle_reg: Optional[RegNo] = None
     trip_id: Optional[int] = None
     ended_at: Optional[UtcDateTime] = None
-    end_odometer_km: Optional[float] = None
-    distance_km: Optional[float] = None
-    purpose: Optional[str] = None
+    end_odometer_km: Optional[Km] = None
+    distance_km: Optional[TripKm] = None
+    purpose: Optional[FreeText] = None
     business: Optional[bool] = None
-    driver_name: Optional[str] = None
-    end_address: Optional[str] = None
+    driver_name: Optional[DriverName] = None
+    end_address: Optional[FreeText] = None
 
 class TemplateIn(BaseModel):
-    name: str
-    default_purpose: Optional[str] = None
+    name: column_text(TripTemplate.name)
+    default_purpose: Optional[FreeText] = None
     business: bool = True
-    default_distance_km: Optional[float] = None
-    default_vehicle_reg: Optional[str] = None
-    default_driver_name: Optional[str] = None
-    default_start_address: Optional[str] = None
-    default_end_address: Optional[str] = None
+    default_distance_km: Optional[Km] = None
+    default_vehicle_reg: Optional[column_text(TripTemplate.default_vehicle_reg)] = None
+    default_driver_name: Optional[column_text(TripTemplate.default_driver_name)] = None
+    default_start_address: Optional[FreeText] = None
+    default_end_address: Optional[FreeText] = None
 
 class TemplateOut(BaseModel):
     id: int
@@ -480,8 +512,8 @@ class TemplateOut(BaseModel):
         from_attributes = True
 
 class HAPollIn(BaseModel):
-    vehicle_reg: Optional[str] = None
-    entity_id: Optional[str] = None
+    vehicle_reg: Optional[FreeText] = None
+    entity_id: Optional[FreeText] = None
     at: Optional[datetime] = None
 
 class SettingsOut(BaseModel):
@@ -494,12 +526,12 @@ class SettingsOut(BaseModel):
     force_data_json: Optional[dict] = None
 
 class SettingsIn(BaseModel):
-    ha_base_url: Optional[str] = None
-    ha_odometer_entity: Optional[str] = None
-    ha_vehicle_reg: Optional[str] = None
-    ha_token: Optional[str] = None
-    force_domain: Optional[str] = None
-    force_service: Optional[str] = None
+    ha_base_url: Optional[FreeText] = None
+    ha_odometer_entity: Optional[column_text(HASetting.odometer_entity)] = None
+    ha_vehicle_reg: Optional[column_text(HASetting.vehicle_reg)] = None
+    ha_token: Optional[FreeText] = None
+    force_domain: Optional[column_text(HASetting.force_domain)] = None
+    force_service: Optional[column_text(HASetting.force_service)] = None
     force_data_json: Optional[dict] = None
 
 class UserOut(BaseModel):
@@ -510,8 +542,8 @@ class UserOut(BaseModel):
         from_attributes = True
 
 class CreateUserIn(BaseModel):
-    username: str
-    password: str
+    username: column_text(User.username)
+    password: FreeText
 
 # ===== Open Routes (No Auth) =====
 @app.post("/auth/login")

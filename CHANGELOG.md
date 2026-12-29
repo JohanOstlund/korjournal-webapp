@@ -21,6 +21,12 @@ All notable changes to this project will be documented in this file.
   resans start.
 
 ### Fixed
+- **Orimliga värden i resor och mallar ger `422` i stället för `500`** eller att
+  de sparas. Mätarställning och förvald sträcka ska vara 0 till 10 000 000 km,
+  en resas sträcka högst 10 000 000 km, bara ändliga tal, och texter får en
+  maxlängd (se [README](README.md#resor)). Ett valideringsfel (`422`) har kvar
+  `type`, `loc` och `msg`, men upprepar inte längre det skickade värdet
+  (`input`, `ctx`, `url`). Sparade värden läses och exporteras som förut.
 - **Mätarställningar från 100 000 km avrundades.** 123456,7 lästes som 123457,
   och sträckan i en avslutad resa kunde bli upp till en kilometer fel. Km-värden
   sparas nu med dubbel precision (bara MariaDB och MySQL var drabbade).

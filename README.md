@@ -305,6 +305,13 @@ Sluttid före eller lika med starttiden, slutmätarställning under startvärdet
 sträcka ger `400`. `PUT` ersätter hela resan, så utelämnad sträcka räknas om från
 mätarställningarna eller blir tom.
 
+Mätarställningar och sträckor får vara högst 10 000 000 km, och en mätarställning inte negativ.
+Regnr får vara högst 32 tecken, förarens namn 190 och syfte och adresser 10 000. Ett värde utanför
+gränserna, ett tal som inte är ändligt (`NaN`, `Infinity`) eller en tid som inte går att räkna om
+till UTC ger `422`, och inget sparas. Svaret pekar ut fältet men upprepar inte värdet:
+`{"detail": [{"type": "...", "loc": ["body", "purpose"], "msg": "..."}]}`. Sparade värden utanför
+gränserna visas och exporteras som förut, men måste rättas när resan eller mallen sparas om.
+
 ### Mallar
 
 | Metod | Endpoint | Beskrivning |
@@ -313,6 +320,9 @@ mätarställningarna eller blir tom.
 | `POST` | `/templates` | Skapa mall |
 | `PUT` | `/templates/{id}` | Uppdatera mall |
 | `DELETE` | `/templates/{id}` | Ta bort mall |
+
+Förvald sträcka får vara 0 till 10 000 000 km. Namn och förare får vara högst 190 tecken, regnr 64
+och syfte och adresser 10 000, annars `422`.
 
 ### Export
 
