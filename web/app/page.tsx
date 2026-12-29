@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { felText } from './api';
+import { felText, INGEN_SERVER } from './api';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -252,7 +252,7 @@ export default function Home() {
   const sparaResa = async (
     vag: 'start' | 'finish', body: object, forsok: string, reg: string,
   ): Promise<boolean> => {
-    let fel = 'Servern gick inte att nå';
+    let fel = INGEN_SERVER;
     try {
       const r = await fetchAuth(`${API}/trips/${vag}`, { method: 'POST', body: JSON.stringify(body) });
       if (r.ok) return true;
@@ -282,7 +282,7 @@ export default function Home() {
       return typeof data?.value_km === 'number'
         ? { km: data.value_km }
         : { fel: 'Home Assistant gav ingen mätarställning' };
-    } catch { return { fel: 'Servern gick inte att nå' }; }
+    } catch { return { fel: INGEN_SERVER }; }
   };
 
   // Provar vägarna i tur och ordning. Faller båda visas felet från den vanliga

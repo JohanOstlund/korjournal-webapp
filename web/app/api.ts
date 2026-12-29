@@ -1,4 +1,8 @@
 /* Felsvar från API:t som läsbar text. */
+
+/* När anropet inte fick något svar alls. */
+export const INGEN_SERVER = 'Servern gick inte att nå';
+
 export async function felText(r: Response): Promise<string> {
   const data = await r.json().catch(() => null);
   const detail = data?.detail;
