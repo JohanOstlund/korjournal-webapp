@@ -3,7 +3,7 @@
 Km-kolumnerna blir `DOUBLE`. Migrationerna följer med i API-imagen, och `alembic upgrade head` i en engångscontainer blir det enda sättet att uppgradera en databas. Uppgraderingen ger också tillbaka decimaler som i dag är dolda.
 
 **Kört** = provat 2026-12-29 mot engångscontainrar med en kopia av koden (`spikes/uppgradering.sh`, `spikes/003_spike.py`). Resten är läst i koden.
-Hela sviten mot kopian: 181 gröna och en röd, xfail-testet som nu går igenom (väntat, markeringen är strikt).
+Hela sviten mot kopian (före justeringen av D2 och D4): 181 gröna och en röd, xfail-testet som nu går igenom (väntat, markeringen är strikt).
 
 ## 1. Nuläge
 
@@ -44,14 +44,16 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm --no-de
 Bara på `mysql`/`mariadb`. Per tabell, för km-kolumner som är `float` eller `decimal`:
 
 1. `MODIFY` till `DECIMAL(65,12)`
-2. `UPDATE ... ROUND(x, 6 - FLOOR(LOG10(ABS(x))))` där `x <> 0`, alltså sju siffror
+2. `UPDATE t SET x = IF(ABS(x) < 100000, CAST(CAST(x AS FLOAT) AS CHAR), ROUND(x, 1)) WHERE x <> 0`
 3. `MODIFY` till `DOUBLE`, med `NOT NULL` kvar på `value_km`
 
-- **Mellansteget** gör en avbruten körning möjlig att köra om: typen visar vad som är kvar (**kört**). Med `DOUBLE` direkt går en halvfärdig kolumn inte att skilja från en färdig, och avrundningen skulle hoppas över.
-- **Sju siffror** ger tillbaka en inmatad decimal för alla värden 100 000-800 000 km (alla 7 000 001 värden förblev olika, stickprov rätt). Under 100 000 km kan även en andra decimal komma tillbaka: 12345,7 blir 12345,67.
+- **Under 100 000 läses värdet exakt som före**, eftersom databasens egen text för `FLOAT` används. `ROUND` till sex siffror duger inte: 1024,125 läses i dag som 1024,12 men blir 1024,13. Av cirka 64 700 värden, varav många exakta halvor, blev 547 fel med `ROUND` och 0 med text. Samma resultat på MariaDB 10.5 och 11 och MySQL 8.0 (**kört**).
+- **Från 100 000** återställs en decimal. Gränsen går på det sparade värdet: 99999,96 läses i dag som 100000 och förblir 100000 (**kört**).
+- **Mellansteget** gör en avbruten körning möjlig att köra om: typen visar vad som är kvar, och steg 2 två gånger ger samma värde (**kört**). Med `DOUBLE` direkt går en halvfärdig kolumn inte att skilja från en färdig.
 - **Kolumner som redan är `DOUBLE` rörs aldrig**, så nya värden avrundas inte.
 - `distance_km` räknas inte om (PO, fråga C).
-- `downgrade` byter tillbaka till `FLOAT`.
+- **`downgrade` gör inget** (PO): `FLOAT` skulle kasta decimaler, och äldre API-versioner fungerar med `DOUBLE`.
+- **Utskrift:** 003 skriver vilka kolumner den ändrar. `alembic/env.py` skriver databastyp och databasnamn (`engine.dialect.name`, `engine.url.database`), aldrig hela URL:en. `env.py` hör till ticket 1.
 
 ### D3. Koden
 - `models.py`: `Double` (SQLAlchemy 2.0) på de fem kolumnerna.
@@ -59,7 +61,12 @@ Bara på `mysql`/`mariadb`. Per tabell, för km-kolumner som är `float` eller `
 - Webben och exporterna ändras inte: de skriver ut talet som det är.
 
 ### D4. Ny API-version mot en databas som inte uppgraderats
-Den startar, men avrundar som förut, och utan marginalen nekas en resa med start och slut 123456,7. Skyddet är ordningen i README, CHANGELOG och `/deploy`. Ingen loggvarning: ingen läser loggen när det händer.
+Den startar, men avrundar som förut, och utan marginalen nekas en resa med start och slut 123456,7. Skyddet är ordningen i dokumenten och en **varning i loggen vid start**:
+
+- En funktion i `main.py`, anropad i `lifespan` efter `create_all`. På `mysql`/`mariadb` läser den kolumntyperna med `sqlalchemy.inspect` och varnar om någon av de fem inte är `mysql.DOUBLE` (**kört**: alla fem före, inga efter). Då täcks även en avbruten uppgradering.
+- `logger.warning` med kolumnerna och kommandot `alembic upgrade head`, med hänvisning till README för compose-filerna.
+- Hela kontrollen i `try/except Exception` som loggar och går vidare. Den ändrar aldrig schemat.
+- Typerna jämförs, inte `alembic_version`: en databas skapad av `create_all` är omärkt men rätt och skulle annars ge falsk varning.
 
 ### D5. `make migrate`
 Tas bort (PO, fråga F). Målet vet inte vilka `-f`-filer driften använder.
@@ -73,7 +80,7 @@ Tas bort (PO, fråga F). Målet vet inte vilka `-f`-filer driften använder.
 ## 4. Sömmar
 Båda finns redan, ingen ny behövs:
 1. **`alembic upgrade head` som process, sedan API:t och schemat** (`test_migrationer.py`). Samma kommando som driften kör. Nytt utgångsläge: en fryst SQL-fil med dagens omärkta schema och `FLOAT`-värden. Värdena läses genom API:t efteråt.
-2. **HTTP mot riktig API-process** (`test_resor.py`): start 123456,7 och slut 123468,9 ger 12,2, och ett lägre slutvärde ger 400.
+2. **HTTP mot riktig API-process** (`test_resor.py`): start 123456,7 och slut 123468,9 ger 12,2, och ett lägre slutvärde ger 400. Varningen läses ur processens logg (`ApiProcess.logg`).
 
 Att imagen innehåller migrationerna syns inte i sviten. Det provas en gång mot byggd image, med `spikes/uppgradering.sh <gammal api-mapp> <ny api-mapp>`.
 
@@ -100,7 +107,7 @@ Att imagen innehåller migrationerna syns inte i sviten. Det provas en gång mot
 
 ## 8. Tickets (2)
 1. **En befintlig databas går att uppgradera med ett kommando.** Dockerfile, 001 och 002, dokumenten, `make migrate` och skriptet bort. Visas med dagens omärkta databas.
-2. **Mätarställningar sparas exakt.** Modellen, 003, marginalen och xfail bort, CHANGELOG. Blockeras av 1. Marginalen kan inte tas bort före typbytet.
+2. **Mätarställningar sparas exakt.** Modellen, 003, varningen vid start, marginalen och xfail bort, CHANGELOG. Blockeras av 1. Marginalen kan inte tas bort före typbytet.
 
 ## 9. Verifiering
 `ci.yml` har inga `paths`-filter, så båda jobben gäller. `docker-publish.yml` körs bara på taggar.

@@ -27,9 +27,14 @@ def upgrade() -> None:
             continue
         op.execute(f"ALTER TABLE {tabell} " + ", ".join(f"MODIFY {k} DECIMAL(65,12) {n}" for k, n in kvar.items()))
         for k in kvar:
-            op.execute(f"UPDATE {tabell} SET {k} = ROUND({k}, 6 - FLOOR(LOG10(ABS({k})))) WHERE {k} <> 0")
+            # Under 100 000: databasens egen text för FLOAT, alltså exakt det som lästes före.
+            # ROUND till sex siffror avrundar exakta halvor åt andra hållet (1024,125).
+            op.execute(
+                f"UPDATE {tabell} SET {k} = IF(ABS({k}) < 100000, CAST(CAST({k} AS FLOAT) AS CHAR), ROUND({k}, 1)) "
+                f"WHERE {k} <> 0")
         op.execute(f"ALTER TABLE {tabell} " + ", ".join(f"MODIFY {k} DOUBLE {n}" for k, n in kvar.items()))
 
 
 def downgrade() -> None:
+    # FLOAT skulle kasta decimaler, och äldre API-versioner fungerar med DOUBLE.
     pass

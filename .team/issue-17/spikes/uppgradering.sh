@@ -19,7 +19,7 @@ echo "== dagens schema utan versionsmärkning"
 kor "$URL" $P:fore python -c "$skapa"
 sql <<<"insert into users(id,username,password_hash,is_admin) values(1,'a','x',1); insert into vehicles values(1,'ABC123');
 insert into trips(user_id,vehicle_id,started_at,start_odometer_km,end_odometer_km,distance_km,business,created_at,updated_at)
-select 1,1,now(),a,b,c,1,now(),now() from (select 0 a,12.2 b,12.2 c union all select 45678.9,99999.9,NULL union all select 123456.7,123468.9,11.9 union all select 200000.3,700000.1,12345.67) x;
+select 1,1,now(),a,b,c,1,now(),now() from (select 0 a,12.2 b,12.2 c union all select 45678.9,99999.9,NULL union all select 123456.7,123468.9,11.9 union all select 200000.3,700000.1,12345.67 union all select 1024.125,12345.25,12.5) x;
 select id,start_odometer_km,end_odometer_km,distance_km from trips;"
 docker exec $P-db mariadb-dump -uroot -pt k > /tmp/$P.sql; grep -o "INSERT INTO .trips.*" -A5 /tmp/$P.sql | cut -c1-90
 upp "$URL"; sql <<<"$typer"
