@@ -42,6 +42,7 @@ Bil ABC123, kopplingen gäller den bilen om inget annat står.
 - **Spärrat fält:** Given att en start eller ett avslut pågår, then går kortets mätarfält inte att skriva i; när det är klart går det igen, och vid misslyckad hämtning får det fokus.
 - **Svar som inte är JSON:** Given att hämtningen får 504 med HTML, then visas `HTTP 504`, ingen HTML, och inget sparas.
 - **Långsam hämtning:** Given ett HA där force-hämtningen tar minst 35 s, when resan avslutas direkt mot webben (utan nginx), then sparas det nya värdet.
+- **Redigera utan svar:** Given att spara eller ta bort en resa under Redigera inte får något svar, then säger webben att servern inte gick att nå och att det är osäkert om ändringen sparades (resan togs bort), och knappen går att trycka igen.
 - **Övriga sidor:** Given att API:t svarar fel med `detail` `X`, when admin, mallar, inställningar (spara och testknapparna) eller inloggning får det, then visas `X` utan klamrar eller nyckelnamn. En 422-lista visas som fält och meddelande, utan det inskickade värdet.
 
 ## Implementation Decisions
@@ -72,6 +73,7 @@ Bil ABC123, kopplingen gäller den bilen om inget annat står.
 - HA svarar med ett gammalt värde (resan kan få 0 km).
 - nginx-grindens tidsgräns (60 s): kräver driftsättning av nginx. Tas som förslag vid avslutningen.
 - Ett startvärde som skrivits innan bilen byts (även via mall) ligger kvar i fältet. Det syns innan resan startas.
+- Felbesked när en sida eller lista inte går att ladda (till exempel `GET /admin/users 500`).
 - #20 och #21. Utgången session (backlogg issue-15).
 
 ## Further Notes

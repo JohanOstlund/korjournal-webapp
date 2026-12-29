@@ -54,3 +54,8 @@ Granskare varv 2: STOPP, startvärdet töms inte när föraren byter bil under a
 - Godkänd på 5c953c2. Fel efter sidbyte sägs i en ruta: bekräftat. Att ett lyckat avslut tömmer även ett startvärde för en annan bil accepteras (fältet syns tomt). Båda inskrivna i specen.
 - Ticket 02 avgränsad: bara feltexterna, inget av skyddet kring resors sparande.
 - Till avslutningen (inte nytt, inte rättat): `12.345,6` sparas som 12,345 utan varning (bedöms medel: fel mätarställning i journalen); `-5` godtas; engelska felsvar ("Not authenticated", "Trip already finished").
+
+## po: ticket 02
+
+- Spara och ta bort under Redigera utan svar tas med i 02 (arkitekten): utvägen vi hänvisar till får inte vara tyst. Bara ett felbesked, inget annat av skyddet i 01.
+- Sidornas laddfel lämnas utanför (testaren). Till avslutningen, låg.

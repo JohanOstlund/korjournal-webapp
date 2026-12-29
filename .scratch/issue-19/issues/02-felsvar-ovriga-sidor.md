@@ -1,6 +1,8 @@
 # 02: Felsvar i klartext på övriga sidor
 
-**What to build:** Admin, mallar, inställningar (spara och testknapparna) och inloggning visar felsvar som text, med samma tolkning som i 01. Bara texten ändras: texten om osäkert sparande, spärrade fält och rutan vid sidbyte gäller resor och ingår inte här. Lyckade svar visas som i dag.
+**What to build:** Admin, mallar, inställningar (spara och testknapparna) och inloggning visar felsvar som text, med samma tolkning som i 01. Bara texten ändras: texten om osäkert sparande, spärrade fält och rutan vid sidbyte gäller resor och ingår inte här. Lyckade svar visas som i dag. Fel när en sida laddas ingår inte.
+
+Dessutom: spara och ta bort under Redigera får inte vara tysta när servern inte svarar, eftersom det är utvägen webben hänvisar till.
 
 **Blocked by:** 01
 
