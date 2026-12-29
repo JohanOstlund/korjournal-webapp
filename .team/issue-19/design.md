@@ -31,6 +31,7 @@ Allt sitter i `web/app/page.tsx`.
 
 5. `startOdo` töms efter lyckad start, `endOdo` efter lyckat avslut (i dag sparas värdena kvar, 260 och 285).
 6. En effekt på `activeTrip?.id` tömmer `endOdo` och felrutan. Felrutan nollas också när `vehicle` ändras och vid varje nytt försök. Startfältet töms **inte** när `vehicle` ändras: en mall sätter bilen efter att värdet kan ha fyllts i.
+   Felrutan bär dessutom en nyckel, bilfilter och resans id, från när försöket började, och visas bara när nyckeln stämmer med det kort som syns. Hämtningen kan ta över en minut, och utan nyckeln hamnar ett sent fel på fel resa. Effekten behövs ändå: den gör att ett gammalt fel inte kommer tillbaka när föraren byter tillbaka.
 7. Kortet för pågående resa läser bara `activeTrip.start_odometer_km`, annars `–`. Även "Km" räknas därifrån, inte från `startOdo` (479-480).
 8. **`DecimalInput`:** en tolkningsfunktion tar bort alla blanksteg (`/\s/g`, som även tar hårt och smalt mellanslag) och byter komma mot punkt. Den används på **båda** ställena, `onChange` och effekten, annars skrivs `12 345` om medan föraren skriver. Gäller även Redigera.
 
