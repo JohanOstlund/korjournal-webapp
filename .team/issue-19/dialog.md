@@ -45,3 +45,6 @@ Spec och tickets: `.scratch/issue-19/`.
 
 - Byter kortet under väntan sägs även HA-felet i en alert med regnr (granskaren). Testarens "bara sparfel" valt bort: föraren kan annars tro att resan avslutats.
 - R18: 5xx vid start eller avslut ger samma "osäkert om resan sparades". Alla 5xx, inte bara 502/504: webbens vidarebefordran svarar 500 när den bryter.
+
+## Ticket 01, varv 3 (facilitator)
+Granskare varv 2: STOPP, startvärdet töms inte när föraren byter bil under avslutet. Testare: fel sägs inte om föraren byter sida under väntan; rekommenderat rätta om koden ändå rörs. Beslut: båda rättas i tredje varvet (det andra följer av kriteriet att inget fel försvinner tyst). PO bekräftar vid demot.

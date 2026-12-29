@@ -69,3 +69,9 @@ Iakttagelser:
 - Commit 7fdd1b9, `.team/issue-19/prov/kor.sh`: 31 av 31 gröna, 80 s utan bygge. Web-bygget i board.md gick igenom. api är orört.
 - Dokument: CHANGELOG.md (sidbyte), README.md oförändrad.
 
+## Test varv 3 (testare)
+
+HEAD 5c953c2. Web-bygget rc=0. `kor.sh` alla delar: 31 av 31 gröna (Chromium 28, WebKit 2, 35 s-fallet 1), 78 s utan bygge. api inte omkört (api orört). De två nya fallen är röda mot webben före varv 3 (9331e38), alltså prövar de rättningen. Iakttagelse 1 från varv 2 (tyst efter sidbyte) är rättad.
+
+Kvar att veta, låg: ett avslut tömmer nu även ett startvärde som skrivits för en annan bil innan föraren bytte till den resa som avslutas. Fältet syns tomt, inget fel värde sparas.
+
