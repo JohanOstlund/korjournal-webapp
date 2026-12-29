@@ -4,15 +4,17 @@
 
 **Blocked by:** None (can start immediately). Kontrollera först om PR #28 är mergad (spec, Implementation Decisions).
 
-**Status:** öppen
+**Status:** pågår
+
+Dokument: README.md (vägar, parametrar, exempel, installation, felsökning, testavsnittet) och CHANGELOG.md. IMPROVEMENTS.md, exempelskriptet och Postman-samlingen borttagna. `.claude/commands/` genomsökt: inget behövdes (samma variabelnamn som förut).
 
 Kriterierna med konkreta värden står i specen, numren hänvisar dit.
 
-- [ ] Testet finns, är rött mot dagens README och grönt efter rättningen (1-6)
-- [ ] README rättad enligt inventeringen, bara platshållare (1-5, 8)
-- [ ] Förbättringsdokumentet, exempelskriptet och Postman-samlingen borttagna (7)
-- [ ] CHANGELOG-rad under `[Unreleased]`
-- [ ] CI-jobben `api` och `web` gröna
+- [x] Testet finns, är rött mot dagens README och grönt efter rättningen (1-6)
+- [x] README rättad enligt inventeringen, bara platshållare (1-5, 8)
+- [x] Förbättringsdokumentet, exempelskriptet och Postman-samlingen borttagna (7)
+- [x] CHANGELOG-rad under `[Unreleased]`
+- [x] CI-jobben `api` och `web` gröna
 
 ## Manuell checklista (testaren)
 
