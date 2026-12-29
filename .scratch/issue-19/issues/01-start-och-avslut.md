@@ -16,3 +16,10 @@
 - [ ] Hämtning på minst 35 s direkt mot webben lyckas.
 - [ ] Sidans övriga felbesked (redigera, ta bort, start, avslut) i klartext.
 - [ ] README och CHANGELOG.
+
+## Acceptansprov (testare)
+
+- Commit 0be8ceb, `.team/issue-19/prov/`. Kör: `.team/issue-19/prov/kor.sh [chromium] [webkit] [langsam]`; enskilda fall med `FALL=namn1,namn2`.
+- Rött mot nuvarande webb: 21 fall, 5 gröna, 16 röda, 56 s utan bygge. Gröna redan nu och ska förbli det: `avslut_andra_vagen`, `start_andra_vagen`, `annan_bil`, `utvagen_redigera`, `mall_behaller_startvarde`.
+- Går att få grönt: mot en tillfällig lösning (inte sparad) 20 av 21, där det sista var ett fel i provet som är rättat; fallet är sedan grönt för sig.
+- Klar: alla 21 gröna. README och CHANGELOG provas inte här.
