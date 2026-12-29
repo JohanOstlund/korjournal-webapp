@@ -113,6 +113,18 @@ def test_saknade_exempelblock_gor_testet_rott(readme, sprak):
         kodblock(readme.replace(f"```{sprak}", "```text"), sprak)
 
 
+def test_get_raderna_med_parametrar_gar_att_anropa_som_de_star(readme, anvandare):
+    mal = re.findall(r"^\|\s*`GET`\s*\|\s*`(/[^`]*\?[^`]*)`", readme, re.M)
+    assert mal, "README har ingen GET-rad med frågeparametrar"
+    # Exporterna svarar 404 för ett år utan resor.
+    anvandare.post("/trips", json={"vehicle_reg": "ABC123", "started_at": "2025-03-01T08:00:00",
+                                   "ended_at": "2025-03-01T09:00:00"}).raise_for_status()
+
+    fel = {m: r.status_code for m in mal if (r := anvandare.get(m)).status_code != 200}
+
+    assert not fel, fel
+
+
 # ----- curl-exemplen -----
 
 def kor_curl(block, bas):

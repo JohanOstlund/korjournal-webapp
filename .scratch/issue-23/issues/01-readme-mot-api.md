@@ -21,7 +21,7 @@ Kriterierna med konkreta värden står i specen, numren hänvisar dit.
 Det `api/tests/test_readme.py` inte visar. Kontrollerad på 50b4fd8.
 
 - [x] (7) `ls IMPROVEMENTS.md scripts/populate_trips.sh postman` finner inget, och `git grep -nI -e IMPROVEMENTS -e populate_trips -e '[Pp]ostman' -- ':!.team' ':!.scratch' ':!CHANGELOG.md'` är tom (utan `-i`: ordet "improvements" är ingen hänvisning)
-- [x] (8) `grep -n ACCESS_PEOPLE README.md` träffar; `PEOPLE` ensamt förekommer inte, och CORS-raden pekar inte på `CORS_ORIGINS` i `.env`
+- [x] (8) `grep -n ACCESS_PEOPLE README.md` träffar; `grep -nw PEOPLE README.md` och ``grep -n 'CORS_ORIGINS`* i `*\.env' README.md`` är tomma (`CORS_ORIGINS` får nämnas för compose-filerna, inte för `.env`)
 - [ ] Inventeringens rader utan kriterium: allt finns och stämmer utom CORS-rådet, se Fynd
 - [x] Bara platshållare i diffen
 - [x] Exporttabellen, felsökningsraderna om HA-integration och PDF samt `conftest.py` är orörda (PR #28 öppen)
@@ -46,3 +46,9 @@ Det `api/tests/test_readme.py` inte visar. Kontrollerad på 50b4fd8.
 - Fynd 2: ingen ändring (lågt, inte nytt).
 - På 1081939: `NAMN=korjournal-webapp-issue23-test PYTHON=$HOME/.cache/korjournal-issue23/venv/bin/python scripts/test-api.sh tests/test_readme.py -q -p no:cacheprovider` gav 12 passed.
 - Hela sviten för 50b4fd8 (körd på 22b92ac, som bara skiljer i den här ticketen): samma kommando utan testfil gav 165 passed, 3 xfailed (174 s). `ci-smoke.sh` och webbygget OK.
+
+## Testresultat åtgärdsvarv 1 (testaren, 1081939)
+
+- CORS: en adress tillagd sist i `CORS_ORIGINS` kommer med i `docker compose config` för grundfilen, med prod och med postgres. API:t släpper in den och nekar en okänd. Fynd 1 är löst.
+- Nytt i `test_readme.py`: varje GET-rad med frågeparametrar anropas som den står och ska ge `200`. Röd mot 85f2083 (`/trips?vehicle=&include_active=` gav `422`). Hela sviten: 166 passed, 3 xfailed.
+- Fynd 3 (lågt): raden för `GET /trips` säger att `vehicle` jämförs exakt. Mot MariaDB ger `qqq111` samma träff som `QQQ111`. Förslag: stryk "jämförs exakt mot sparat regnummer" och skriv "är ett regnummer".
