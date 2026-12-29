@@ -42,3 +42,11 @@ Utforskat mot riktig API-process och MariaDB, före (`d6d4ee7`) och efter:
 
 
 Rättning efter granskningen (developer): en resa 9999-12-31 från 23:00 UTC gav 500 i CSV utan år (testarens avvikelse ovan). Nu 200 med datum 9999-12-31, med test i `test_export.py`. Sviten 168 gröna, 1 xfail (#17); `ci-smoke.sh` OK. Webbygget och imageprovet är inte omkörda (ingen ändring i `web/` eller beroenden).
+
+### Omverifiering efter rättningen av 9999-fallet
+
+Commit `70dd36d`, 2026-12-29, kommandon som ovan.
+
+- `scripts/test-api.sh`: 168 gröna, 1 xfail (#17), 2 min 41 s. `ci-smoke.sh`: OK. Webben är oförändrad och byggdes inte om.
+- Fallet mot riktig API-process och MariaDB (start 9999-12-31 kl. 23:00 och 23:30 UTC): CSV utan år svarar 200 och visar 9999-12-31. Avvikelsen ovan är rättad. `year=9999` svarar 500 som före sprinten (#20).
+

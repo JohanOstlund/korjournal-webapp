@@ -11,13 +11,15 @@ S = sannolikhet, K = konsekvens (L/M/H). Exporten är deklarationsunderlag, så 
 | R5 | Tidszonsdata saknas i imagen. `python:3.12-slim` har den i dag (prövat), taggen är rörlig. | L | M | Zonen läses vid modulstart, så API:t startar inte utan den. Engångsprovet mot byggd image i `design.md`, på granskad commit. Inget nytt beroende. |
 | R6 | Sparade tider är inte alla UTC (webben före 2025-09-23, automationer med naiv lokal tid, eller med tidszon före rättningen i `[Unreleased]`). Omräkningen flyttar då en sen kvällsresa till nästa dag. | L | M | Accepteras som antagande, se F4. Går bara att kontrollera mot driftens data. |
 | R7 | Sidan Reseavdrag tolkar API:ts tider utan zon som lokal tid, så dess år, dagar och summa följer UTC. Efter rättningen kan sidan och exporten därifrån visa olika resor. | M (bara nyårsnatten för år, varje natt för dagar) | H | Se F1. |
-| R8 | `year=1` ger 500 efter ändringen (i dag 200 CSV, 404 PDF). `year=0` betyder alla år i CSV och 500 i PDF. | L | L | Accepteras (testarens syn, PO avgör), rättas i #20. Inget test. |
+| R8 | År vid kalenderns gränser ger nya 500-fel när tider eller årsgränser räknas om. `year=0` och 9999 ger 500 redan före ändringen. | L | L | `year=1` kläms och testas. Övrigt hör till #20. |
 | R9 | Rättningen rör lagring eller `GET /trips` och ändrar det webben får. | L | H | Befintliga tester för UTC-lagring och överlapp körs oförändrade. Ingen databasändring. |
 | R10 | Tidigare hämtade exporter skiljer sig från nya, utan förklaring. | M | L | CHANGELOG och en rad i README om svensk tid. |
 
 ## Täckt efter ticket 01 (`a6170a4`)
 
-R1-R4 och R9 av sviten. R5 av utvecklarens engångsprov av imagen. R8 (`year=1`) kläms enligt PO och testas. R10 i CHANGELOG och README. R7 är inte åtgärdad (utanför sprinten). Nytt: R11, resa sent 9999-12-31 ger 500 i CSV utan år (bekräftat, S L, K L).
+R1-R4 och R9 av sviten. R5 av utvecklarens engångsprov av imagen. R8 (`year=1`) kläms enligt PO och testas. R10 i CHANGELOG och README. R7 är inte åtgärdad (utanför sprinten). R11 (resa sent 9999-12-31 gav 500 i CSV utan år, S L, K L) rättad i `70dd36d` och testad.
+
+Kvar efter merge: R6 (antagande, stäm av en ny export mot en tidigare efter driftsättningen) och R7 (sidan och exporten skiljer sig för resor 00:00-01:00 den 1 januari).
 
 ## Befintlig täckning (före sprinten)
 
