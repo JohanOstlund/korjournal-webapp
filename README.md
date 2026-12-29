@@ -373,6 +373,12 @@ med fel bil får den kopplade bilens mätarställning inskriven i journalen, tys
 Är fältet ifyllt svarar API:t 409 på anrop som gäller en annan bil, och
 webben ber om siffran i stället för att avsluta resan med 0 km.
 
+Webben ber om siffran även när Home Assistant inte svarar eller inte är
+inställt: den visar varför och sparar ingenting förrän fältet är ifyllt. Går
+mätaren inte att läsa av kan en pågående resa avslutas utan slutvärde under
+*Redigera*, genom att sätta Sluttid och spara. API:t godtar fortfarande resor
+utan mätarställning, så automationer påverkas inte.
+
 `secrets.yaml` (`!secret` ersätter alltid ett helt värde, så här står hela adresserna och hela
 `Bearer <token>`):
 ```yaml

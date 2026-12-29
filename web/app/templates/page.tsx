@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { felText, INGEN_SERVER } from '../api';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -83,16 +84,22 @@ export default function TemplatesPage() {
     };
     const url = editId ? `${API}/templates/${editId}` : `${API}/templates`;
     const method = editId ? 'PUT' : 'POST';
-    const r = await fetchAuth(url, { method, body: JSON.stringify(payload) });
-    if (!r.ok) { const txt = await r.text(); alert(`Kunde inte spara: ${txt}`); return; }
+    let r: Response;
+    try {
+      r = await fetchAuth(url, { method, body: JSON.stringify(payload) });
+    } catch { alert(`Kunde inte spara: ${INGEN_SERVER}`); return; }
+    if (!r.ok) { alert(`Kunde inte spara: ${await felText(r)}`); return; }
     await loadTemplates();
     resetForm();
   };
 
   const deleteTemplate = async (id: number) => {
     if (!confirm('Ta bort mallen?')) return;
-    const r = await fetchAuth(`${API}/templates/${id}`, { method: 'DELETE' });
-    if (!r.ok) { const txt = await r.text(); alert(`Kunde inte ta bort: ${txt}`); return; }
+    let r: Response;
+    try {
+      r = await fetchAuth(`${API}/templates/${id}`, { method: 'DELETE' });
+    } catch { alert(`Kunde inte ta bort: ${INGEN_SERVER}`); return; }
+    if (!r.ok) { alert(`Kunde inte ta bort: ${await felText(r)}`); return; }
     if (editId === id) resetForm();
     await loadTemplates();
   };

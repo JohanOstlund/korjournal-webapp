@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { felText, INGEN_SERVER } from '../api';
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export default function LoginPage() {
@@ -19,13 +20,10 @@ export default function LoginPage() {
         credentials: 'include',
         body: JSON.stringify({ username, password }),
       });
-      if (!r.ok) {
-        const txt = await r.text();
-        throw new Error(txt || 'Login failed');
-      }
+      if (!r.ok) { setErr(await felText(r)); return; }
       window.location.href = '/';
-    } catch (e: any) {
-      setErr(e.message || 'Fel vid inloggning');
+    } catch {
+      setErr(INGEN_SERVER);
     } finally {
       setBusy(false);
     }

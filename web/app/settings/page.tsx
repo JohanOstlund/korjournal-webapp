@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { felText, INGEN_SERVER } from '../api';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -76,44 +77,32 @@ export default function SettingsPage() {
     if (haTokenInput.trim().length > 0) {
       payload.ha_token = haTokenInput.trim();
     }
-    const r = await fetchAuth(`${API}/settings`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    });
-    if (!r.ok) {
-      const txt = await r.text();
-      alert(`Kunde inte spara inställningar: ${txt}`);
-      return;
-    }
+    let r: Response;
+    try {
+      r = await fetchAuth(`${API}/settings`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+    } catch { alert(`Kunde inte spara inställningar: ${INGEN_SERVER}`); return; }
+    if (!r.ok) { alert(`Kunde inte spara inställningar: ${await felText(r)}`); return; }
     setHaTokenInput('');
     await loadSettings();
   };
 
-  const testPoll = async () => {
+  const testHa = async (namn: string, vag: string) => {
+    let r: Response;
     try {
-      const r = await fetchAuth(`${API}/integrations/home-assistant/poll`, {
+      r = await fetchAuth(`${API}/integrations/home-assistant/${vag}`, {
         method: 'POST',
         body: JSON.stringify({}),
       });
-      const data = await r.json();
-      alert(r.ok ? `Poll OK: ${JSON.stringify(data)}` : `Poll FEL: ${JSON.stringify(data)}`);
-    } catch (e: any) {
-      alert(`Poll FEL: ${e?.message || e}`);
-    }
+    } catch { alert(`${namn} FEL: ${INGEN_SERVER}`); return; }
+    const data = r.ok ? await r.json().catch(() => null) : null;
+    alert(data ? `${namn} OK: ${JSON.stringify(data)}` : `${namn} FEL: ${await felText(r)}`);
   };
 
-  const testForce = async () => {
-    try {
-      const r = await fetchAuth(`${API}/integrations/home-assistant/force-update-and-poll`, {
-        method: 'POST',
-        body: JSON.stringify({}),
-      });
-      const data = await r.json();
-      alert(r.ok ? `Force OK: ${JSON.stringify(data)}` : `Force FEL: ${JSON.stringify(data)}`);
-    } catch (e: any) {
-      alert(`Force FEL: ${e?.message || e}`);
-    }
-  };
+  const testPoll = () => testHa('Poll', 'poll');
+  const testForce = () => testHa('Force', 'force-update-and-poll');
 
   return (
     <div>
