@@ -18,3 +18,22 @@ Kriteriernas nummer och värdetabellen står i specen.
 - [ ] 003 följer 001 och 002: hoppar över tabeller och kolumner som saknas eller redan är rätt, och loggar under `alembic.` så att raderna syns. Tom databas går fortfarande.
 - [ ] Värden från 100 000 har ett eget test i alla fem kolumnerna (ticket 01:s testdata stannar under gränsen, så de befintliga testerna bevisar inte återställningen).
 - [ ] Säkerhetskopiorna i README har datum och klockslag i filnamnet, så att en omkörning inte skriver över kopian från före uppgraderingen. Återläsnings- och kontrollkommandona stämmer med namnen.
+
+## Acceptanstester
+
+`api/tests/test_migrationer.py` (avsnittet för ticket 02) och `api/tests/test_resor.py` (från 100 000 km).
+Före bygget: 22 röda, 59 gröna i de två filerna. Xfail-testet och de två marginaltesterna är ersatta.
+
+## Manuell checklista (det sviten inte visar)
+
+Säkerheten i ticket 01:s checklista gäller: eget projekt, egen env-fil, egna namn och portar.
+`ci-smoke.sh` körs aldrig mot port 8080 på den här datorn: ange en ledig `PORT`.
+
+- [ ] Byggd image, README:s block ordagrant mot egen MariaDB med dagens omärkta databas och värden ur
+      kriterium 4: `alembic.`-raderna nämner kolumnerna, värdena läses enligt tabellen, ingen varning vid start.
+- [ ] Samma image mot en ouppgraderad kopia: API:t startar och varningen syns i `docker compose logs api`.
+- [ ] PostgreSQL, tom och omärkt med 123456,78: två körningar, oförändrade värden, ingen varning.
+- [ ] README: kopiornas filnamn har datum och klockslag (två körningar i följd ger två filer), och
+      återläsnings- och kontrollkommandona använder samma namn.
+- [ ] CHANGELOG: vad som ändras, att uppgraderingen krävs, att sparade sträckor inte räknas om.
+- [ ] Granskning: varningskontrollen kan inte stoppa starten (`try/except`) och ändrar inget schema.

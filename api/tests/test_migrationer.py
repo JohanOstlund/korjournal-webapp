@@ -202,12 +202,17 @@ def test_sqlite_dagens_omarkta_databas_uppgraderas_utan_andrade_varden(tmp_path,
         "vehicle_reg": "ABC123", "started_at": "2025-03-01T08:00:00", "ended_at": "2025-03-01T09:00:00",
         "start_odometer_km": 45678.9, "end_odometer_km": 45691.1,
     }).raise_for_status()
+    klient.post("/trips", json={
+        "vehicle_reg": "ABC123", "started_at": "2025-03-02T08:00:00", "ended_at": "2025-03-02T09:00:00",
+        "start_odometer_km": 123456.78, "end_odometer_km": 700000.12,
+    }).raise_for_status()
     fore = klient.get("/trips").json()
 
     uppgradera(url)
     uppgradera(url)
 
     assert klient.get("/trips").json() == fore
+    assert "alembic upgrade head" not in api.logg(1000)
 
 
 def test_utskriften_namnger_databasen_forst_och_sager_nar_den_ar_tom(tmp_path):
@@ -218,3 +223,212 @@ def test_utskriften_namnger_databasen_forst_och_sager_nar_den_ar_tom(tmp_path):
     assert f"Databas: sqlite {databas}" in utskrift
     assert utskrift.index("Databas: sqlite") < utskrift.index("Running upgrade")
     assert "Databasen är tom (saknar tabellen users)" in utskrift
+
+
+# ----- Mätarställningar sparas exakt (issue #17, ticket 02) -----
+
+KM_KOLUMNER = [
+    ("odometer_snapshots", "value_km"),
+    ("trip_templates", "default_distance_km"),
+    ("trips", "distance_km"),
+    ("trips", "end_odometer_km"),
+    ("trips", "start_odometer_km"),
+]
+
+# Specens kriterium 4: (inmatat, läses före, läses efter).
+UNDER_100000 = [
+    (None, None, None),
+    (0, 0, 0),
+    (1024.125, 1024.12, 1024.12),
+    (12.2, 12.2, 12.2),
+    (12.5, 12.5, 12.5),
+    (45678.9, 45678.9, 45678.9),
+    (99999.9, 99999.9, 99999.9),
+    (12345.67, 12345.7, 12345.7),
+    (99999.96, 100000, 100000),  # gränsen går på det sparade värdet
+]
+FRAN_100000 = [
+    (123456.7, 123457, 123456.7),
+    (123457, 123457, 123457),
+    (700000.1, 700000, 700000.1),
+]
+
+
+def lagg_in_km(databas_url, varden):
+    """Varje värde i alla fem kolumnerna, på rader med id 100 och uppåt. value_km tar inte NULL."""
+    satser = []
+    for i, v in enumerate(varden, 100):
+        km = "NULL" if v is None else repr(v)
+        satser += [
+            f"""INSERT INTO trips (id, user_id, vehicle_id, started_at, ended_at, start_odometer_km, end_odometer_km,
+                                   distance_km, business, created_at, updated_at) VALUES
+                ({i}, 1, 1, '2025-04-{i - 99:02d} 08:00:00', '2025-04-{i - 99:02d} 09:00:00',
+                 {km}, {km}, {km}, 1, NOW(), NOW())""",
+            f"""INSERT INTO trip_templates (id, user_id, name, business, default_distance_km, created_at, updated_at)
+                VALUES ({i}, 1, 'mall {i}', 1, {km}, NOW(), NOW())""",
+        ]
+        if v is not None:
+            satser.append(f"INSERT INTO odometer_snapshots (id, vehicle_id, at, value_km) VALUES ({i}, 1, NOW(), {km})")
+    kor_satser(databas_url, satser)
+
+
+def las_km(databas_url):
+    """{(tabell, kolumn): {id: värde}} för raderna från lagg_in_km, som API:ts databasdrivrutin läser dem."""
+    motor = create_engine(databas_url)
+    with motor.connect() as c:
+        km = {
+            (t, k): dict(tuple(r) for r in c.execute(text(f"SELECT id, {k} FROM {t} WHERE id >= 100")))
+            for t, k in KM_KOLUMNER
+        }
+    motor.dispose()
+    return km
+
+
+def vantat(varden):
+    return {
+        (t, k): {i: v for i, v in enumerate(varden, 100) if v is not None or t != "odometer_snapshots"}
+        for t, k in KM_KOLUMNER
+    }
+
+
+def km_typer(databas_url):
+    motor = create_engine(databas_url)
+    with motor.connect() as c:
+        alla = {(t, k): (typ, null) for t, k, typ, null in c.execute(text(
+            """SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
+               WHERE table_schema = DATABASE()"""))}
+    motor.dispose()
+    return {kolumn: alla[kolumn] for kolumn in KM_KOLUMNER if kolumn in alla}
+
+
+DUBBEL = {kolumn: ("double", "NO" if kolumn[1] == "value_km" else "YES") for kolumn in KM_KOLUMNER}
+
+
+@pytest.mark.parametrize("tabell", [UNDER_100000, FRAN_100000], ids=["under_100000", "fran_100000"])
+def test_varden_genom_uppgraderingen(gammal_databas, tabell):
+    inmatat, fore, efter = zip(*tabell)
+    lagg_in_km(gammal_databas, inmatat)
+    assert las_km(gammal_databas) == vantat(fore), "testdatan läses inte som specen säger före uppgraderingen"
+
+    for _ in range(2):
+        uppgradera(gammal_databas)
+
+        assert km_typer(gammal_databas) == DUBBEL
+        assert las_km(gammal_databas) == vantat(efter)
+
+
+@pytest.mark.parametrize("avbrott", ["efter_typbyte", "efter_avrundning"])
+def test_avbruten_uppgradering_kors_om(ny_databas, avbrott):
+    """trips står i mellanläget, mallarna är klara och mätaravläsningarna är orörda."""
+    url = ny_databas()
+    las_in_gammal_databas(url, "omarkt")
+    inmatat, _, efter = zip(*(UNDER_100000 + FRAN_100000))
+    lagg_in_km(url, inmatat)
+
+    trips = ["start_odometer_km", "end_odometer_km", "distance_km"]
+    satser = ["ALTER TABLE trips " + ", ".join(f"MODIFY {k} DECIMAL(65,12) NULL" for k in trips)]
+    if avbrott == "efter_avrundning":
+        satser += [
+            f"UPDATE trips SET " + ", ".join(f"{k} = {'NULL' if v is None else v}" for k in trips) + f" WHERE id = {i}"
+            for i, v in enumerate(efter, 100)
+        ]
+    # En klar tabell: kolumnen är DOUBLE och värdena ska inte röras, hur många decimaler de än har.
+    satser.append("ALTER TABLE trip_templates MODIFY default_distance_km DOUBLE NULL")
+    satser += [
+        f"UPDATE trip_templates SET default_distance_km = {'NULL' if v is None else v} WHERE id = {i}"
+        for i, v in enumerate(efter, 100)
+    ]
+    satser.append("UPDATE trip_templates SET default_distance_km = 123456.789 WHERE id = 1000")
+    satser.insert(-1, """INSERT INTO trip_templates (id, user_id, name, business, created_at, updated_at)
+                         VALUES (1000, 1, 'ny', 1, NOW(), NOW())""")
+    kor_satser(url, satser)
+
+    uppgradera(url)
+
+    assert km_typer(url) == DUBBEL
+    resultat = las_km(url)
+    assert resultat[("trip_templates", "default_distance_km")].pop(1000) == 123456.789
+    assert resultat == vantat(efter)
+
+
+def test_uppgraderingen_sager_vilka_kolumner_den_andrar(ny_databas):
+    url = ny_databas()
+    las_in_gammal_databas(url, "omarkt")
+
+    utskrift = uppgradera(url)
+
+    rader = "\n".join(r for r in utskrift.splitlines() if "[alembic." in r and "[alembic.runtime" not in r)
+    for _, kolumn in KM_KOLUMNER:
+        assert re.search(rf"\b{kolumn}\b", rader), f"{kolumn} saknas i:\n{utskrift}"
+
+
+def test_tabeller_som_saknas_hoppas_over(ny_databas):
+    url = ny_databas()
+    las_in_gammal_databas(url, "omarkt")
+    kor_satser(url, ["DROP TABLE odometer_snapshots", "DROP TABLE trip_templates"])
+
+    uppgradera(url)
+
+    assert km_typer(url) == {kolumn: typ for kolumn, typ in DUBBEL.items() if kolumn[0] == "trips"}
+
+
+def test_downgrade_byter_inte_tillbaka_till_float(ny_databas):
+    url = ny_databas()
+    las_in_gammal_databas(url, "omarkt")
+    uppgradera(url)
+
+    r = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "002"],
+        cwd=API_DIR, env=ren_miljo(url), capture_output=True, text=True, timeout=60,
+    )
+
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert km_typer(url) == DUBBEL
+
+
+def test_pagaende_resa_fran_fore_uppgraderingen_gar_att_avsluta(ny_databas, starta_api, logga_in):
+    url = ny_databas()
+    las_in_gammal_databas(url, "omarkt")
+    kor_satser(url, ["""INSERT INTO trips (id, user_id, vehicle_id, started_at, start_odometer_km, business,
+                                           created_at, updated_at)
+                        VALUES (100, 1, 1, '2025-04-01 08:00:00', 123456.7, 1, NOW(), NOW())"""])
+    uppgradera(url)
+    klient = logga_in("gammal", "Gammalt-losen-1", mot=starta_api(databas_url=url))
+
+    r = klient.post("/trips/finish", json={"trip_id": 100, "ended_at": "2025-04-01T09:00:00",
+                                           "end_odometer_km": 123456.9})
+
+    assert r.status_code == 200, r.text
+    assert (r.json()["start_odometer_km"], r.json()["end_odometer_km"], r.json()["distance_km"]) == (
+        123456.7, 123456.9, 0.2)
+
+
+# ----- Varningen vid start -----
+
+@pytest.mark.parametrize("kvar_som_float", ["alla", "en"])
+def test_api_mot_float_kolumner_startar_och_varnar_utan_att_andra_schemat(ny_databas, starta_api, kvar_som_float):
+    url = ny_databas()
+    if kvar_som_float == "alla":
+        las_in_gammal_databas(url, "omarkt")
+    else:
+        starta_api(databas_url=url)
+        kor_satser(url, ["ALTER TABLE odometer_snapshots MODIFY value_km FLOAT NOT NULL"])
+    fore = schema(url)["kolumner"]
+
+    logg = starta_api(databas_url=url).logg(1000)
+
+    assert " - WARNING - " in logg and "alembic upgrade head" in logg, logg
+    # create_all får lägga till saknade tabeller, men ingen befintlig kolumn ändras.
+    assert set(fore) <= set(schema(url)["kolumner"])
+
+
+@pytest.mark.parametrize("lage", ["nyskapad", "uppgraderad"])
+def test_api_mot_ratt_databas_varnar_inte(ny_databas, starta_api, lage):
+    url = ny_databas()
+    if lage == "uppgraderad":
+        las_in_gammal_databas(url, "omarkt")
+        uppgradera(url)
+
+    api = starta_api(databas_url=url)
+
+    assert "alembic upgrade head" not in api.logg(1000)
