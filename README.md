@@ -214,6 +214,9 @@ mätarställningarna eller blir tom.
 | `GET` | `/exports/journal.pdf?year=2025` | PDF-rapport |
 | `GET` | `/exports/journal.csv?year=2025` | CSV-export |
 
+År och datum i exporten följer svensk tid (`Europe/Stockholm`): en resa som startar 00:30 den
+1 januari hör till det nya året. Utan `year` ger PDF:en innevarande år och CSV:en alla år.
+
 ### Admin
 
 | Metod | Endpoint | Beskrivning |
@@ -335,7 +338,6 @@ på varje PR.
   kör bara `alembic upgrade head` (från `api/` i ett utcheckat repo, med `DATABASE_URL` satt).
   På en databas som redan har någon av kolumnerna misslyckas alembic.
 - **HA-integration** – kontrollera `HA_TOKEN` och nätverksåtkomst från API-containern.
-- **PDF kräver year** – `/exports/journal.pdf?year=2025`.
 
 ---
 
