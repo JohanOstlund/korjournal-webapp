@@ -4,12 +4,14 @@
 
 **Blocked by:** 01
 
-**Status:** öppen
+**Status:** pågår
 
-- [ ] Varje sida visar `detail` utan klamrar eller nyckelnamn.
-- [ ] 422-lista visas som fält och meddelande, utan det inskickade värdet.
-- [ ] Svar som inte är JSON visas som `HTTP <status>`, nätfel som text.
-- [ ] CHANGELOG.
+**Dokument:** CHANGELOG.md (Unreleased). README.md beskriver inte de här felsvaren.
+
+- [x] Varje sida visar `detail` utan klamrar eller nyckelnamn.
+- [x] 422-lista visas som fält och meddelande, utan det inskickade värdet.
+- [x] Svar som inte är JSON visas som `HTTP <status>`, nätfel som text.
+- [x] CHANGELOG.
 
 ## Acceptansprov (testare)
 
@@ -17,3 +19,5 @@
 - Rött mot nuvarande webb: 9 fall, 9 röda (rå JSON), cirka 20 s utan bygge. Mot en tillfällig lösning (inte sparad) 9 av 9 gröna.
 - Fallen: `admin_skapa`, `admin_ta_bort`, `mall_spara`, `mall_ta_bort`, `installningar_spara`, `testa_poll`, `testa_force`, `inloggning`, `lista_422`. Varje ställe prövas med `detail`, svar som inte är JSON (`HTTP 502`) och nätfel (texten ska nämna att servern inte gick att nå). Lyckad poll ska visas som förut.
 - Sidornas laddfel (`GET /... 500`) ingår inte: ticketen nämner spara, ta bort, testknapparna och inloggningen. CHANGELOG provas inte.
+- Resultat (utvecklare): commit 0b8550b, `.team/issue-19/prov/kor.sh` 40 av 40 gröna (varav `sidor` 9), 78 s utan bygge. Web-bygget i board.md gick igenom. api är orört.
+
