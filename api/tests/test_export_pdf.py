@@ -1,10 +1,13 @@
-"""PDF-exporten med lång text: allt finns med, och bara en rad som inte ryms på en sida delas."""
+"""PDF-exporten: lång text finns med och bara en rad som inte ryms på en sida delas,
+och latin, nutida grekiska och kyrilliska går att läsa."""
 import io
 import time
+import unicodedata
 from datetime import datetime, timedelta
 
 import pytest
 from pypdf import PdfReader
+from pypdf.generic import ContentStream
 
 from pdftext import utan_blanksteg
 
@@ -21,13 +24,18 @@ def skapa(klient, nr, manad=1, regnr=REGNR, **falt):
     assert r.status_code == 200, r.text
 
 
-def sidor(klient, **params):
-    """Texten sida för sida, utan blanksteg, sidnummer och (upprepad) tabellrubrik."""
+def hamta(klient, **params):
+    """Årets PDF, som en läsare."""
     r = klient.get("/exports/journal.pdf", params={"year": 2025} | params, timeout=60)
     assert r.status_code == 200, f"{r.status_code} {r.text[:200]}"
+    return PdfReader(io.BytesIO(r.content))
+
+
+def sidor(klient, **params):
+    """Texten sida för sida, utan blanksteg, sidnummer och (upprepad) tabellrubrik."""
     return [
         utan_blanksteg(sida.extract_text()).replace(f"Sida{nr}", "", 1).replace(RUBRIK, "")
-        for nr, sida in enumerate(PdfReader(io.BytesIO(r.content)).pages, start=1)
+        for nr, sida in enumerate(hamta(klient, **params).pages, start=1)
     ]
 
 
@@ -144,3 +152,113 @@ def test_vanliga_resor_efter_en_lang_resa_delas_inte(anvandare):
 
     ingen_text_fel("".join(texter), lang)
     odelade(texter, resor)
+
+
+# ----- Tecken -----
+
+NAMN = "Łódź Źródlana Plzeň Šiauliai Rīga Θεσσαλονίκη Київ"
+TEXTFALT = ["purpose", "driver_name", "start_address", "end_address"]
+
+
+def radtext(klient):
+    """All text som den går att kopiera, med blanksteg och radbrytningar kvar."""
+    return "\n".join(sida.extract_text() for sida in hamta(klient).pages)
+
+
+def saknas(text, ord_):
+    """Orden som inte går att läsa. Jämförs sammansatta (NFC) och utan blanksteg."""
+    return [o for o in ord_ if utan_blanksteg(unicodedata.normalize("NFC", o)) not in utan_blanksteg(text)]
+
+
+@pytest.mark.parametrize("falt", TEXTFALT)
+def test_europeiska_namn_gar_att_lasa(anvandare, falt):
+    skapa(anvandare, 0, **{falt: NAMN})
+
+    assert saknas(radtext(anvandare), NAMN.split()) == []
+
+
+@pytest.mark.parametrize("regnr", ["Łódź-Źródlana-Plzeň", "Šiauliai-Rīga", "Θεσσαλονίκη-Київ"])
+def test_europeiska_namn_i_regnr_gar_att_lasa(anvandare, regnr):
+    skapa(anvandare, 0, regnr=regnr)
+
+    assert saknas(radtext(anvandare), [regnr]) == []
+
+
+def bokstaver(forsta, sista):
+    return [chr(c) for c in range(forsta, sista + 1) if unicodedata.category(chr(c)).startswith("L")]
+
+
+@pytest.mark.parametrize("tecken", [
+    bokstaver(0x00C0, 0x017F),                      # svenska, polska, tjeckiska, baltiska m.fl.
+    bokstaver(0x0388, 0x03CE),                      # nutida grekiska
+    [chr(c) for c in range(0x0400, 0x0500)],        # kyrilliska, hela blocket
+], ids=["latin", "grekiska", "kyrilliska"])
+def test_hela_alfabetet_gar_att_lasa(anvandare, tecken):
+    skapa(anvandare, 0, purpose=" ".join(tecken))
+
+    fel = saknas(radtext(anvandare), tecken)
+
+    assert not fel, f"{len(fel)} av {len(tecken)} går inte att läsa: {[f'U+{ord(t):04X}' for t in fel[:10]]}"
+
+
+def test_kombinerande_accenter_lases_som_ett_tecken(anvandare):
+    nfd = unicodedata.normalize("NFD", "Łódź")  # Ł, o, U+0301, d, z, U+0301
+    skapa(anvandare, 0, regnr=f"R-{nfd}", **{falt: nfd for falt in TEXTFALT})
+
+    assert utan_blanksteg(radtext(anvandare)).count("Łódź") == 5
+    # Bara PDF:en sätts samman; det sparade är orört.
+    assert nfd in anvandare.get("/exports/journal.csv").raise_for_status().content.decode("utf-8-sig")
+
+
+@pytest.mark.parametrize("falt", TEXTFALT)
+def test_tecken_som_typsnittet_saknar_blir_en_fylld_ruta(anvandare, falt):
+    # En emoji, två kinesiska och fem arabiska tecken.
+    skapa(anvandare, 0, **{falt: "Åka \U0001F697 till 北京 och مرحبا & <hem>"})
+
+    text = radtext(anvandare)
+
+    assert "Åka■till■■och■■■■■&<hem>" in utan_blanksteg(text)
+    assert "\x00" not in text
+
+
+def ritat_med(lasare):
+    """(typsnitt, inbäddat) för varje typsnitt som det faktiskt ritas text med.
+
+    Resurslistan duger inte: reportlab listar Helvetica även när ingen text ritas med det.
+    """
+    anvanda = set()
+    for sida in lasare.pages:
+        typsnitt = sida["/Resources"]["/Font"]
+        aktuellt, sparade = None, []
+        for argument, op in ContentStream(sida.get_contents(), lasare).operations:
+            if op == b"q":
+                sparade.append(aktuellt)
+            elif op == b"Q":
+                aktuellt = sparade.pop()
+            elif op == b"Tf":
+                aktuellt = argument[0]
+            elif op in (b"Tj", b"TJ", b"'", b'"'):
+                delar = argument[0] if op == b"TJ" else argument[-1:]
+                if any(isinstance(d, (str, bytes)) and len(d) for d in delar):
+                    f = typsnitt[aktuellt].get_object()
+                    beskrivning = f.get("/FontDescriptor")
+                    inbaddat = beskrivning is not None and "/FontFile2" in beskrivning.get_object()
+                    anvanda.add((str(f["/BaseFont"]).split("+")[-1].lstrip("/"), inbaddat))
+    return anvanda
+
+
+def test_all_text_ritas_med_inbaddad_liberation_sans(anvandare):
+    # En resa ger titel, period, månad, tabellrubrik, cell, adresser, summor och sidnummer.
+    skapa(anvandare, 0, purpose=NAMN, driver_name="Åsa", start_address="A 1 \U0001F697", end_address="B 2 ✓")
+
+    assert ritat_med(hamta(anvandare)) == {("LiberationSans", True), ("LiberationSans-Bold", True)}
+
+
+@pytest.mark.parametrize("regnr", ["ABC123", "MMM99M"])
+def test_datum_och_regnr_bryts_inte(anvandare, regnr):
+    skapa(anvandare, 0, manad=3, regnr=regnr)
+
+    rader = [rad.split() for rad in radtext(anvandare).splitlines()]
+
+    # Tabellraden börjar med datum och regnr; bryts någon av dem blir raden en annan.
+    assert ["2025-03-01", regnr] in [rad[:2] for rad in rader], rader
