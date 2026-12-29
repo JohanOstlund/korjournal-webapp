@@ -79,3 +79,15 @@ Följd för 003: mellansteget via `DECIMAL` behålls, avrundningen blir sex siff
 
 ## PO: demo av ticket 01
 Godkänd, `klar`. Kriterierna mot testarens körning (197 gröna, 1 xfail för 02) och byggd image i utvecklarens körning; `Dokument:`-raden stämmer och har redan `release.md`. Lärdomar in i ticket 02 och specen: 003 följer 001/002, eget test från 100 000, datum i kopiornas filnamn. `ADMIN_*` i röktestet till backloggen (fanns före diffen, rör inte uppgraderingen).
+
+## Facilitator: ticket 02
+
+- tester: inga fel (219 gröna, eget prov med gamla data och avbrott). reviewer: inga STOPP. architect: ingen designglidning, två namnförslag, skickade till developer.
+- reviewer → po: HA-värdet sparas oavrundat, FLOAT dolde extra decimaler. po: rättas i sprinten, avrunda till en decimal vid hämtningen (kriterium 11 i ticket 02, fad35d1). Test av tester, rättning av developer.
+
+## Facilitator: avslut
+
+- po: ticket 02 klar (aa21655), backlogg, `release:major`.
+- architect och tester: merge utan människan nej (datamigrering, manuellt steg). Inga öppna fynd på hög eller medel. Risk U12 (inte provad mot driftens MariaDB) står i rapporten.
+- Retro. developer: fasta containernamn och portar bromsade; röda tester före bygget hjälpte. tester: metoden ändrades under mätningen; provisorisk lösning och gamla API:ts data hjälpte. architect: samma regelbyte bromsade; spiken före specen hjälpte. po: vad FLOAT dolde kartlades inte från början; mätning i första rundan hjälpte.
+- Inga förbättringar av miljön byggs; porten i `ci-smoke.sh` står i backloggen.
