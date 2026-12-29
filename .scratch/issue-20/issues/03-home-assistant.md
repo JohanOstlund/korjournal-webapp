@@ -4,6 +4,8 @@
 
 **Blocked by:** 01
 
+**Redan i 01:** längdgränserna för token-, konto- och HA-fälten. Kriterierna nedan gäller fortfarande och ska visas här.
+
 **Status:** öppen
 
 - [ ] Token med icke utskrivbar ASCII: `400` vid sparning, tidigare token kvar.
@@ -12,4 +14,5 @@
 - [ ] `wait_seconds` utanför 0-120: `422` utan anrop till HA.
 - [ ] För långa HA-inställningar: `400` eller `422`, inget sparat.
 - [ ] `force_data_json` med ensamt surrogat i nyckel eller värde: `400`, inget sparat, `GET /settings` fortsatt `200`.
+- [ ] `ha_vehicle_reg` som blir längre än 64 tecken som versaler (64 `ß`): `400` eller `422`, inget sparat.
 - [ ] README (HA-avsnittet, även felsökningen som bara nämner `HA_TOKEN`) och CHANGELOG uppdaterade; den raden tas bort ur `docs/backlog/issue-23.md`.

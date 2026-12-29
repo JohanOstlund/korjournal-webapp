@@ -4,6 +4,8 @@
 
 **Blocked by:** 01
 
+**Redan i 01:** längdgränserna för token-, konto- och HA-fälten. Kriterierna nedan gäller fortfarande och ska visas här.
+
 **Status:** öppen
 
 - [ ] `year` utanför 1-9998 ger `422` i CSV och PDF, även `year=0`.

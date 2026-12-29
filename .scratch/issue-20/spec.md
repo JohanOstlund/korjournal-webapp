@@ -68,7 +68,7 @@ Home Assistant
 15. Given en sådan token redan sparad eller i `HA_TOKEN`, when poll eller force anropas, then `400`, och Home Assistant har inte anropats.
 16. Given att Home Assistant svarar `-1`, `-0.04`, `10000001` eller `1e308`, when poll eller force anropas, then `502` och inget värde. Svaren `0`, `-0.0` och `10000000` ger `200`.
 17. Given `wait_seconds` `-1`, `121` eller ett enormt tal, then `422`, och Home Assistant har inte anropats. `0` godtas.
-18. Given för lång entitet, `ha_vehicle_reg`, force-domän eller force-tjänst, eller HA-URL eller token över 10 000 tecken, when inställningarna sparas, then `422` och inget sparas. Given för stor `force_data_json`, then `400` eller `422`.
+18. Given för lång entitet, `ha_vehicle_reg`, force-domän eller force-tjänst, eller HA-URL eller token över 10 000 tecken, when inställningarna sparas, then `422` och inget sparas. Given för stor `force_data_json`, then `400` eller `422`. Given `ha_vehicle_reg` på 64 `ß` (128 tecken som versaler), then `400` eller `422` och inget sparas.
 19. Given `force_data_json` med ett ensamt surrogat i en nyckel eller ett värde, when inställningarna sparas, then `400`, inget sparas och `GET /settings` ger fortsatt `200`.
 20. Given ett ensamt surrogat i användarnamn eller lösenord, when `POST /auth/login` anropas oinloggad, then `422`.
 
