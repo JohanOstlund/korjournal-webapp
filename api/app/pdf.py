@@ -29,9 +29,13 @@ class _TripTable(LongTable):
             return parts
         self.splitInRow = 1
         try:
-            return super().split(availWidth, availHeight)
+            parts = super().split(availWidth, availHeight)
         finally:
             self.splitInRow = 0
+        # Delarna ärver 1:an, och då skulle resorna efter den långa också delas.
+        for part in parts:
+            part.splitInRow = 0
+        return parts
 
 
 def _format_bool_tjanst(val):

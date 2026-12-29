@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** pågår
+**Status:** klar
 
 - [x] 10 000 tecken (numrerade ord) i syfte, startadress och slutadress: 200 inom 30 s, varje ord finns.
 - [x] Syfte på 6000 tecken: 200.
@@ -48,3 +48,11 @@ Utforskat:
 - `prov/radbryt.py api 120` (slumpade journaler, 4 min): bygget 93 journaler, 0 undantag, 0 tappade eller dubbla ord, **79 med delad vanlig resa**. Med provisorisk rättning (`part.splitInRow = 0` på delarna, tillfällig kopia): 57 journaler, 0 / 0 / 0, och 44 av 44 gröna i de två testfilerna.
 - 100 resor à 10 000 tecken: 821 sidor, 14 s.
 - Byggd image mot MariaDB, riktiga anrop: ett ord på 10 000 `W`, 10 000 radbrytningar, markup, förare 190 + regnr 32 och 65 000 tecken i syftet gav alla 200 med slutordet kvar (som mest 4,9 s); CSV 200. Tre samtidiga exporter med 65 000 tecken 20 s, `/health` svarade 200 på 0,45 s under tiden. Inga spårutskrifter i loggen.
+
+## Rättning av STOPP (utvecklare)
+
+Delarna av en delad rad får `splitInRow = 0`, så resorna efter den långa hålls hela. Kört på samma träd som rättningens commit (Python 3.13):
+- `scripts/test-api.sh`: 238 gröna.
+- `scripts/ci-smoke.sh`: OK (ledig port, MariaDB 11).
+- `.team/issue-21/prov/radbryt.py`: 38 journaler (avbrutet av tidsbudgeten, lasten på datorn var cirka 17), 0 undantag, 0 tappade eller dubbla ord, 0 delade vanliga resor. 100 resor à 10 000 tecken: 826 sidor, 34 s (2c1c3b4 mätt direkt efteråt under samma last: 31,5 s mot 30,4 s efter rättningen).
+
