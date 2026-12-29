@@ -17,45 +17,30 @@ S = sannolikhet, K = konsekvens (L/M/H).
   i FLOAT-värdet och bara visningen är avrundad. `ROUND(dubbelvärdet, 1)` ger tillbaka en inmatning med
   en decimal upp till 1 048 576 km (flyttalssteget är högst 0,0625). Vägen via text kastar den för gott.
 
-### Migration 003:s avrundning (7 siffror), mätt på MariaDB 11 med spikens tre SQL-steg
+### Facit för migration 003 (ticket 02)
 
-| Inmatat | Antal | Skiljer mot det som visats | Skiljer mot inmatat |
-|---|---|---|---|
-| en decimal under 100 000 | 999 999 | 0 | 0 |
-| tre decimaler under 100 | 99 999 | 0 | 0 |
-| två decimaler 10 000-100 000 | 300 000 | 270 000 | 0 |
-| tre decimaler 1 000-10 000 | 300 000 | 270 000 | 0 |
-| en decimal 100 000-1 000 000 | 400 000 (stickprov) | 360 000 | 0 |
-| åtta siffror 10 000-100 000 | 300 000 | 268 808 | 270 000 |
-| två decimaler 100 000-300 000 | 200 000 | 178 657 | 180 000 |
-| en decimal över 1 000 000 | 50 000 | 45 000 | 45 000 |
-
-I ingen mängd skiljer det nya värdet mer än en halv sjätte siffra från det visade.
-
-Regeln "under 100 000 exakt som före" håller alltså inte ordagrant: ett värde med sju siffror
-(12345,67, visat 12345,7) blir 12345,67. Det är det inmatade värdet, så 003 godtas. Regeln som gäller,
-och som testas:
-
-1. Högst sex signifikanta siffror: läses exakt som före.
-2. Sju siffror, och en decimal upp till 1 000 000 km: läses exakt som inmatat.
-3. Alltid: högst en halv sjätte siffra från det som visades före.
+Specens kriterium 4: under 100 000 läses värdet exakt som före (databasens egen text för FLOAT),
+från 100 000 avrundas det till en decimal. 12345,67 läses 12345,7 före och efter, och testet ska
+kräva det. Min tidigare mätning av 7 siffror gällde en äldre variant och är struken.
 
 ## Uppgradering av befintlig databas
 
 | # | Risk | S | K | Hantering (bevis) |
 |---|---|---|---|---|
-| U1 | Typbytet förvanskar sparade värden. | H | H | Design: D2. Test: regeln ovan med 0, NULL, 12,2, 99999,9, 12345,67, 123456,7, 200000,3 i alla fem kolumnerna. |
-| U2 | Dolda decimaler kastas. | L | M | Design: D2. Samma test. |
-| U3 | Dagens omärkta schema (driftens läge) provas inte. | H | H | Ny fryst SQL-fil med dagens schema och FLOAT-värden, vid sidan av den före 001. |
+| U1 | Typbytet förvanskar sparade värden. | H | H | Design D2. Test ticket 02: värdetabellen i specens kriterium 4 (med 1024,125 och 12345,67), alla fem kolumnerna. |
+| U2 | Dolda decimaler från 100 000 km kastas. | L | M | Design D2. Samma test. |
+| U3 | Dagens omärkta schema (driftens läge) provas inte. | H | H | **Täckt** (ticket 01): `test_migrationer.py`, utgångslägena `fore_001`, `omarkt`, `omarkt_utan_vehicle_reg`. |
 | U4 | Avbruten eller upprepad körning. | M | H | Test: (a) kolumner i DECIMAL före UPDATE, med en redan avrundad rad, (b) en tabell DOUBLE och resten FLOAT, (c) två körningar. |
 | U5 | `MODIFY` tappar `NOT NULL` eller annat. | M | M | Schemajämförelsen uppgraderad mot nyskapad, från båda utgångslägena. |
 | U6 | Ny image före uppgradering: avrundning som förut, och avslut kan nekas. | M | M | Accepteras med dokumenterad ordning (README, CHANGELOG, `/deploy`). Loggvarning avgör PO. |
 | U7 | De dokumenterade stegen går inte mot imagen. | M | H | Engångsprov mot byggd image på slutlig commit, med README:s `compose run`-rader ordagrant (spiken använder `docker run`). |
-| U8 | Fel `-f`-filer ger SQLite. Eftersom 001 och 002 nu hoppar över saknade tabeller kan kommandot lyckas mot en tom fel databas. | M | M | README säger vilken rad i utskriften som visar MariaDB/MySQL (eller 003 skriver ut vad den ändrat). Kontrollera i U7. |
+| U8 | Fel `-f`-filer ger SQLite och en körning som ser lyckad ut. | M | M | **Täckt** (ticket 01): raden `Databas:`, test och README. |
 | U9 | Säkerhetskopian tappar de dolda decimalerna (arkitekten har mätt). | H | L | Accepteras, står i README: den återger journalen som den visas före. |
 | U10 | Skrivningar under uppgraderingen. | L | M | `stop api` i de dokumenterade stegen. |
 | U11 | `downgrade` till FLOAT avrundar värden som inmatats efter uppgraderingen. Gamla imagen behöver det inte. | L | H | Förslag: `downgrade` i 003 gör ingenting (som spiken). |
 | U12 | NAS:ens MariaDB-version kan bete sig annorlunda än 11. | L | H | Inte provat. README: säkerhetskopia först, kontrollera några resor efteråt. |
+| U13 | Dumpen läses tillbaka ovanpå den uppgraderade databasen. `alembic_version` blir kvar, nästa uppgradering hoppar över allt och säger ingenting. Återskapat i ticket 01: före 001, `is_admin` saknas efter andra körningen. | L | H | README säger "tom databas" men inte varför. Förslag: säg det, eller `DROP TABLE alembic_version` i återläsningssteget. |
+| U14 | `deploy.md`:s dumprad läser `.env` med `grep`/`awk`: citerat värde ger tom dump (exit 2), fast compose godtar det. | L | L | Ta bort citattecken i `E()`. Felet syns, ingen data rörs. |
 
 Driftens databas och containrar används aldrig i prov. Att köra uppgraderingen i drift är människans steg.
 
