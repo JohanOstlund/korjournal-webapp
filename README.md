@@ -284,6 +284,13 @@ Skapas med `POST /auth/tokens` (`{"name": "...", "expires_days": 90}`, utan `exp
 går den aldrig ut; annars minst 1). Klartexten lämnas bara en gång, i svarshuvudet `X-Plain-API-Token`, och
 används sedan som `Bearer`. `GET /auth/tokens` listar och `DELETE /auth/tokens/{id}` återkallar.
 Att skapa och återkalla kräver inloggning; en API-token får `403`.
+`expires_days` får vara högst 36500, `name` och `scope` högst 100 tecken, annars `422`.
+
+### Användarnamn och lösenord
+
+Ett användarnamn får vara högst 190 tecken (`422`). Ett nytt lösenord ska vara minst 8 tecken och
+högst 72 byte i UTF-8 (`å`, `ä` och `ö` tar två byte), annars `400`. Ett längre lösenord som
+sparats tidigare går fortfarande att logga in med; bara de första 72 byten jämförs.
 
 ---
 
@@ -312,6 +319,8 @@ till UTC ger `422`, och inget sparas. Svaret pekar ut fältet men upprepar inte 
 `{"detail": [{"type": "...", "loc": ["body", "purpose"], "msg": "..."}]}`. Sparade värden utanför
 gränserna visas och exporteras som förut, men måste rättas när resan eller mallen sparas om.
 
+Ingen text som skickas till API:t får innehålla NUL-tecken (`422`).
+
 ### Mallar
 
 | Metod | Endpoint | Beskrivning |
@@ -333,6 +342,7 @@ och syfte och adresser 10 000, annars `422`.
 
 År och datum i exporten följer svensk tid (`Europe/Stockholm`): en resa som startar 00:30 den
 1 januari hör till det nya året. Utan `year` ger PDF:en innevarande år och CSV:en alla år.
+`year` ska vara 1 till 9998, annars `422`.
 
 ### Admin
 
@@ -352,6 +362,9 @@ och syfte och adresser 10 000, annars `422`.
 | `PUT` | `/settings` | Uppdatera HA-inställningar |
 
 De två `POST`-anropen kräver en JSON-kropp, minst `{}`.
+
+I `PUT /settings` får entitet, force-domän och force-tjänst vara högst 255 tecken, regnr 64 och
+adress och token 10 000, annars `422`.
 
 ### Övrigt
 

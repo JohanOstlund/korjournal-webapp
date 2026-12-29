@@ -327,12 +327,22 @@ Km = Annotated[float, Field(ge=0, le=MAX_KM, allow_inf_nan=False)]
 # En resas sträcka: negativ nekas av validate_trip med 400.
 TripKm = Annotated[float, Field(le=MAX_KM, allow_inf_nan=False)]
 
-# Ingen indatamodell har en ren str: utan max_length släpper Pydantic igenom ensamma surrogat.
-FreeText = Annotated[str, Field(max_length=10_000)]
+def reject_nul(value: str) -> str:
+    """PostgreSQL kan inte spara NUL-tecken i text."""
+    if "\x00" in value:
+        raise ValueError("Texten får inte innehålla NUL-tecken")
+    return value
+
+def input_text(max_length: int):
+    """Strängtypen i alla indatamodeller, aldrig ren str: utan max_length
+    släpper Pydantic igenom ensamma surrogat."""
+    return Annotated[str, Field(max_length=max_length), AfterValidator(reject_nul)]
+
+FreeText = input_text(10_000)
 
 def column_text(column):
     """Text som sparas i en kolumn med fast bredd får högst kolumnens längd."""
-    return Annotated[str, Field(max_length=column.type.length)]
+    return input_text(column.type.length)
 
 RegNo = column_text(Vehicle.reg_no)
 DriverName = column_text(Trip.driver_name)
@@ -342,7 +352,7 @@ DriverName = column_text(Trip.driver_name)
 class CreateTokenIn(BaseModel):
     name: column_text(APIToken.name)
     scope: Optional[column_text(APIToken.scope)] = "full"
-    expires_days: Optional[int] = Field(None, ge=1)  # None = aldrig (rekommenderas ej)
+    expires_days: Optional[int] = Field(None, ge=1, le=36500)  # None = aldrig (rekommenderas ej)
 
 class TokenOut(BaseModel):
     id: int
@@ -601,6 +611,11 @@ def me(user: User = Depends(get_current_user)):
     """Get current user info."""
     return {"username": user.username}
 
+def ensure_password_fits(password: str) -> None:
+    """bcrypt tar högst 72 byte."""
+    if len(password.encode("utf-8")) > 72:
+        raise HTTPException(400, "Lösenordet får vara högst 72 byte (till exempel å, ä och ö tar två)")
+
 @app.post("/auth/change-password")
 def change_password(
     payload: ChangePasswordIn,
@@ -614,6 +629,7 @@ def change_password(
 
     if not payload.new_password or len(payload.new_password) < 8:
         raise HTTPException(400, "Nytt lösenord måste vara minst 8 tecken")
+    ensure_password_fits(payload.new_password)
 
     user.password_hash = hash_password(payload.new_password)
     db.commit()
@@ -633,6 +649,7 @@ def create_user(
 
     if len(payload.password) < 8:
         raise HTTPException(400, "Lösenord måste vara minst 8 tecken")
+    ensure_password_fits(payload.password)
 
     existing = db.query(User).filter(User.username == payload.username).first()
     if existing:
@@ -1149,7 +1166,7 @@ def update_template(tpl_id: int, payload: TemplateIn, user: User = Depends(get_c
     if not t:
         raise HTTPException(404, "Template not found")
 
-    if payload.name and payload.name != t.name:
+    if payload.name != t.name:
         exists = db.query(TripTemplate).filter(TripTemplate.user_id == user.id, TripTemplate.name == payload.name).first()
         if exists:
             raise HTTPException(400, "En mall med detta namn finns redan")
@@ -1196,7 +1213,7 @@ def export_csv(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
     vehicle: Optional[str] = Query(None),
-    year: Optional[int] = Query(None),
+    year: Optional[int] = Query(None, ge=1, le=9998),  # år + 1 ska också gå att räkna med
 ):
     """Export trips as CSV."""
     import csv
@@ -1241,7 +1258,7 @@ def export_pdf_endpoint(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
     vehicle: Optional[str] = Query(None),
-    year: Optional[int] = Query(None),
+    year: Optional[int] = Query(None, ge=1, le=9998),  # år + 1 ska också gå att räkna med
 ):
     """Export trips as PDF – always for a specific year, by default the current one."""
     if year is None:

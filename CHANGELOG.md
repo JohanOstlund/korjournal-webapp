@@ -27,6 +27,15 @@ All notable changes to this project will be documented in this file.
   maxlängd (se [README](README.md#resor)). Ett valideringsfel (`422`) har kvar
   `type`, `loc` och `msg`, men upprepar inte längre det skickade värdet
   (`input`, `ctx`, `url`). Sparade värden läses och exporteras som förut.
+- **Orimliga värden i export, API-token och konton ger `400` eller `422` i
+  stället för `500`.** Exportens `year` ska vara 1 till 9998 (`year=0` i CSV gav
+  tidigare alla år: utelämna `year` i stället), `expires_days` högst 36500,
+  tokennamn och `scope` högst 100 tecken, användarnamn högst 190. Ett nytt
+  lösenord får vara högst 72 byte; längre lösenord som sparats tidigare går att
+  logga in med. Fälten för Home Assistant har också fått maxlängder, och NUL-tecken
+  nekas i all text som skickas in (se [README](README.md#autentisering)).
+- **En mall kan inte längre ändras till ett tomt namn som en annan mall redan har**
+  (`400` i stället för `500`).
 - **Webben sparar ingen resa utan mätarställning i tysthet.** Gav Home Assistant
   inget värde och fältet var tomt startades eller avslutades resan ändå. Nu
   sparas ingenting: webben visar varför och ber om mätarställningen. En pågående

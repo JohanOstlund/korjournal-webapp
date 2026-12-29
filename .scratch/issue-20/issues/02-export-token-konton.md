@@ -8,11 +8,13 @@
 
 **Status:** pågår
 
-- [ ] `year` utanför 1-9998 ger `422` i CSV och PDF, även `year=0`.
-- [ ] `expires_days` över 36500 ger `422`.
-- [ ] Tokennamn och `scope` över 100 tecken samt för långt användarnamn ger `422`.
-- [ ] Nytt lösenord över 72 byte ger `400` eller `422`; 72 byte går att logga in med.
-- [ ] Hash gjord av de första 72 byten: inloggning med hela lösenordet ger `200`, fel lösenord `401`.
-- [ ] Mall ändrad till tomt namn när en annan redan har det: `400`, inte `500`.
-- [ ] NUL-tecken i någon sträng i indatamodellerna (resor, mallar, token, konton, HA): `422`, inget sparat.
-- [ ] README och CHANGELOG uppdaterade.
+**Dokument:** README (Autentisering, Resor, Export, Home Assistant), CHANGELOG (`Unreleased`).
+
+- [x] `year` utanför 1-9998 ger `422` i CSV och PDF, även `year=0`.
+- [x] `expires_days` över 36500 ger `422`.
+- [x] Tokennamn och `scope` över 100 tecken samt för långt användarnamn ger `422`.
+- [x] Nytt lösenord över 72 byte ger `400` eller `422`; 72 byte går att logga in med.
+- [x] Hash gjord av de första 72 byten: inloggning med hela lösenordet ger `200`, fel lösenord `401`.
+- [x] Mall ändrad till tomt namn när en annan redan har det: `400`, inte `500`.
+- [x] NUL-tecken i någon sträng i indatamodellerna (resor, mallar, token, konton, HA): `422`, inget sparat.
+- [x] README och CHANGELOG uppdaterade.
