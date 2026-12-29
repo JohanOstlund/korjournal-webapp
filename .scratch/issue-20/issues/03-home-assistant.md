@@ -6,7 +6,7 @@
 
 **Redan i 01:** längdgränserna för token-, konto- och HA-fälten. Kriterierna nedan gäller fortfarande och ska visas här.
 
-**Status:** pågår
+**Status:** klar
 
 **Dokument:** README (Home Assistant, felsökningen), CHANGELOG (`Unreleased`), `docs/backlog/issue-23.md` (raden om felsökningen borttagen).
 
@@ -18,6 +18,6 @@
 - [x] `force_data_json` med ensamt surrogat i nyckel eller värde: `400`, inget sparat, `GET /settings` fortsatt `200`.
 - [x] `ha_vehicle_reg` som blir längre än 64 tecken som versaler (64 `ß`): `400` eller `422`, inget sparat.
 - [x] README (HA-avsnittet, även felsökningen som bara nämner `HA_TOKEN`) och CHANGELOG uppdaterade; den raden tas bort ur `docs/backlog/issue-23.md`.
-- [ ] För djupt nästlad `force_data_json`: `400`, inget sparat.
-- [ ] HA-svar som inte går att tolka (jättelikt tal, extremt djup JSON): `502`.
-- [ ] `HA_TOKEN` trimmas från blanksteg och radbrytning i ändarna.
+- [x] För djupt nästlad `force_data_json`: `400`, inget sparat.
+- [x] HA-svar som inte går att tolka (jättelikt tal, extremt djup JSON): `502`.
+- [x] `HA_TOKEN` trimmas från blanksteg och radbrytning i ändarna.
