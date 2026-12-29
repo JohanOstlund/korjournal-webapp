@@ -16,6 +16,7 @@ Utanför: `make migrate` (eget issue om avrundade mätarställningar).
 | po | a5f503ba34f7486ad |
 | architect | aece3b47600559f53 |
 | tester | a10faf7245bfed49c |
+| developer | aaef8839819b105cd |
 
 ## Körningar
 - id 0426ece9, startad 2026-12-29
