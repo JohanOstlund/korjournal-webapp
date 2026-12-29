@@ -255,6 +255,26 @@ def get_ha_config(db: Session, user: User):
             data_json = None
     return base, token, entity, domain, service, data_json
 
+def ensure_ha_token_usable(token: str) -> None:
+    """Token går i ett HTTP-huvud. Felet får aldrig innehålla token."""
+    if not (token.isascii() and token.isprintable()):
+        raise HTTPException(400, "HA-token innehåller otillåtna tecken (bara utskrivbar ASCII går)")
+
+def serialize_force_data(data: dict) -> str:
+    """force_data_json som den sparas. Typerna för indata når inte inuti en dict."""
+    serialized = json.dumps(data, ensure_ascii=False)
+    try:
+        serialized.encode("utf-8")
+    except UnicodeEncodeError:
+        raise HTTPException(400, "force_data_json innehåller ogiltiga tecken")
+    if len(serialized) > MAX_TEXT:
+        raise HTTPException(400, f"force_data_json får vara högst {MAX_TEXT} tecken")
+    try:
+        SettingsOut(force_data_json=data).model_dump_json()  # GET /settings ska kunna lämna den
+    except ValueError:
+        raise HTTPException(400, "force_data_json är för djupt nästlad")
+    return serialized
+
 def ha_locked_vehicle(db: Session, user: User) -> Optional[str]:
     """Regnr som användarens HA-koppling gäller, eller None för alla fordon."""
     h = db.query(HASetting).filter(HASetting.user_id == user.id).first()
@@ -338,7 +358,8 @@ def input_text(max_length: int):
     släpper Pydantic igenom ensamma surrogat."""
     return Annotated[str, Field(max_length=max_length), AfterValidator(reject_nul)]
 
-FreeText = input_text(10_000)
+MAX_TEXT = 10_000
+FreeText = input_text(MAX_TEXT)
 
 def column_text(column):
     """Text som sparas i en kolumn med fast bredd får högst kolumnens längd."""
@@ -733,18 +754,27 @@ def get_settings(user: User = Depends(get_current_user), db: Session = Depends(g
 @protected.put("/settings", response_model=SettingsOut)
 def put_settings(payload: SettingsIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Update user-specific HA settings."""
+    # Allt kontrolleras innan något ändras: ett avvisat anrop sparar ingenting.
+    token = (payload.ha_token or "").strip()
+    ensure_ha_token_usable(token)
+    vehicle_reg = (payload.ha_vehicle_reg or "").strip().upper()
+    max_reg = HASetting.vehicle_reg.type.length
+    if len(vehicle_reg) > max_reg:  # versaler kan bli längre än det som skickades, t.ex. ß
+        raise HTTPException(400, f"Regnr får vara högst {max_reg} tecken")
+    force_data = serialize_force_data(payload.force_data_json) if payload.force_data_json else None
+
     h = db.query(HASetting).filter(HASetting.user_id == user.id).first()
     if not h:
         h = HASetting(user_id=user.id)
         db.add(h)
     if payload.ha_base_url is not None: h.base_url = payload.ha_base_url or None
     if payload.ha_odometer_entity is not None: h.odometer_entity = payload.ha_odometer_entity or None
-    if payload.ha_vehicle_reg is not None: h.vehicle_reg = (payload.ha_vehicle_reg or "").strip().upper() or None
+    if payload.ha_vehicle_reg is not None: h.vehicle_reg = vehicle_reg or None
     if payload.force_domain is not None: h.force_domain = payload.force_domain or None
     if payload.force_service is not None: h.force_service = payload.force_service or None
-    if payload.force_data_json is not None: h.force_data_json = json.dumps(payload.force_data_json) if payload.force_data_json else None
-    if payload.ha_token is not None and payload.ha_token.strip():
-        h.token = payload.ha_token.strip()
+    if payload.force_data_json is not None: h.force_data_json = force_data
+    if token:
+        h.token = token
     h.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(h)
@@ -775,6 +805,7 @@ async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db:
     base, token, entity, *_ = get_ha_config(db, user)
     if not (base and token and (entity or payload.entity_id)):
         raise HTTPException(400, "HA Base/Token/Entity not configured")
+    ensure_ha_token_usable(token)
     eid = payload.entity_id or entity
     url = f"{base}/api/states/{eid}"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
@@ -784,11 +815,11 @@ async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db:
         value_km = float(r.json()["state"])
     except (ValueError, TypeError, KeyError):
         value_km = math.nan
-    if not math.isfinite(value_km):
+    if not 0 <= value_km <= MAX_KM:  # även nan och oändligt
         logger.error(f"HA gave no odometer value: {r.text}")
-        raise HTTPException(502, "Home Assistant gav inget tal som mätarställning")
+        raise HTTPException(502, "Home Assistant gav ingen rimlig mätarställning")
     # En sensor kan ge många decimaler (76543.2109375); ingen mätare har mer än en.
-    value_km = round(value_km, 1)
+    value_km = round(value_km, 1) + 0.0  # -0.0 blir 0.0
     at = datetime.utcnow()
     logger.info(f"HA poll successful for user {user.username}: {value_km} km")
     return {"status": "ok", "value_km": value_km, "entity": eid, "at": at.isoformat()}
@@ -796,7 +827,7 @@ async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db:
 @protected.post("/integrations/home-assistant/force-update-and-poll")
 async def ha_force_update_and_poll(
     payload: HAPollIn,
-    wait_seconds: int = 35,
+    wait_seconds: int = Query(35, ge=0, le=120),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -805,6 +836,7 @@ async def ha_force_update_and_poll(
     base, token, entity, domain, service, data_json = get_ha_config(db, user)
     if not (base and token):
         raise HTTPException(400, "HA Base/Token not configured")
+    ensure_ha_token_usable(token)
     svc_url = f"{base}/api/services/{domain}/{service}"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 

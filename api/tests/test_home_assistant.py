@@ -481,3 +481,16 @@ def test_ensamt_surrogat_i_force_data_json_ger_400(anvandare, ha, data):
 
     assert r.status_code == 400, f"{r.status_code} {r.text}"
     assert las(anvandare) == fore
+
+
+def test_for_djupt_nastlad_force_data_json_sparar_ingenting(anvandare):
+    """Inom teckengränsen, men för djup för att gå att lämna tillbaka i svaret."""
+    fore = las(anvandare)
+    data = 1
+    for _ in range(400):
+        data = {"a": data}
+
+    r = spara(anvandare, force_data_json=data, ha_odometer_entity="sensor.ny")
+
+    assert r.status_code == 400, f"{r.status_code} {r.text[:200]}"
+    assert las(anvandare) == fore

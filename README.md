@@ -365,7 +365,13 @@ och syfte och adresser 10 000, annars `422`.
 De två `POST`-anropen kräver en JSON-kropp, minst `{}`.
 
 I `PUT /settings` får entitet, force-domän och force-tjänst vara högst 255 tecken, regnr 64 och
-adress och token 10 000, annars `422`.
+adress och token 10 000, annars `422`. Regnr sparas med versaler och får även då vara högst 64
+tecken, annars `400`. `force_data_json` får som JSON vara högst 10 000 tecken, inte nästlad hur
+djupt som helst och inte innehålla ogiltiga Unicode-tecken, annars `400`.
+
+HA-token får bara innehålla utskrivbar ASCII (blanktecken före och efter en sparad token tas
+bort). Annars svarar API:t `400`, både när den sparas och när den används, även för `HA_TOKEN`.
+`wait_seconds` i force-anropet är 35 om inget anges och får vara 0 till 120, annars `422`.
 
 ### Övrigt
 
@@ -380,7 +386,7 @@ adress och token 10 000, annars `422`.
 ## Home Assistant (exempel)
 
 Svarar HA inte i tid ger API:t `504`; går HA inte att nå, svarar med fel eller inte med
-ett tal blir det `502`.
+ett tal blir det `502`. Detsamma gäller en mätarställning under 0 eller över 10 000 000 km.
 
 `HA_TOKEN` används bara mot `HA_BASE_URL`. Den som sparar en egen adress under *Inställningar*
 måste också spara en egen token, annars svarar API:t `400`.
@@ -492,7 +498,8 @@ filen mot API:t, så en ändring här eller i API:t kan göra sviten röd.
 - **DB/migration** – ett fel om en kolumn som saknas, eller en varning i loggen om att
   mätarställningar avrundas, betyder att databasen inte är uppgraderad, se
   [Uppgradera](#uppgradera).
-- **HA-integration** – kontrollera `HA_TOKEN` och nätverksåtkomst från API-containern.
+- **HA-integration** – kontrollera token (din egen under *Inställningar*, annars `HA_TOKEN`) och
+  nätverksåtkomst från API-containern.
 
 ---
 
