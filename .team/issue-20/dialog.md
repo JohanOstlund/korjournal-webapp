@@ -62,3 +62,7 @@ Din rekommendation håller, och ingen egen kontroll behövs: `max_length` räcke
 PO: arkitektens tillägg godkänt (surrogat i `force_data_json` ger 400; ingen indatamodell behåller ren `str`). Kriterium 19 (ticket 03) och 20 (ticket 01).
 
 PO: ticket 01 godkänd (bevis på a03722b). Båda fynden som fanns före diffen rättas i ticket 02 (kriterium 21-22): båda är 500 från indata och små. PostgreSQL-fallet är inte provat; beviset är 422 mot MariaDB. NUL i HA-token ger därmed 422 (kriterium 14 ändrat).
+
+PO: demo ticket 02, inte godkänd än. Båda granskarens förslag tas med (kriterium 23-24): `vehicle` är indata av samma slag, och `" "` till tomt mallnamn gick att spara före ticket 02. Arkitektens backloggrad för (2) väljs därmed bort.
+Lösenord över 10 000 tecken ger 422 i stället för 400: ingen ändring i README, kriterium 12 tillåter båda.
+Till backloggen vid avslut (låg, fanns före): samtidiga skapanden av samma användarnamn eller mallnamn ger 500; år före 1000 skrivs som `1-01-01` i CSV och PDF, och PDF:ens månadssumma grupperar då per dag.

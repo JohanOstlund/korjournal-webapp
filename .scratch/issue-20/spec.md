@@ -75,6 +75,8 @@ Home Assistant
 20. Given ett ensamt surrogat i användarnamn eller lösenord, when `POST /auth/login` anropas oinloggad, then `422`.
 21. Given en mall med tomt namn, when en annan mall ändras till tomt namn, then `400` "En mall med detta namn finns redan", och mallen är oförändrad.
 22. Given syfte, adress, förare, regnr, mallnamn eller tokennamn med NUL-tecken (`"a\u0000b"`), when det skickas in, then `422` som pekar ut fältet, och inget sparas.
+23. Given `vehicle` med NUL-tecken (`a%00b`), when `GET /trips`, CSV eller PDF hämtas, then `422`.
+24. Given mallen `Kund`, when den byter namn till `kund`, then `200`. Given en mall med namnet `" "`, when namnet ändras till tomt och ingen annan mall har tomt namn, then `200`.
 
 ## Antaganden att verifiera
 

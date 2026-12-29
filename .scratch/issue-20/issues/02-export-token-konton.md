@@ -1,6 +1,6 @@
 # 02: Orimliga värden i export, API-token och konton ger 400 eller 422
 
-**What to build:** Ett omöjligt exportår, en orimlig giltighetstid, ett för långt tokennamn, användarnamn eller lösenord ger ett begripligt fel. Konton med ett långt lösenord sedan tidigare kan fortfarande logga in. Se specens Acceptanskriterier 8-13 och 21-22.
+**What to build:** Ett omöjligt exportår, en orimlig giltighetstid, ett för långt tokennamn, användarnamn eller lösenord ger ett begripligt fel. Konton med ett långt lösenord sedan tidigare kan fortfarande logga in. Se specens Acceptanskriterier 8-13 och 21-24.
 
 **Blocked by:** 01
 
@@ -18,3 +18,6 @@
 - [x] Mall ändrad till tomt namn när en annan redan har det: `400`, inte `500`.
 - [x] NUL-tecken i någon sträng i indatamodellerna (resor, mallar, token, konton, HA): `422`, inget sparat.
 - [x] README och CHANGELOG uppdaterade.
+- [ ] `vehicle` med NUL i `GET /trips`, CSV och PDF: `422`.
+- [ ] En mall räknas inte som sin egen dubblett: `Kund` till `kund` och `" "` till tomt namn ger `200`.
+- [ ] README och CHANGELOG säger att NUL-regeln gäller textfält i JSON-kroppen och `vehicle` (inte `force_data_json`).
