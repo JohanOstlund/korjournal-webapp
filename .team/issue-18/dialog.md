@@ -16,3 +16,9 @@ Beslut (vad och varför):
 Antaganden (människan bekräftar i efterhand):
 - Sparade tider är UTC. Resor sparade med tidszonsoffset före issue-14 kan ha lokal tid; de ändras inte av den här sprinten.
 - Alla användare deklarerar i Sverige.
+
+## Paketet (facilitator)
+#23 tas inte med (PO och arkitekt överens): den gäller dokumentation för HA, token och resor, inte exportkoden. Raden `paket=` är borttagen ur registreringen.
+
+## Runda 1 (facilitator)
+Arkitekt och testare har lämnat design.md och risks.md. Frågorna F1-F7 och arkitektens frågor går till PO och testare.

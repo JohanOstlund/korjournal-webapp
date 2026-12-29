@@ -11,6 +11,9 @@ Tracker: lokal, `.scratch/issue-18/` (repot har ingen `docs/agents/issue-tracker
 ## Roster
 | Roll | Agent-id |
 |---|---|
+| po | a390f605895f47904 |
+| architect | a98f7f047e080b125 |
+| tester | af5bc3d6777e7077c |
 
 ## Körningar
 - id 94bbf527, startad 2026-12-29
@@ -22,3 +25,4 @@ Tracker: lokal, `.scratch/issue-18/` (repot har ingen `docs/agents/issue-tracker
 
 ## Läge
 - förberedd: branch och teamyta skapade
+- runda 1: design.md, risks.md, beslutsträd; paket #23 nej
