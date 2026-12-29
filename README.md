@@ -284,6 +284,13 @@ Skapas med `POST /auth/tokens` (`{"name": "...", "expires_days": 90}`, utan `exp
 går den aldrig ut; annars minst 1). Klartexten lämnas bara en gång, i svarshuvudet `X-Plain-API-Token`, och
 används sedan som `Bearer`. `GET /auth/tokens` listar och `DELETE /auth/tokens/{id}` återkallar.
 Att skapa och återkalla kräver inloggning; en API-token får `403`.
+`expires_days` får vara högst 36500, `name` och `scope` högst 100 tecken, annars `422`.
+
+### Användarnamn och lösenord
+
+Ett användarnamn får vara högst 190 tecken (`422`). Ett nytt lösenord ska vara minst 8 tecken och
+högst 72 byte i UTF-8 (`å`, `ä` och `ö` tar två byte), annars `400`. Ett längre lösenord som
+sparats tidigare går fortfarande att logga in med; bara de första 72 byten jämförs.
 
 ---
 
@@ -305,6 +312,16 @@ Sluttid före eller lika med starttiden, slutmätarställning under startvärdet
 sträcka ger `400`. `PUT` ersätter hela resan, så utelämnad sträcka räknas om från
 mätarställningarna eller blir tom.
 
+Mätarställningar och sträckor får vara högst 10 000 000 km, och en mätarställning inte negativ.
+Regnr får vara högst 32 tecken, förarens namn 190 och syfte och adresser 10 000. Ett värde utanför
+gränserna, ett tal som inte är ändligt (`NaN`, `Infinity`) eller en tid som inte går att räkna om
+till UTC ger `422`, och inget sparas. Svaret pekar ut fältet men upprepar inte värdet:
+`{"detail": [{"type": "...", "loc": ["body", "purpose"], "msg": "..."}]}`. Sparade värden utanför
+gränserna visas och exporteras som förut, men måste rättas när resan eller mallen sparas om.
+
+Textfälten i en JSON-kropp och parametern `vehicle` får inte innehålla NUL-tecken (`422`).
+Det gäller inte `force_data_json`.
+
 ### Mallar
 
 | Metod | Endpoint | Beskrivning |
@@ -313,6 +330,9 @@ mätarställningarna eller blir tom.
 | `POST` | `/templates` | Skapa mall |
 | `PUT` | `/templates/{id}` | Uppdatera mall |
 | `DELETE` | `/templates/{id}` | Ta bort mall |
+
+Förvald sträcka får vara 0 till 10 000 000 km. Namn och förare får vara högst 190 tecken, regnr 64
+och syfte och adresser 10 000, annars `422`.
 
 ### Export
 
@@ -323,6 +343,7 @@ mätarställningarna eller blir tom.
 
 År och datum i exporten följer svensk tid (`Europe/Stockholm`): en resa som startar 00:30 den
 1 januari hör till det nya året. Utan `year` ger PDF:en innevarande år och CSV:en alla år.
+`year` ska vara 1 till 9998, annars `422`.
 
 ### Admin
 
@@ -343,6 +364,15 @@ mätarställningarna eller blir tom.
 
 De två `POST`-anropen kräver en JSON-kropp, minst `{}`.
 
+I `PUT /settings` får entitet, force-domän och force-tjänst vara högst 255 tecken, regnr 64 och
+adress och token 10 000, annars `422`. Regnr sparas med versaler och får även då vara högst 64
+tecken, annars `400`. `force_data_json` får som JSON vara högst 10 000 tecken, inte nästlad hur
+djupt som helst och inte innehålla ogiltiga Unicode-tecken, annars `400`.
+
+HA-token får bara innehålla utskrivbar ASCII (blanktecken före och efter en sparad token tas
+bort). Annars svarar API:t `400`, både när den sparas och när den används, även för `HA_TOKEN`.
+`wait_seconds` i force-anropet är 35 om inget anges och får vara 0 till 120, annars `422`.
+
 ### Övrigt
 
 | Metod | Endpoint | Beskrivning |
@@ -356,7 +386,7 @@ De två `POST`-anropen kräver en JSON-kropp, minst `{}`.
 ## Home Assistant (exempel)
 
 Svarar HA inte i tid ger API:t `504`; går HA inte att nå, svarar med fel eller inte med
-ett tal blir det `502`.
+ett tal blir det `502`. Detsamma gäller en mätarställning under 0 eller över 10 000 000 km.
 
 `HA_TOKEN` används bara mot `HA_BASE_URL`. Den som sparar en egen adress under *Inställningar*
 måste också spara en egen token, annars svarar API:t `400`.
@@ -468,7 +498,8 @@ filen mot API:t, så en ändring här eller i API:t kan göra sviten röd.
 - **DB/migration** – ett fel om en kolumn som saknas, eller en varning i loggen om att
   mätarställningar avrundas, betyder att databasen inte är uppgraderad, se
   [Uppgradera](#uppgradera).
-- **HA-integration** – kontrollera `HA_TOKEN` och nätverksåtkomst från API-containern.
+- **HA-integration** – kontrollera token (din egen under *Inställningar*, annars `HA_TOKEN`) och
+  nätverksåtkomst från API-containern.
 
 ---
 
