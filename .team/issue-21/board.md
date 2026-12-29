@@ -16,6 +16,7 @@ Allvar: låg, från ett förslag: kedjan stannar.
 | po | ac7890ed2e4d51ee6 |
 | architect | a776508c420727bfa |
 | tester | a5117bddd62d39215 |
+| developer | ae67d6548b463f8fb |
 
 ## Körningar
 - id 91e9a8e8, startad 2026-12-29
@@ -23,6 +24,7 @@ Allvar: låg, från ett förslag: kedjan stannar.
 ## Läge
 - förberedd: branch och teamyta skapade
 - förfinad: spec och tickets i .scratch/issue-21/ (01, 02)
+- ticket 01: klar
 
 ## Miljö
 - Testcontainrar enligt WORKING_AGREEMENT.md, namn `korjournal-issue21-*`. `korjournal-*`-containrar i drift rörs aldrig, inte heller driftens databas.
