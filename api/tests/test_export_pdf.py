@@ -1,8 +1,10 @@
 """PDF-exporten: lång text finns med och bara en rad som inte ryms på en sida delas,
 och latin, nutida grekiska och kyrilliska går att läsa."""
 import io
+import threading
 import time
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 import pytest
@@ -291,3 +293,48 @@ def test_datum_och_regnr_bryts_inte(anvandare, regnr):
 
     # Tabellraden börjar med datum och regnr; bryts någon av dem blir raden en annan.
     assert ["2025-03-01", regnr] in [rad[:2] for rad in rader], rader
+
+
+# ----- Samtidiga exporter -----
+
+def test_samtidiga_exporter_bygger_inte_samma_typsnitt_samtidigt(monkeypatch):
+    """Undantag från "bara HTTP": kapplöpningen går nästan alltid väl genom API:t.
+
+    Ett TTF-typsnitt delas av alla exporter i processen, och reportlab läser det med en
+    gemensam filposition när delmängden byggs in. Två samtidiga byggen av samma typsnitt
+    ger 500 eller en trasig PDF. Här hålls det första bygget kvar så att det andra hinner fram.
+    """
+    from reportlab.pdfbase.ttfonts import TTFontFace
+
+    from app.pdf import render_journal_pdf
+
+    original = TTFontFace.makeSubset
+    pagar, byggda, vakt, krock = set(), [], threading.Lock(), threading.Event()
+
+    def bevakad(face, subset):
+        with vakt:
+            byggda.append(face)
+            if face in pagar:
+                krock.set()
+            pagar.add(face)
+        try:
+            krock.wait(0.5)
+            return original(face, subset)
+        finally:
+            pagar.discard(face)
+
+    monkeypatch.setattr(TTFontFace, "makeSubset", bevakad)
+    rad = {"datum": "2025-01-01", "regnr": REGNR, "driver": "Åsa", "start_odo": 1, "end_odo": 2, "km": 1,
+           "syfte": NAMN, "tjanst": True, "start_adress": "", "slut_adress": ""}
+    start = threading.Barrier(2)
+
+    def exportera(_):
+        start.wait(10)
+        return render_journal_pdf([rad])
+
+    with ThreadPoolExecutor(2) as pool:
+        jobb = [pool.submit(exportera, i) for i in range(2)]
+
+    assert not krock.is_set(), "två exporter byggde in samma typsnitt samtidigt"
+    assert all(j.result().startswith(b"%PDF") for j in jobb)
+    assert byggda, "inget typsnitt byggdes in: provet bevakar inte längre något"
