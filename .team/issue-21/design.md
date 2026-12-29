@@ -57,7 +57,9 @@ Liberation väljs för att vanliga journaler ser ut precis som förut. Vera, som
 
 - `api/app/fonts/`: `LiberationSans-Regular.ttf`, `LiberationSans-Bold.ttf`, `LICENSE` (OFL kräver att den följer med). Oförändrade filer från utgåva 2.1.5 på github.com/liberationfonts/liberation-fonts.
 - sha256: Regular `76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8`, Bold `788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173`.
-- Registreras en gång när modulen laddas, med sökväg från `Path(__file__)`. Aldrig bara ett filnamn (reportlab letar då även i systemets mappar) och **ingen reserv till Helvetica när filen saknas**. Saknas den startar inte API:t, så felet syns direkt (`ci-smoke.sh`). Samtidig export i 8 trådar gav rätt text.
+- Registreras en gång när modulen laddas, med sökväg från `Path(__file__)`. Aldrig bara ett filnamn (reportlab letar då även i systemets mappar) och **ingen reserv till Helvetica när filen saknas**. Saknas den startar inte API:t, så felet syns direkt (`ci-smoke.sh`).
+- **Inbäddningen görs under ett lås.** Endpointen körs i trådar och det registrerade `TTFont`-objektet delas av alla exporter. `addObjects` läser typsnittsfilen med en gemensam filposition, så samtidiga exporter kunde ge 500 eller ett trasigt typsnitt (7 av 1500 i testarens belastningsprov). `_LockedTTFont` har ett lås som är gemensamt för normal och fet; resten av exporten körs parallellt. Med lås: 1500 av 1500 rätt. Min tidigare kontroll (60 exporter i 8 trådar) var för liten för att visa felet.
+  - Bortvalt: lås runt hela exporten (en lång export skulle stoppa alla andra) och ett typsnitt per export (filen läses om varje gång, och reportlabs register är globalt).
 - `registerFontFamily` behövs, och **alla** `Helvetica` byts: stilar, tabellrubrik och sidnumret i `_page_fn`. Enda undantaget är reserven i beslut 3.
 - En PDF med en resa växer från 3 till 42 kB, 1000 resor från 116 till 155 kB.
 
