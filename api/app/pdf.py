@@ -1,16 +1,33 @@
+import unicodedata
 from io import BytesIO
 from typing import List, Dict, Any
 from collections import defaultdict
+from itertools import groupby
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.lib.units import mm
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, LongTable
 )
 
+
+# Liberation Sans (SIL OFL, se fonts/LICENSE) har samma teckenbredder som Helvetica.
+# Hel sökväg och ingen reserv: saknas filen ska API:t inte starta.
+FONT = "KorjournalSans"
+FONT_BOLD = "KorjournalSans-Bold"
+for _name, _file in ((FONT, "LiberationSans-Regular.ttf"), (FONT_BOLD, "LiberationSans-Bold.ttf")):
+    pdfmetrics.registerFont(TTFont(_name, str(Path(__file__).parent / "fonts" / _file)))
+pdfmetrics.registerFontFamily(FONT, normal=FONT, bold=FONT_BOLD, italic=FONT, boldItalic=FONT_BOLD)
+
+_GLYPHS = pdfmetrics.getFont(FONT).face.charToGlyph
+# Variantväljare och BOM syns inte men blir rutor; hårt bindestreck saknas i typsnittet.
+_REPLACE = str.maketrans({"\ufe0e": None, "\ufe0f": None, "\ufeff": None, "\u2011": "-"})
 
 TOP_MARGIN = 18 * mm
 BOTTOM_MARGIN = 15 * mm
@@ -47,13 +64,22 @@ def _format_bool_tjanst(val):
 
 
 def _text(value) -> str:
-    """Fritext till en Paragraph, som annars tolkar <, > och & som markup."""
-    return escape(str(value or ""))
+    """Fritext till en Paragraph, som annars tolkar <, > och & som markup.
+
+    Tecken som typsnittet saknar skrivs med Helvetica: reportlab väljer då Symbol
+    eller ZapfDingbats, och ■ när inget av dem har tecknet.
+    """
+    text = unicodedata.normalize("NFC", str(value or "")).translate(_REPLACE)
+    parts = []
+    for known, chars in groupby(text, lambda c: ord(c) in _GLYPHS or c.isspace()):
+        part = escape("".join(chars))
+        parts.append(part if known else f'<font name="Helvetica">{part}</font>')
+    return "".join(parts)
 
 
 def _page_fn(canvas, doc):
     canvas.saveState()
-    canvas.setFont("Helvetica", 8)
+    canvas.setFont(FONT, 8)
     w, h = A4
     canvas.drawRightString(w - 15 * mm, 10 * mm, f"Sida {doc.page}")
     canvas.restoreState()
@@ -87,13 +113,13 @@ def render_journal_pdf(rows: List[Dict[str, Any]]) -> bytes:
     )
 
     styles = getSampleStyleSheet()
-    styles.add(ParagraphStyle(name="TitleSE", fontName="Helvetica-Bold", fontSize=16, leading=20, spaceAfter=6))
-    styles.add(ParagraphStyle(name="SubtitleSE", fontName="Helvetica", fontSize=9, leading=12, textColor=colors.grey))
-    styles.add(ParagraphStyle(name="Cell", fontName="Helvetica", fontSize=9, leading=12, wordWrap="CJK"))
-    styles.add(ParagraphStyle(name="CellSmallGrey", fontName="Helvetica", fontSize=8, leading=10, textColor=colors.grey, wordWrap="CJK"))
-    styles.add(ParagraphStyle(name="MonthHeader", fontName="Helvetica-Bold", fontSize=12, leading=14, spaceBefore=6, spaceAfter=3))
-    styles.add(ParagraphStyle(name="SumLabel", fontName="Helvetica-Bold", fontSize=9, leading=12))
-    styles.add(ParagraphStyle(name="SumValue", fontName="Helvetica-Bold", fontSize=10, leading=12, alignment=2))  # right
+    styles.add(ParagraphStyle(name="TitleSE", fontName=FONT_BOLD, fontSize=16, leading=20, spaceAfter=6))
+    styles.add(ParagraphStyle(name="SubtitleSE", fontName=FONT, fontSize=9, leading=12, textColor=colors.grey))
+    styles.add(ParagraphStyle(name="Cell", fontName=FONT, fontSize=9, leading=12, wordWrap="CJK"))
+    styles.add(ParagraphStyle(name="CellSmallGrey", fontName=FONT, fontSize=8, leading=10, textColor=colors.grey, wordWrap="CJK"))
+    styles.add(ParagraphStyle(name="MonthHeader", fontName=FONT_BOLD, fontSize=12, leading=14, spaceBefore=6, spaceAfter=3))
+    styles.add(ParagraphStyle(name="SumLabel", fontName=FONT_BOLD, fontSize=9, leading=12))
+    styles.add(ParagraphStyle(name="SumValue", fontName=FONT_BOLD, fontSize=10, leading=12, alignment=2))  # right
 
     story = []
 
@@ -175,7 +201,7 @@ def render_journal_pdf(rows: List[Dict[str, Any]]) -> bytes:
         # LongTable för månaden
         tbl = _TripTable(data, colWidths=col_widths, repeatRows=1, splitByRow=1)
         tbl.setStyle(TableStyle([
-            ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 9),
+            ("FONT", (0, 0), (-1, 0), FONT_BOLD, 9),
             ("ALIGN", (0, 0), (-1, 0), "LEFT"),
             ("TEXTCOLOR", (0, 0), (-1, 0), colors.black),
             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EEEEEE")),

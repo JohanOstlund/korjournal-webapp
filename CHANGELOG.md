@@ -80,6 +80,10 @@ All notable changes to this project will be documented in this file.
 - **PDF-exporten går att hämta även med mycket lång text.** En enda resa med
   syfte eller adresser som inte rymdes på en sida gav `500` för hela året. Den
   resan fortsätter nu på nästa sida, och sparade resor behöver inte kortas.
+- **Latin, nutida grekiska och kyrilliska går att läsa i PDF-exporten.** Till
+  exempel Ł och ź blev svarta rutor. PDF:en använder nu det medföljande
+  typsnittet Liberation Sans (SIL OFL 1.1). Emoji och kinesiska blir
+  fortfarande rutor. **API-imagen måste byggas om och driftsättas.**
 
 ### Notes
 - En ny export kan skilja sig från en tidigare hämtad för resor nära midnatt.

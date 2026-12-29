@@ -4,18 +4,31 @@
 
 **Blocked by:** 01
 
-**Status:** öppen
+**Status:** klar
 
-- [ ] `Łódź`, `Źródlana`, `Plzeň`, `Šiauliai`, `Rīga`, `Θεσσαλονίκη`, `Київ` i syfte, förare, adresser och regnr går att läsa.
-- [ ] `o` följt av U+0301 går att läsa som `ó`.
-- [ ] `✓ ★ ☎ ①` går att läsa ur textutdraget, som i dag (inga tomma rutor eller NUL). Vinkelparenteserna U+2329/232A får bli `■`.
-- [ ] Emoji, kinesisk och arabisk text: 200, `■` för varje sådant tecken (inget NUL), övrig text oförändrad.
-- [ ] `2025-03-01`, `ABC123` och `MMM99M` står var för sig hela på en rad.
-- [ ] Typsnittet är inbäddat i PDF:en; för text utan reservtecken (`■` eller symboler) används inget annat.
-- [ ] Byggd API-image: PDF med `Łódź` ger 200, namnet går att läsa och glyferna är riktiga (glyfprov i egen miljö, inget nytt beroende i repot).
-- [ ] Typsnittets licens följer med i repot och imagen.
-- [ ] Testerna från 01 och befintliga exportprov gröna.
-- [ ] CHANGELOG: en rad under Unreleased / Fixed.
+- [x] `Łódź`, `Źródlana`, `Plzeň`, `Šiauliai`, `Rīga`, `Θεσσαλονίκη`, `Київ` i syfte, förare, adresser och regnr går att läsa.
+- [x] `o` följt av U+0301 går att läsa som `ó`.
+- [x] `✓ ★ ☎ ①` går att läsa ur textutdraget, som i dag (inga tomma rutor eller NUL). Vinkelparenteserna U+2329/232A får bli `■`.
+- [x] Emoji, kinesisk och arabisk text: 200, `■` för varje sådant tecken (inget NUL), övrig text oförändrad.
+- [x] `2025-03-01`, `ABC123` och `MMM99M` står var för sig hela på en rad.
+- [x] Typsnittet är inbäddat i PDF:en; för text utan reservtecken (`■` eller symboler) används inget annat.
+- [x] Byggd API-image: PDF med `Łódź` ger 200, namnet går att läsa och glyferna är riktiga (glyfprov i egen miljö, inget nytt beroende i repot).
+- [x] Typsnittets licens följer med i repot och imagen.
+- [x] Testerna från 01 och befintliga exportprov gröna.
+- [x] CHANGELOG: en rad under Unreleased / Fixed.
+
+Dokument: CHANGELOG (`Fixed`), `api/app/fonts/LICENSE` följer med typsnitten. README och agentinstruktionerna: inget ändrat, de säger inget om typsnitt eller tecken i PDF:en; README lämnas dessutom orörd enligt designen (PR #32).
+
+## Typsnittets källa
+
+`LiberationSans-Regular.ttf`, `LiberationSans-Bold.ttf` och `LICENSE` (SIL OFL 1.1) oförändrade ur `liberation-fonts-ttf-2.1.5.tar.gz`, den officiella utgåvan på github.com/liberationfonts/liberation-fonts (`/files/7261482/`).
+- arkiv: `7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0`
+- Regular: `76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8` (som i `design.md`)
+- Bold: `788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173` (som i `design.md`)
+
+Debians paket `fonts-liberation` har andra checksummor och används inte.
+
+
 
 ## Acceptanstester (testare)
 
@@ -30,16 +43,27 @@ Commit 51c364f, `api/tests/test_export_pdf.py`.
 ## Manuell checklista (testaren, efter bygget)
 
 Image (CI bygger den inte):
-- [ ] `docker build api` går igenom; `ls /app/app/fonts` i imagen visar Regular, Bold och `LICENSE`.
-- [ ] Mot byggd image och MariaDB: PDF med `Łódź` i syfte, förare, adresser och regnr ger 200; texten stämmer.
-- [ ] `prov/glyfer.py` på den PDF:en, utan `■` och symboler (fonttools i provets venv): inga saknade glyfer, inget reservtypsnitt.
-- [ ] Mot byggd image: en andra PDF med `✓ ✔ ★ ❤️ ☎ ✈ ① ⇒` går att läsa ur texten.
-- [ ] En tillfällig kopia utan typsnittsfilen: API:t startar inte (ingen tyst reserv till Helvetica).
+- [x] `docker build api` går igenom; `ls /app/app/fonts` i imagen visar Regular, Bold och `LICENSE`.
+- [x] Mot byggd image och MariaDB: PDF med `Łódź` i syfte, förare, adresser och regnr ger 200; texten stämmer.
+- [x] `prov/glyfer.py` på den PDF:en, utan `■` och symboler (fonttools i provets venv): inga saknade glyfer, inget reservtypsnitt.
+- [x] Mot byggd image: en andra PDF med `✓ ✔ ★ ❤️ ☎ ✈ ① ⇒` går att läsa ur texten.
+- [x] En tillfällig kopia utan typsnittsfilen: API:t startar inte (ingen tyst reserv till Helvetica).
 
 Licens och filer:
-- [ ] `LICENSE` är SIL OFL 1.1, oförändrad från utgåva 2.1.5, och incheckad bredvid typsnitten.
-- [ ] sha256 för de incheckade TTF-filerna stämmer med `design.md`.
+- [x] `LICENSE` är SIL OFL 1.1, oförändrad från utgåva 2.1.5, och incheckad bredvid typsnitten.
+- [x] sha256 för de incheckade TTF-filerna stämmer med `design.md`.
 
 Oförändrat utseende:
-- [ ] Samma journal (cirka 300 resor) före och efter: samma sidantal och samma text per sida.
-- [ ] `prov/radbryt.py` utan undantag, tappad text eller delad vanlig resa.
+- [x] Samma journal (cirka 300 resor) före och efter: samma sidantal och samma text per sida.
+- [x] `prov/radbryt.py` utan undantag, tappad text eller delad vanlig resa.
+
+## Verifiering (utvecklare)
+
+Samma träd som committen med typsnittet. Python 3.13 lokalt, 3.12 i imagen.
+- `scripts/test-api.sh`: 263 gröna. `ci-smoke.sh`: OK (ledig port, MariaDB 11).
+- Imagen: bygger; `/app/app/fonts` har Regular, Bold och `LICENSE`. `Łódź` m.fl. i syfte, förare, adresser och regnr: 200, texten stämmer, inga saknade glyfer enligt `prov/glyfer.py`. Symbolraden läses ur en andra PDF.
+- Utan typsnittsfiler (tom tmpfs monterad över `app/fonts` i stället för en kopia utan filen): API:t startar inte, `TTFError` för Regular, exit 1.
+- 300 resor före (26c6ce8) och efter: 35 sidor båda, samma text på varje sida.
+- `prov/radbryt.py`: 63 journaler (tidsbudget), 0 undantag, 0 tappad text, 0 delade vanliga resor. 100 resor à 10 000 tecken: 826 sidor, 9,7 s.
+- Web-jobbet inte kört: `web/` oförändrad.
+
