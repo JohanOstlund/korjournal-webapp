@@ -37,3 +37,21 @@ Vem: den som skriptar mot API:t eller klistrar in fel sak som HA-token. Bättre 
 
 ### #21
 Tas inte med. Annan del av koden (PDF-renderingen, typsnitt och image, inte indatavalideringen), egna vägval (radbrytning eller längdgräns, val och licens för typsnitt) och annan sorts bevis. Det gör PR:en svårare att granska.
+
+## Paketet (facilitator, efter runda 1)
+#21 tas inte med. PO (äger omfattningen) och arkitekten säger nej: annan del av koden (PDF-rendering, typsnitt, imagen) och annat slags bevis. Testaren föreslog ja, eftersom rättningen är liten. #21 ligger kvar i kön.
+Arkitekten rapporterade ett kommando med `docker exec` mot driftens container; behörighetskontrollen stoppade det innan något kördes.
+
+## PO: beslut runda 2
+| Fråga | Beslut |
+|---|---|
+| a, e. Gäller "aldrig 500" all indata av samma slag? | Ja, allt i testarens tabell och arkitektens lista, båda ändar. Strängar får kolumnens längd, lösenord 72 byte |
+| b. Gränser | 0 till 10 000 000 (ersätter mitt 9 999 999; arkitektens `MAX_KM` ändras), även mallen. Ingen årsgräns på resor. Reglerna gäller det som skickas in |
+| c. HA-token | Utskrivbar ASCII, `400` både vid sparning och användning |
+| d. HA-värde, `year`, `wait_seconds` | Råvärde under 0 eller över max ger 502; `-0.0` och 0 godtas. `year` 1-9998, även `year=0` i CSV |
+| f. Lösenord över 72 byte | `400` eller `422` när det sätts |
+| g. Konton med långt lösenord hashat med bcrypt 4 | Tas med i ticket 2. Sprintens utrullning bygger en ny API-image, som annars kan ge bcrypt 5 och stänga ute ett sådant konto. Ändringen är några rader i samma ämne |
+| h. Fritext och `wait_seconds` | Fritext 10 000 tecken. `wait_seconds` 0-120: standard är 35 och anropet väntar redan på Home Assistant utöver det, så 300 köper inget |
+
+Valt bort: #21, webben, `NaN` redan sparat i Postgres, `ADMIN_PASSWORD` över 72 byte vid uppstart (kandidat för backloggen).
+Spec: `.scratch/issue-20/spec.md`. Tickets 01-03, 02 och 03 blockeras av 01.

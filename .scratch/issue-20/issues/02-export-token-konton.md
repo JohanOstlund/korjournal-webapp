@@ -1,0 +1,14 @@
+# 02: Orimliga värden i export, API-token och konton ger 400 eller 422
+
+**What to build:** Ett omöjligt exportår, en orimlig giltighetstid, ett för långt tokennamn, användarnamn eller lösenord ger ett begripligt fel. Konton med ett långt lösenord sedan tidigare kan fortfarande logga in. Se specens Acceptanskriterier 8-13.
+
+**Blocked by:** 01
+
+**Status:** öppen
+
+- [ ] `year` utanför 1-9998 ger `422` i CSV och PDF, även `year=0`.
+- [ ] `expires_days` över 36500 ger `422`.
+- [ ] Tokennamn och `scope` över 100 tecken samt för långt användarnamn ger `422`.
+- [ ] Nytt lösenord över 72 byte ger `400` eller `422`; 72 byte går att logga in med.
+- [ ] Hash gjord av de första 72 byten: inloggning med hela lösenordet ger `200`, fel lösenord `401`.
+- [ ] README och CHANGELOG uppdaterade.
