@@ -29,8 +29,11 @@ All notable changes to this project will be documented in this file.
 - Förra resans start- och slutvärde ligger inte längre kvar i fälten.
 - `12 345` i ett mätarfält sparades som 12.
 - Force-update direkt mot webben (utan nginx) bröts alltid efter 30 sekunder.
-- Felsvar på startsidan visas som text i stället för rå JSON, och ett
-  misslyckat start- eller avslutsanrop säger att resan inte är sparad.
+- Felsvar på startsidan visas som text i stället för rå JSON.
+- Får start eller avslut inget svar, eller ett serverfel (5xx), säger webben att
+  det är osäkert om resan sparades och ber dig ladda om och kontrollera.
+- Mätarfälten är spärrade medan start eller avslut pågår. Byter du resa under
+  tiden visas ett eventuellt fel i en ruta med regnumret.
 - **Mätarställningar från 100 000 km avrundades.** 123456,7 lästes som 123457,
   och sträckan i en avslutad resa kunde bli upp till en kilometer fel. Km-värden
   sparas nu med dubbel precision (bara MariaDB och MySQL var drabbade).
