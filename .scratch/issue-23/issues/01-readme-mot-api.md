@@ -13,3 +13,14 @@ Kriterierna med konkreta värden står i specen, numren hänvisar dit.
 - [ ] Förbättringsdokumentet, exempelskriptet och Postman-samlingen borttagna (7)
 - [ ] CHANGELOG-rad under `[Unreleased]`
 - [ ] CI-jobben `api` och `web` gröna
+
+## Manuell checklista (testaren)
+
+Det `api/tests/test_readme.py` inte visar. Kontrolleras en gång, på den commit som ska granskas.
+
+- [ ] (7) `ls IMPROVEMENTS.md scripts/populate_trips.sh postman` finner inget, och `git grep -niI 'IMPROVEMENTS\|populate_trips\|postman' -- ':!.team' ':!.scratch' ':!CHANGELOG.md'` är tom
+- [ ] (8) `grep -n ACCESS_PEOPLE README.md` träffar; `grep -nwE 'PEOPLE|CORS_ORIGINS' README.md` är tom
+- [ ] Inventeringens rader utan kriterium: JSON-kroppen nämns för HA-anropen, gränsen 500 för `GET /trips`, sessionstidens förval, SQLite-datan försvinner vid `docker compose down`, kolumnskriptet gäller bara MariaDB, versionslistan ersatt av länk till `CHANGELOG.md` (länken går till en fil som finns)
+- [ ] Bara platshållare i diffen: ingen riktig token, adress, IP, regnr eller enhets-id
+- [ ] Exporttabellen, felsökningsraderna om HA-integration och PDF samt `conftest.py` är orörda (så länge PR #28 är öppen)
+- Provas inte: att Home Assistant tolkar YAML-exemplet som dokumentationen säger (antagande i specen)
