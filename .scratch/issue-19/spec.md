@@ -32,7 +32,7 @@ Bil ABC123, kopplingen gäller den bilen om inget annat står.
 - **Inte inställt:** Given ingen HA-inställning, when föraren trycker Starta med tomt fält, then finns ingen ny resa och webben säger `Home Assistant är inte fullständigt inställt`, inte den engelska texten.
 - **Annan bil:** Given kopplingen på ABC123 och en resa med XYZ789, when fältet är tomt, then stoppas start och avslut med samma text som i dag.
 - **Utväg:** Given en pågående resa och HA-fel, when föraren under Redigera sätter Sluttid och sparar, then är resan avslutad utan slutvärde.
-- **Sparat slutvärde:** Given en pågående resa med start 12345,6 och redan sparat slutvärde 12350, when föraren trycker Avsluta med tomt fält, then avslutas den med 12350 (4,4 km) och HA frågas inte.
+- **Sparat slutvärde:** Given en pågående resa med start 12345,6 och redan sparat slutvärde 12350, when föraren trycker Avsluta med tomt fält, then avslutas den med 12350 (4,4 km) och HA frågas inte. Det gäller även en annan bil än den kopplade: den resan stoppas inte.
 - **Två resor i följd:** Given att en resa startats med ifyllt `12345,6` och avslutats med `12358,1`, when sidan inte laddats om, then är båda fälten tomma, och nästa Starta hämtar från HA.
 - **Byte av resa:** Given ett ifyllt slutfält för ABC123, when bilfiltret byts så att en annan pågående resa visas, then är slutfältet tomt och inget gammalt felbesked visas.
 - **Kortet för pågående resa** visar bara resans sparade startvärde; saknas det visas `–`.
@@ -69,6 +69,7 @@ Bil ABC123, kopplingen gäller den bilen om inget annat står.
 
 - HA svarar med ett gammalt värde (resan kan få 0 km).
 - nginx-grindens tidsgräns (60 s): kräver driftsättning av nginx. Tas som förslag vid avslutningen.
+- Ett startvärde som skrivits innan bilen byts (även via mall) ligger kvar i fältet. Det syns innan resan startas.
 - #20 och #21. Utgången session (backlogg issue-15).
 
 ## Further Notes

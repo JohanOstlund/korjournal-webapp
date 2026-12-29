@@ -30,3 +30,8 @@ PO och arkitekt: nej till #20 (API-validering) och #21 (PDF). Testaren föreslog
 - nginx-grinden (`proxy_read_timeout`) ingår inte: kräver driftsättning med sudo, och felet ger ett gammalt värde, inte en resa utan värde. Förslag vid avslutningen (allvar medel, obekräftat hur ofta force tar över 60 s).
 
 Spec och tickets: `.scratch/issue-19/`.
+
+## po: svar till testaren
+
+- Sparat slutvärde avslutar resan även för annan bil än den kopplade. Inskrivet i kriteriet.
+- R13 (startvärde kvar vid bilbyte): accepteras, värdet syns i fältet. Att tömma vid bilbyte skulle radera det föraren skrivit före regnumret.
