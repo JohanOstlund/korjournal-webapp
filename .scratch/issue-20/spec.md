@@ -22,6 +22,8 @@ API:t avvisar värdet med `400` eller `422`, säger vad som är fel och sparar i
 ## Implementation Decisions
 
 - Regeln är "aldrig 500" för all indata av samma slag som issuets exempel, i båda ändar av värdemängden.
+- Strängar med NUL-tecken avvisas med `422` i alla indatamodeller (PostgreSQL kan inte spara dem).
+- Att ge en mall samma namn som en annan ger `400` även när namnet är tomt.
 - `422` för regler i indatamodellerna och frågeparametrarna, `400` för regler i koden. Befintliga `400` i resevalideringen ligger kvar (även negativ sträcka).
 - Valideringsfel behåller formen `{"detail": [{"type", "loc", "msg"}]}`, men ekar inte det avvisade värdet. Utan det blir felsvaret för `nan` självt en `500`, och inklistrade hemligheter ekas inte.
 - Mätarställning 0 till 10 000 000 km, även i start, avslut och ny eller ändrad resa. Sträcka, även mallens förvalda, högst 10 000 000 och inte negativ. Endast ändliga tal.
@@ -64,13 +66,15 @@ Export, API-token och konton
 13. Given ett konto vars sparade hash gjorts av de första 72 byten i ett 80 tecken långt lösenord, when användaren loggar in med hela lösenordet, then `200`. Fel lösenord ger `401` som förut.
 
 Home Assistant
-14. Given en HA-token `abcå` eller med typografisk apostrof, radbrytning mitt i eller NUL, when den sparas, then `400`, och den tidigare token ligger kvar.
+14. Given en HA-token `abcå` eller med typografisk apostrof, radbrytning mitt i, when den sparas, then `400`, och den tidigare token ligger kvar. Med NUL: `422`, och den tidigare token ligger kvar.
 15. Given en sådan token redan sparad eller i `HA_TOKEN`, when poll eller force anropas, then `400`, och Home Assistant har inte anropats.
 16. Given att Home Assistant svarar `-1`, `-0.04`, `10000001` eller `1e308`, when poll eller force anropas, then `502` och inget värde. Svaren `0`, `-0.0` och `10000000` ger `200`.
 17. Given `wait_seconds` `-1`, `121` eller ett enormt tal, then `422`, och Home Assistant har inte anropats. `0` godtas.
 18. Given för lång entitet, `ha_vehicle_reg`, force-domän eller force-tjänst, eller HA-URL eller token över 10 000 tecken, when inställningarna sparas, then `422` och inget sparas. Given för stor `force_data_json`, then `400` eller `422`. Given `ha_vehicle_reg` på 64 `ß` (128 tecken som versaler), then `400` eller `422` och inget sparas.
 19. Given `force_data_json` med ett ensamt surrogat i en nyckel eller ett värde, when inställningarna sparas, then `400`, inget sparas och `GET /settings` ger fortsatt `200`.
 20. Given ett ensamt surrogat i användarnamn eller lösenord, when `POST /auth/login` anropas oinloggad, then `422`.
+21. Given en mall med tomt namn, when en annan mall ändras till tomt namn, then `400` "En mall med detta namn finns redan", och mallen är oförändrad.
+22. Given syfte, adress, förare, regnr, mallnamn eller tokennamn med NUL-tecken (`"a\u0000b"`), when det skickas in, then `422` som pekar ut fältet, och inget sparas.
 
 ## Antaganden att verifiera
 

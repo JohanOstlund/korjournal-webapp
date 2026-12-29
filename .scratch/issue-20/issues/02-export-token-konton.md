@@ -1,6 +1,6 @@
 # 02: Orimliga värden i export, API-token och konton ger 400 eller 422
 
-**What to build:** Ett omöjligt exportår, en orimlig giltighetstid, ett för långt tokennamn, användarnamn eller lösenord ger ett begripligt fel. Konton med ett långt lösenord sedan tidigare kan fortfarande logga in. Se specens Acceptanskriterier 8-13.
+**What to build:** Ett omöjligt exportår, en orimlig giltighetstid, ett för långt tokennamn, användarnamn eller lösenord ger ett begripligt fel. Konton med ett långt lösenord sedan tidigare kan fortfarande logga in. Se specens Acceptanskriterier 8-13 och 21-22.
 
 **Blocked by:** 01
 
@@ -13,4 +13,6 @@
 - [ ] Tokennamn och `scope` över 100 tecken samt för långt användarnamn ger `422`.
 - [ ] Nytt lösenord över 72 byte ger `400` eller `422`; 72 byte går att logga in med.
 - [ ] Hash gjord av de första 72 byten: inloggning med hela lösenordet ger `200`, fel lösenord `401`.
+- [ ] Mall ändrad till tomt namn när en annan redan har det: `400`, inte `500`.
+- [ ] NUL-tecken i någon sträng i indatamodellerna (resor, mallar, token, konton, HA): `422`, inget sparat.
 - [ ] README och CHANGELOG uppdaterade.
