@@ -18,3 +18,9 @@ Underlag: `design.md` (444835c) och `risks.md` (3f408a4).
 - Tillagt av po: kombinerande accenter ska gå att läsa (i dag `■` enligt baslinjen).
 - Tester i ny fil `api/tests/test_export_pdf.py` (facilitator), inte i `test_export.py` som `design.md` säger.
 - Fronten är tom. Spec: `.scratch/issue-21/spec.md`.
+
+## Arkitekten svarar testaren (runda 1)
+- **Image och typsnitt:** ja. Filen i `api/app/fonts/`, sökväg från modulen, ingen reserv till Helvetica, och export mot byggd image med glyfkontroll.
+- **Söm:** ja till HTTP-exporten och inga enhetstester mot `pdf.py`. Nej till `fonttools` i `requirements-dev.txt`: ett saknat tecken syns redan i textutdraget (`■` eller NUL), och inbäddningen syns med pypdf. `prov/glyfer.py` används i imageprovet med egen miljö.
+- **Svepet:** stämmer med underklassen. Inga ord borta, och tiden växer snabbare än längden för en enskild rad.
+- **Typsnitt:** Liberation Sans i stället för DejaVu. R7 (bredare text) faller, eftersom bredderna är som Helvetica.

@@ -11,7 +11,7 @@ All kod hör hemma i `api/app/pdf.py`. Datamodell, migreringar, endpoint, webb, 
 |---|---|
 | A. `splitInRow=1` på `LongTable` | Inga fel, ingen text tappad. Men en **vanlig** kort rad som är först i sin månad kan delas mitt i när månaden börjar längst ned på en sida (återgång från 1.5.0 i CHANGELOG) |
 | **B. Liten underklass av `LongTable` (valt)** | Som A, men en rad som ryms på en sida delas aldrig |
-| C. Längdgräns på fritext | Hjälper inte sparade rader. Gränsen i dag är cirka 1400 tecken. Avvisat |
+| C. Längdgräns på fritext | Hjälper inte sparade rader. Gränsen i dag är 989 tecken syfte med vanliga ord (`risks.md`). Avvisat |
 | D. Egen uppdelning i fortsättningsrader | Mer kod, ingen vinst för läsaren. Avvisat |
 
 Skiss (`full_height` = `doc.height` minus ramens 12 punkters innermarginal):
@@ -34,8 +34,8 @@ Underklassen skapas om av reportlab med samma konstruktor, så höjden ska vara 
 Mätt med B:
 - 120 lägen (0–23 rader före × fem längder) och 240 längder runt sidgränsen: inga fel, ingen text borta, ingen kort rad delad.
 - 10 000 tecken i syfte och båda adresserna samtidigt: 25 sidor, 2,7 s.
-- 10 000 radbrytningar, eller 10 000 blanksteg: en sida (blanktecken slås ihop, som i dag). `"a\n"` × 5000: 7 sidor (mätt med A).
-- 65 000 tecken (ryms i `TEXT`, kan vara sparat före #20): 53 sidor, 16 s (mätt med A). Tiden växer kvadratiskt med en rads längd men linjärt med antalet rader, cirka 0,4 s per resa med 10 000 tecken.
+- 10 000 radbrytningar, eller 10 000 blanksteg: en sida (blanktecken slås ihop, som i dag). `"a\n"` × 5000: 7 sidor.
+- 65 000 tecken (ryms i `TEXT`, kan vara sparat före #20): 53 sidor, 12 s. Tiden växer kvadratiskt med en rads längd men linjärt med antalet rader, 0,1–0,4 s per resa med 10 000 tecken (100 sådana resor: 810 sidor, 9 s). Underklassen är inte långsammare än A i testarens svep.
 - 1000 vanliga resor: 60 sidor, cirka 1 s, som i dag.
 
 Känt utseende: tabellrubriken upprepas mitt på sidan ovanför den långa raden, och fortsättningen på nästa sida har tomma celler i övriga kolumner. Accepteras.
@@ -44,7 +44,7 @@ Känt utseende: tabellrubriken upprepas mitt på sidan ovanför den långa raden
 | | Liberation Sans 2.1.5 | DejaVu Sans 2.37 |
 |---|---|---|
 | Bredd | samma som Helvetica: 300 resor gav **samma text och sidindelning** | bredare: annan sidindelning, `Mätarställning start` blir 102 pt i en cell på 77 (i dag 83) |
-| Tecken | hela Latin Extended A/B, vietnamesiska, kyrilliska, hebreiska, nästan all grekiska | dessutom arabiska (utan rätt formning), `✓` och fler symboler |
+| Tecken | all latin till U+024F, vietnamesiska, polytonisk grekiska, kyrilliska och hebreiska, i både normal och fet. Saknas: 8 arkaiska grekiska tecken, 24 i kyrilliskans tillägg (U+0500–052F), 9 i U+1E00–1EFF | dessutom arabiska (utan rätt formning), `✓` och fler symboler |
 | Emoji, kinesiska | nej | nej (några äldre symboler finns, som `☺`) |
 | Storlek normal + fet | 825 kB (424 kB packat) | 1 463 kB |
 | Licens | SIL OFL 1.1 | Bitstream Vera, fri |
@@ -55,7 +55,7 @@ Liberation väljs för att vanliga journaler ser ut precis som förut. Vera, som
 
 - `api/app/fonts/`: `LiberationSans-Regular.ttf`, `LiberationSans-Bold.ttf`, `LICENSE` (OFL kräver att den följer med). Oförändrade filer från utgåva 2.1.5 på github.com/liberationfonts/liberation-fonts.
 - sha256: Regular `76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8`, Bold `788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173`.
-- Registreras en gång när modulen laddas, med sökväg från `Path(__file__)`. Saknas filen startar inte API:t, så felet syns direkt (`ci-smoke.sh`). Samtidig export i 8 trådar gav rätt text.
+- Registreras en gång när modulen laddas, med sökväg från `Path(__file__)`. Aldrig bara ett filnamn (reportlab letar då även i systemets mappar) och **ingen reserv till Helvetica**. Saknas filen startar inte API:t, så felet syns direkt (`ci-smoke.sh`). Samtidig export i 8 trådar gav rätt text.
 - `registerFontFamily` behövs, och **alla** `Helvetica` byts: stilar, tabellrubrik och sidnumret i `_page_fn`.
 - En PDF med en resa växer från 3 till 42 kB, 1000 resor från 116 till 155 kB.
 
@@ -63,11 +63,15 @@ Liberation väljs för att vanliga journaler ser ut precis som förut. Vera, som
 Utan åtgärd blir de en tom ruta som ger ett NUL-tecken när texten kopieras. `_text()` byter därför tecken som saknas i `face.charToGlyph` mot `■` (blanktecken lämnas). Bytet görs före `escape`. Emoji visas alltså inte; det skulle kräva ett färgtypsnitt som reportlab inte stöder.
 
 ## Sömmar
-En befintlig: `GET /exports/journal.pdf`, läst med `api/tests/pdftext.py`, i `api/tests/test_export.py`. Den räcker för allt, även sparade långa rader. Ingen ny söm; `_TripTable` och typsnittet är interna.
+En befintlig: `GET /exports/journal.pdf`, läst med `api/tests/pdftext.py`, i en egen testfil under `api/tests/`. Den räcker för allt, även sparade långa rader. Ingen ny söm; `_TripTable` och typsnittet är interna.
 
 `render_journal_pdf(rows)` är ett internt anrop som får användas för svepet över sidlägen, om testaren tycker att det blir för långsamt genom API:t. `pdf_text` lägger blanksteg mellan sidor; jämför med `utan_blanksteg`.
 
-Imagen: bygg och hämta en PDF en gång, eftersom CI inte bygger den.
+Inga enhetstester mot `pdf.py` i repots svit.
+
+**Inget nytt testberoende.** `fonttools` behövs inte i `requirements-dev.txt`: med beslut 3 blir ett saknat tecken `■` i utdraget, och utan det NUL, så ordagrann text räcker som bevis. Att typsnittet är inbäddat syns med pypdf (`/FontFile2` i sidans typsnitt). Testarens `prov/glyfer.py` används i provet mot byggd image, med `fonttools` i provets egen miljö. Den ser inte `■` som ett fel, så provet jämför även texten.
+
+Imagen: bygg, exportera en PDF med "Łódź" i alla fritextfält och kontrollera glyferna, eftersom CI inte bygger den.
 
 ## Verifiering
 `ci.yml` saknar `paths`, så båda jobben körs alltid. Kommandona i `board.md` stämmer med filen:
@@ -76,7 +80,7 @@ Imagen: bygg och hämta en PDF en gång, eftersom CI inte bygger den.
 - Utöver CI: `docker build api`. `docker-publish` körs bara på taggar.
 
 ## PR #32 (`team/issue-20`)
-- Båda rör: `api/tests/test_export.py` och `CHANGELOG.md` ("Fixed" under Unreleased). Lägg nya tester sist i filen och CHANGELOG-raden sist i avsnittet, inte bredvid #32:s rader. Troligen enkla konflikter.
+- Båda rör: `CHANGELOG.md` ("Fixed" under Unreleased). Nya tester läggs i en egen fil (testarens R10), så bara CHANGELOG återstår som konflikt. Lägg raden sist i avsnittet.
 - `api/app/main.py` och `README.md` rörs av #32 och ska inte röras här.
 - Beroende: inget. #32 begränsar ny fritext till 10 000 tecken. Utan den finns ingen gräns, och testerna får inte förutsätta någon.
 
