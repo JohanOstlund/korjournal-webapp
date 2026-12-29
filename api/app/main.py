@@ -18,6 +18,7 @@ from fastapi import FastAPI, Depends, Query, Response, HTTPException, Request, A
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import Double, and_, inspect, or_, text
@@ -151,6 +152,13 @@ limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    """422 utan det avvisade värdet: nan och ensamma surrogat går inte att skriva som JSON,
+    och inklistrade hemligheter ska inte ekas tillbaka."""
+    detail = [{k: fel[k] for k in ("type", "loc", "msg")} for fel in exc.errors()]
+    return JSONResponse({"detail": detail}, status_code=422)
+
 # CORS – wildcard ("*") fungerar inte med credentials, så default till localhost
 origins = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:3001").split(",")
 app.add_middleware(
@@ -232,7 +240,7 @@ def get_ha_config(db: Session, user: User):
     base = own_base or global_base
     token = h.token if h else None
     if not token and base == global_base:
-        token = os.getenv("HA_TOKEN")
+        token = (os.getenv("HA_TOKEN") or "").strip()
     entity = h.odometer_entity if h and h.odometer_entity else os.getenv("HA_ODOMETER_ENTITY")
 
     domain = h.force_domain if h and h.force_domain else ENV_HA_FORCE_DOMAIN
@@ -246,6 +254,26 @@ def get_ha_config(db: Session, user: User):
         except Exception:
             data_json = None
     return base, token, entity, domain, service, data_json
+
+def ensure_ha_token_usable(token: str) -> None:
+    """Token går i ett HTTP-huvud. Felet får aldrig innehålla token."""
+    if not (token.isascii() and token.isprintable()):
+        raise HTTPException(400, "HA-token innehåller otillåtna tecken (bara utskrivbar ASCII går)")
+
+def serialize_force_data(data: dict) -> str:
+    """force_data_json som den sparas. Typerna för indata når inte inuti en dict."""
+    serialized = json.dumps(data, ensure_ascii=False)
+    try:
+        serialized.encode("utf-8")
+    except UnicodeEncodeError:
+        raise HTTPException(400, "force_data_json innehåller ogiltiga tecken")
+    if len(serialized) > MAX_TEXT:
+        raise HTTPException(400, f"force_data_json får vara högst {MAX_TEXT} tecken")
+    try:
+        SettingsOut(force_data_json=data).model_dump_json()  # GET /settings ska kunna lämna den
+    except ValueError:
+        raise HTTPException(400, "force_data_json är för djupt nästlad")
+    return serialized
 
 def ha_locked_vehicle(db: Session, user: User) -> Optional[str]:
     """Regnr som användarens HA-koppling gäller, eller None för alla fordon."""
@@ -312,12 +340,40 @@ def validate_trip(started_at: datetime, ended_at: Optional[datetime],
         raise HTTPException(400, "Sträckan kan inte vara negativ")
     # ===== Protected Router =====
 protected = APIRouter(dependencies=[Depends(get_current_user)])
+# ===== Gemensamma indatatyper =====
+MAX_KM = 10_000_000
+# Mätarställning, och mallens förvalda sträcka.
+Km = Annotated[float, Field(ge=0, le=MAX_KM, allow_inf_nan=False)]
+# En resas sträcka: negativ nekas av validate_trip med 400.
+TripKm = Annotated[float, Field(le=MAX_KM, allow_inf_nan=False)]
+
+def reject_nul(value: str) -> str:
+    """PostgreSQL kan inte spara NUL-tecken i text."""
+    if "\x00" in value:
+        raise ValueError("Texten får inte innehålla NUL-tecken")
+    return value
+
+def input_text(max_length: int):
+    """Strängtypen i alla indatamodeller, aldrig ren str: utan max_length
+    släpper Pydantic igenom ensamma surrogat."""
+    return Annotated[str, Field(max_length=max_length), AfterValidator(reject_nul)]
+
+MAX_TEXT = 10_000
+FreeText = input_text(MAX_TEXT)
+
+def column_text(column):
+    """Text som sparas i en kolumn med fast bredd får högst kolumnens längd."""
+    return input_text(column.type.length)
+
+RegNo = column_text(Vehicle.reg_no)
+DriverName = column_text(Trip.driver_name)
+
 # ===== Bearer Token =======
 
 class CreateTokenIn(BaseModel):
-    name: str
-    scope: Optional[str] = "full"
-    expires_days: Optional[int] = Field(None, ge=1)  # None = aldrig (rekommenderas ej)
+    name: column_text(APIToken.name)
+    scope: Optional[column_text(APIToken.scope)] = "full"
+    expires_days: Optional[int] = Field(None, ge=1, le=36500)  # None = aldrig (rekommenderas ej)
 
 class TokenOut(BaseModel):
     id: int
@@ -376,7 +432,14 @@ def to_naive_utc(value: datetime) -> datetime:
         return value
     return value.astimezone(timezone.utc).replace(tzinfo=None)
 
-UtcDateTime = Annotated[datetime, AfterValidator(to_naive_utc)]
+def input_to_naive_utc(value: datetime) -> datetime:
+    """to_naive_utc för indata: en tid som hamnar utanför kalendern i UTC blir ett valideringsfel."""
+    try:
+        return to_naive_utc(value)
+    except OverflowError:
+        raise ValueError("Tidpunkten går inte att räkna om till UTC")
+
+UtcDateTime = Annotated[datetime, AfterValidator(input_to_naive_utc)]
 
 # Journalen är svensk: exportens datum, månad och år räknas i svensk tid (resdatum).
 SWEDISH_TZ = ZoneInfo("Europe/Stockholm")
@@ -397,25 +460,25 @@ def swedish_year_start(year: int) -> datetime:
         return datetime.min
 
 class LoginIn(BaseModel):
-    username: str
-    password: str
+    username: column_text(User.username)
+    password: FreeText
 
 class ChangePasswordIn(BaseModel):
-    current_password: str
-    new_password: str
+    current_password: FreeText
+    new_password: FreeText
 
 class TripIn(BaseModel):
-    vehicle_reg: str
+    vehicle_reg: RegNo
     started_at: UtcDateTime
     ended_at: Optional[UtcDateTime] = None
-    start_odometer_km: Optional[float] = None
-    end_odometer_km: Optional[float] = None
-    distance_km: Optional[float] = None
-    purpose: Optional[str] = None
+    start_odometer_km: Optional[Km] = None
+    end_odometer_km: Optional[Km] = None
+    distance_km: Optional[TripKm] = None
+    purpose: Optional[FreeText] = None
     business: bool = True
-    driver_name: Optional[str] = None
-    start_address: Optional[str] = None
-    end_address: Optional[str] = None
+    driver_name: Optional[DriverName] = None
+    start_address: Optional[FreeText] = None
+    end_address: Optional[FreeText] = None
 
 class TripOut(BaseModel):
     id: int
@@ -435,35 +498,35 @@ class TripOut(BaseModel):
         from_attributes = True
 
 class StartTripIn(BaseModel):
-    vehicle_reg: str
+    vehicle_reg: RegNo
     started_at: Optional[UtcDateTime] = None
-    start_odometer_km: Optional[float] = None
-    purpose: Optional[str] = None
+    start_odometer_km: Optional[Km] = None
+    purpose: Optional[FreeText] = None
     business: bool = True
-    driver_name: Optional[str] = None
-    start_address: Optional[str] = None
-    end_address: Optional[str] = None
+    driver_name: Optional[DriverName] = None
+    start_address: Optional[FreeText] = None
+    end_address: Optional[FreeText] = None
 
 class FinishTripIn(BaseModel):
-    vehicle_reg: Optional[str] = None
+    vehicle_reg: Optional[RegNo] = None
     trip_id: Optional[int] = None
     ended_at: Optional[UtcDateTime] = None
-    end_odometer_km: Optional[float] = None
-    distance_km: Optional[float] = None
-    purpose: Optional[str] = None
+    end_odometer_km: Optional[Km] = None
+    distance_km: Optional[TripKm] = None
+    purpose: Optional[FreeText] = None
     business: Optional[bool] = None
-    driver_name: Optional[str] = None
-    end_address: Optional[str] = None
+    driver_name: Optional[DriverName] = None
+    end_address: Optional[FreeText] = None
 
 class TemplateIn(BaseModel):
-    name: str
-    default_purpose: Optional[str] = None
+    name: column_text(TripTemplate.name)
+    default_purpose: Optional[FreeText] = None
     business: bool = True
-    default_distance_km: Optional[float] = None
-    default_vehicle_reg: Optional[str] = None
-    default_driver_name: Optional[str] = None
-    default_start_address: Optional[str] = None
-    default_end_address: Optional[str] = None
+    default_distance_km: Optional[Km] = None
+    default_vehicle_reg: Optional[column_text(TripTemplate.default_vehicle_reg)] = None
+    default_driver_name: Optional[column_text(TripTemplate.default_driver_name)] = None
+    default_start_address: Optional[FreeText] = None
+    default_end_address: Optional[FreeText] = None
 
 class TemplateOut(BaseModel):
     id: int
@@ -480,8 +543,8 @@ class TemplateOut(BaseModel):
         from_attributes = True
 
 class HAPollIn(BaseModel):
-    vehicle_reg: Optional[str] = None
-    entity_id: Optional[str] = None
+    vehicle_reg: Optional[FreeText] = None
+    entity_id: Optional[FreeText] = None
     at: Optional[datetime] = None
 
 class SettingsOut(BaseModel):
@@ -494,12 +557,12 @@ class SettingsOut(BaseModel):
     force_data_json: Optional[dict] = None
 
 class SettingsIn(BaseModel):
-    ha_base_url: Optional[str] = None
-    ha_odometer_entity: Optional[str] = None
-    ha_vehicle_reg: Optional[str] = None
-    ha_token: Optional[str] = None
-    force_domain: Optional[str] = None
-    force_service: Optional[str] = None
+    ha_base_url: Optional[FreeText] = None
+    ha_odometer_entity: Optional[column_text(HASetting.odometer_entity)] = None
+    ha_vehicle_reg: Optional[column_text(HASetting.vehicle_reg)] = None
+    ha_token: Optional[FreeText] = None
+    force_domain: Optional[column_text(HASetting.force_domain)] = None
+    force_service: Optional[column_text(HASetting.force_service)] = None
     force_data_json: Optional[dict] = None
 
 class UserOut(BaseModel):
@@ -510,8 +573,8 @@ class UserOut(BaseModel):
         from_attributes = True
 
 class CreateUserIn(BaseModel):
-    username: str
-    password: str
+    username: column_text(User.username)
+    password: FreeText
 
 # ===== Open Routes (No Auth) =====
 @app.post("/auth/login")
@@ -569,6 +632,11 @@ def me(user: User = Depends(get_current_user)):
     """Get current user info."""
     return {"username": user.username}
 
+def ensure_password_fits(password: str) -> None:
+    """bcrypt tar högst 72 byte."""
+    if len(password.encode("utf-8")) > 72:
+        raise HTTPException(400, "Lösenordet får vara högst 72 byte (till exempel å, ä och ö tar två)")
+
 @app.post("/auth/change-password")
 def change_password(
     payload: ChangePasswordIn,
@@ -582,6 +650,7 @@ def change_password(
 
     if not payload.new_password or len(payload.new_password) < 8:
         raise HTTPException(400, "Nytt lösenord måste vara minst 8 tecken")
+    ensure_password_fits(payload.new_password)
 
     user.password_hash = hash_password(payload.new_password)
     db.commit()
@@ -601,6 +670,7 @@ def create_user(
 
     if len(payload.password) < 8:
         raise HTTPException(400, "Lösenord måste vara minst 8 tecken")
+    ensure_password_fits(payload.password)
 
     existing = db.query(User).filter(User.username == payload.username).first()
     if existing:
@@ -684,18 +754,27 @@ def get_settings(user: User = Depends(get_current_user), db: Session = Depends(g
 @protected.put("/settings", response_model=SettingsOut)
 def put_settings(payload: SettingsIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Update user-specific HA settings."""
+    # Allt kontrolleras innan något ändras: ett avvisat anrop sparar ingenting.
+    token = (payload.ha_token or "").strip()
+    ensure_ha_token_usable(token)
+    vehicle_reg = (payload.ha_vehicle_reg or "").strip().upper()
+    max_reg = HASetting.vehicle_reg.type.length
+    if len(vehicle_reg) > max_reg:  # versaler kan bli längre än det som skickades, t.ex. ß
+        raise HTTPException(400, f"Regnr får vara högst {max_reg} tecken")
+    force_data = serialize_force_data(payload.force_data_json) if payload.force_data_json else None
+
     h = db.query(HASetting).filter(HASetting.user_id == user.id).first()
     if not h:
         h = HASetting(user_id=user.id)
         db.add(h)
     if payload.ha_base_url is not None: h.base_url = payload.ha_base_url or None
     if payload.ha_odometer_entity is not None: h.odometer_entity = payload.ha_odometer_entity or None
-    if payload.ha_vehicle_reg is not None: h.vehicle_reg = (payload.ha_vehicle_reg or "").strip().upper() or None
+    if payload.ha_vehicle_reg is not None: h.vehicle_reg = vehicle_reg or None
     if payload.force_domain is not None: h.force_domain = payload.force_domain or None
     if payload.force_service is not None: h.force_service = payload.force_service or None
-    if payload.force_data_json is not None: h.force_data_json = json.dumps(payload.force_data_json) if payload.force_data_json else None
-    if payload.ha_token is not None and payload.ha_token.strip():
-        h.token = payload.ha_token.strip()
+    if payload.force_data_json is not None: h.force_data_json = force_data
+    if token:
+        h.token = token
     h.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(h)
@@ -712,7 +791,7 @@ async def ha_request(method: str, url: str, timeout: int, **kwargs) -> httpx.Res
         logger.error(f"HA timed out after {timeout}s")
         raise HTTPException(504, "Home Assistant svarade inte i tid")
     except (httpx.HTTPError, httpx.InvalidURL) as e:
-        logger.error(f"HA unreachable: {e!r}")
+        logger.error(f"HA unreachable: {type(e).__name__}")
         raise HTTPException(502, "Det gick inte att nå Home Assistant")
     if r.status_code not in (200, 201):
         logger.error(f"HA request failed: {r.status_code} - {r.text}")
@@ -726,6 +805,7 @@ async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db:
     base, token, entity, *_ = get_ha_config(db, user)
     if not (base and token and (entity or payload.entity_id)):
         raise HTTPException(400, "HA Base/Token/Entity not configured")
+    ensure_ha_token_usable(token)
     eid = payload.entity_id or entity
     url = f"{base}/api/states/{eid}"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
@@ -733,13 +813,13 @@ async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db:
     r = await ha_request("GET", url, timeout=10, headers=headers)
     try:
         value_km = float(r.json()["state"])
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
         value_km = math.nan
-    if not math.isfinite(value_km):
+    if not 0 <= value_km <= MAX_KM:  # även nan och oändligt
         logger.error(f"HA gave no odometer value: {r.text}")
-        raise HTTPException(502, "Home Assistant gav inget tal som mätarställning")
+        raise HTTPException(502, "Home Assistant gav ingen rimlig mätarställning")
     # En sensor kan ge många decimaler (76543.2109375); ingen mätare har mer än en.
-    value_km = round(value_km, 1)
+    value_km = round(value_km, 1) + 0.0  # -0.0 blir 0.0
     at = datetime.utcnow()
     logger.info(f"HA poll successful for user {user.username}: {value_km} km")
     return {"status": "ok", "value_km": value_km, "entity": eid, "at": at.isoformat()}
@@ -747,7 +827,7 @@ async def ha_poll(payload: HAPollIn, user: User = Depends(get_current_user), db:
 @protected.post("/integrations/home-assistant/force-update-and-poll")
 async def ha_force_update_and_poll(
     payload: HAPollIn,
-    wait_seconds: int = 35,
+    wait_seconds: int = Query(35, ge=0, le=120),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -756,6 +836,7 @@ async def ha_force_update_and_poll(
     base, token, entity, domain, service, data_json = get_ha_config(db, user)
     if not (base and token):
         raise HTTPException(400, "HA Base/Token not configured")
+    ensure_ha_token_usable(token)
     svc_url = f"{base}/api/services/{domain}/{service}"
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
@@ -1029,7 +1110,7 @@ def delete_trip(trip_id: int, user: User = Depends(get_current_user), db: Sessio
 def list_trips(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    vehicle: Optional[str] = Query(None),
+    vehicle: Optional[FreeText] = Query(None),
     include_active: bool = Query(True),
 ):
     """List all trips for current user."""
@@ -1117,8 +1198,10 @@ def update_template(tpl_id: int, payload: TemplateIn, user: User = Depends(get_c
     if not t:
         raise HTTPException(404, "Template not found")
 
-    if payload.name and payload.name != t.name:
-        exists = db.query(TripTemplate).filter(TripTemplate.user_id == user.id, TripTemplate.name == payload.name).first()
+    if payload.name != t.name:
+        # Databasen kan räkna "Kund" och "kund" som samma namn: mallen själv undantas.
+        exists = db.query(TripTemplate).filter(TripTemplate.user_id == user.id, TripTemplate.name == payload.name,
+                                               TripTemplate.id != t.id).first()
         if exists:
             raise HTTPException(400, "En mall med detta namn finns redan")
 
@@ -1163,8 +1246,8 @@ def delete_template(tpl_id: int, user: User = Depends(get_current_user), db: Ses
 def export_csv(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    vehicle: Optional[str] = Query(None),
-    year: Optional[int] = Query(None),
+    vehicle: Optional[FreeText] = Query(None),
+    year: Optional[int] = Query(None, ge=1, le=9998),  # år + 1 ska också gå att räkna med
 ):
     """Export trips as CSV."""
     import csv
@@ -1208,8 +1291,8 @@ def export_csv(
 def export_pdf_endpoint(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    vehicle: Optional[str] = Query(None),
-    year: Optional[int] = Query(None),
+    vehicle: Optional[FreeText] = Query(None),
+    year: Optional[int] = Query(None, ge=1, le=9998),  # år + 1 ska också gå att räkna med
 ):
     """Export trips as PDF – always for a specific year, by default the current one."""
     if year is None:

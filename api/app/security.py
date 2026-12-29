@@ -66,6 +66,8 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     """Verify a password against a bcrypt hash."""
     try:
-        return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
+        # bcrypt 4 läste bara de första 72 byten, bcrypt 5 nekar längre indata.
+        # Kapningen håller hashar av längre lösenord giltiga.
+        return bcrypt.checkpw(password.encode('utf-8')[:72], hashed.encode('utf-8'))
     except Exception:
         return False

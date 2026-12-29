@@ -21,6 +21,30 @@ All notable changes to this project will be documented in this file.
   resans start.
 
 ### Fixed
+- **Orimliga värden i resor och mallar ger `422` i stället för `500`** eller att
+  de sparas. Mätarställning och förvald sträcka ska vara 0 till 10 000 000 km,
+  en resas sträcka högst 10 000 000 km, bara ändliga tal, och texter får en
+  maxlängd (se [README](README.md#resor)). Ett valideringsfel (`422`) har kvar
+  `type`, `loc` och `msg`, men upprepar inte längre det skickade värdet
+  (`input`, `ctx`, `url`). Sparade värden läses och exporteras som förut.
+- **Orimliga värden i export, API-token och konton ger `400` eller `422` i
+  stället för `500`.** Exportens `year` ska vara 1 till 9998 (`year=0` i CSV gav
+  tidigare alla år: utelämna `year` i stället), `expires_days` högst 36500,
+  tokennamn och `scope` högst 100 tecken, användarnamn högst 190. Ett nytt
+  lösenord får vara högst 72 byte; längre lösenord som sparats tidigare går att
+  logga in med. Fälten för Home Assistant har också fått maxlängder, och NUL-tecken
+  nekas i textfälten i en JSON-kropp (inte `force_data_json`) och i parametern
+  `vehicle` (se [README](README.md#autentisering)).
+- **Home Assistant: oanvändbar token och orimliga värden ger ett begripligt
+  fel.** En token med annat än utskrivbar ASCII ger `400` när den sparas och när
+  den används. En mätarställning under 0 eller över 10 000 000 km ger `502`.
+  `wait_seconds` ska vara 0 till 120. I inställningarna får entitet, force-domän
+  och force-tjänst vara högst 255 tecken, regnr 64, adress, token och
+  `force_data_json` 10 000. `HA_TOKEN` trimmas.
+- **En mall kan inte längre ändras till ett tomt namn som en annan mall redan har**
+  (`400` i stället för `500`).
+- **En mall räknas inte längre som sin egen dubblett** när namnet bara byter
+  skiftläge eller blanksteg.
 - **Webben sparar ingen resa utan mätarställning i tysthet.** Gav Home Assistant
   inget värde och fältet var tomt startades eller avslutades resan ändå. Nu
   sparas ingenting: webben visar varför och ber om mätarställningen. En pågående

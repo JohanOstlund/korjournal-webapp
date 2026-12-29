@@ -1,4 +1,8 @@
 """Behörighet: inloggning, adminvägar, att ingen når en annans data, API-token, radera användare."""
+import uuid
+from datetime import datetime, timedelta
+
+import bcrypt
 import pytest
 from sqlalchemy import create_engine, text
 
@@ -305,3 +309,170 @@ def test_api_token_med_giltighet_under_en_dag_avvisas(anvandare, dagar):
 
     assert r.status_code == 422, f"{r.status_code} {r.text}"
     assert ok(anvandare.get("/auth/tokens")).json() == []
+
+
+# ----- Orimliga värden i API-token och konton (issue #20) -----
+
+def tokens(klient):
+    return ok(klient.get("/auth/tokens")).json()
+
+
+def anvandare_i_listan(admin):
+    return ok(admin.get("/admin/users")).json()
+
+
+def nytt_namn(langd=14):
+    return f"u-{uuid.uuid4().hex[:12]}".ljust(langd, "x")
+
+
+def logga_in_status(ny_klient, namn, losenord, vag="/auth/login"):
+    return ny_klient().post(vag, json={"username": namn, "password": losenord}).status_code
+
+
+@pytest.mark.parametrize("dagar", [36501, 3_000_000, 10**20])
+def test_for_lang_giltighetstid_avvisas(anvandare, dagar):
+    r = anvandare.post("/auth/tokens", json={"name": "automation", "expires_days": dagar})
+
+    assert r.status_code == 422, f"{r.status_code} {r.text[:200]}"
+    assert any("expires_days" in fel["loc"] for fel in r.json()["detail"]), r.text
+    assert tokens(anvandare) == []
+
+
+def test_giltighetstid_36500_dagar_godtas(anvandare):
+    r = ok(anvandare.post("/auth/tokens", json={"name": "automation", "expires_days": 36500}))
+
+    kvar = datetime.fromisoformat(r.json()["expires_at"]) - datetime.fromisoformat(r.json()["created_at"])
+    assert abs(kvar - timedelta(days=36500)) < timedelta(minutes=1)
+
+
+@pytest.mark.parametrize("falt", ["name", "scope"])
+@pytest.mark.parametrize("tecken", ["å", "\U0001F697"], ids=["a-ring", "emoji"])
+def test_tokenfalt_far_vara_100_tecken_men_inte_101(anvandare, falt, tecken):
+    r = anvandare.post("/auth/tokens", json={"name": "t", falt: tecken * 101})
+
+    assert r.status_code == 422, f"{r.status_code} {r.text[:200]}"
+    assert any(falt in fel["loc"] for fel in r.json()["detail"]), r.text
+    assert tokens(anvandare) == []
+
+    ok(anvandare.post("/auth/tokens", json={"name": "t", falt: tecken * 100}))
+    [sparad] = tokens(anvandare)
+    assert sparad[falt] == tecken * 100
+
+
+def test_anvandarnamn_far_vara_190_tecken_men_inte_191(admin, ny_klient):
+    namn = nytt_namn(190)
+    fore = anvandare_i_listan(admin)
+
+    r = admin.post("/admin/users", json={"username": namn + "x", "password": LOSENORD})
+
+    assert r.status_code == 422, f"{r.status_code} {r.text[:200]}"
+    assert any("username" in fel["loc"] for fel in r.json()["detail"]), r.text
+    assert anvandare_i_listan(admin) == fore
+
+    ok(admin.post("/admin/users", json={"username": namn, "password": LOSENORD}))
+    assert logga_in_status(ny_klient, namn, LOSENORD) == 200
+
+
+# 72 byte i UTF-8 är bcrypts gräns: ASCII, två byte per tecken och fyra byte per tecken.
+LOSENORD_72_BYTE = ["a" * 72, "å" * 36, "\U0001F697" * 18]
+LOSENORD_OVER_72_BYTE = ["a" * 73, "å" * 37, "\U0001F697" * 18 + "a", "a" * 10_000]
+LANGA_IDS = ["ascii", "a-ring", "emoji"]
+
+
+def begripligt_nekat(r, falt, losenord):
+    assert r.status_code in (400, 422), f"{r.status_code} {r.text[:200]}"
+    detalj = r.json()["detail"]
+    if r.status_code == 400:
+        assert "lösenord" in detalj.lower(), r.text
+    else:
+        assert any(falt in fel["loc"] for fel in detalj), r.text
+    assert losenord not in r.text
+
+
+@pytest.mark.parametrize("losenord", LOSENORD_OVER_72_BYTE, ids=LANGA_IDS + ["10000-tecken"])
+def test_for_langt_losenord_skapar_ingen_anvandare(admin, losenord):
+    fore = anvandare_i_listan(admin)
+
+    r = admin.post("/admin/users", json={"username": nytt_namn(), "password": losenord})
+
+    begripligt_nekat(r, "password", losenord)
+    assert anvandare_i_listan(admin) == fore
+
+
+@pytest.mark.parametrize("losenord", LOSENORD_OVER_72_BYTE, ids=LANGA_IDS + ["10000-tecken"])
+def test_for_langt_losenord_byter_inget(anvandare, ny_klient, losenord):
+    namn = namn_pa(anvandare)
+
+    r = anvandare.post("/auth/change-password", json={"current_password": LOSENORD, "new_password": losenord})
+
+    begripligt_nekat(r, "new_password", losenord)
+    assert logga_in_status(ny_klient, namn, LOSENORD) == 200
+
+
+@pytest.mark.parametrize("losenord", LOSENORD_72_BYTE, ids=LANGA_IDS)
+def test_losenord_pa_72_byte_gar_att_skapa_och_logga_in_med(admin, ny_klient, losenord):
+    namn = nytt_namn()
+
+    ok(admin.post("/admin/users", json={"username": namn, "password": losenord}))
+
+    assert logga_in_status(ny_klient, namn, losenord) == 200
+
+
+@pytest.mark.parametrize("losenord", LOSENORD_72_BYTE, ids=LANGA_IDS)
+def test_losenord_pa_72_byte_gar_att_byta_till_och_logga_in_med(anvandare, ny_klient, losenord):
+    namn = namn_pa(anvandare)
+
+    ok(anvandare.post("/auth/change-password", json={"current_password": LOSENORD, "new_password": losenord}))
+
+    assert logga_in_status(ny_klient, namn, losenord) == 200
+    assert logga_in_status(ny_klient, namn, LOSENORD) == 401
+
+
+def test_losenord_under_8_tecken_avvisas_som_forut(admin, anvandare):
+    fore = anvandare_i_listan(admin)
+
+    svar = [
+        admin.post("/admin/users", json={"username": nytt_namn(), "password": "a" * 7}),
+        anvandare.post("/auth/change-password", json={"current_password": LOSENORD, "new_password": "a" * 7}),
+    ]
+
+    assert [r.status_code for r in svar] == [400, 400], [r.text for r in svar]
+    assert anvandare_i_listan(admin) == fore
+
+
+# Långa lösenord sparade med bcrypt 4, som tyst bara läste de första 72 byten.
+# I det andra går byte 72 mitt i ett å: kapningen ska ske på byte, inte tecken.
+GAMLA_LOSENORD = ["Langt-losen-" + "x" * 68, "a" + "å" * 50]
+
+
+def med_gammal_hash(api, klient, losenord):
+    """Ger användaren den hash som bcrypt 4 hade sparat. API:t kan inte skapa den."""
+    namn = namn_pa(klient)
+    hashad = bcrypt.hashpw(losenord.encode()[:72], bcrypt.gensalt()).decode()
+    motor = create_engine(api.databas_url)
+    with motor.begin() as c:
+        r = c.execute(text("UPDATE users SET password_hash = :h WHERE username = :n"), {"h": hashad, "n": namn})
+        assert r.rowcount == 1
+    motor.dispose()
+    return namn
+
+
+@pytest.mark.parametrize("vag", ["/auth/login", "/auth/token"])
+@pytest.mark.parametrize("losenord", GAMLA_LOSENORD, ids=["ascii", "kapat-mitt-i-a-ring"])
+def test_langt_losenord_sparat_med_aldre_bcrypt_gar_att_logga_in_med(api, anvandare, ny_klient, losenord, vag):
+    namn = med_gammal_hash(api, anvandare, losenord)
+
+    assert logga_in_status(ny_klient, namn, losenord, vag) == 200
+    # Fel redan i början, inom de 72 byten.
+    assert logga_in_status(ny_klient, namn, "F" + losenord[1:], vag) == 401
+    assert logga_in_status(ny_klient, namn, losenord[:20], vag) == 401
+
+
+def test_langt_losenord_sparat_med_aldre_bcrypt_gar_att_byta(api, anvandare, ny_klient):
+    namn = med_gammal_hash(api, anvandare, GAMLA_LOSENORD[0])
+
+    ok(anvandare.post(
+        "/auth/change-password", json={"current_password": GAMLA_LOSENORD[0], "new_password": "Nytt-losen-1"},
+    ))
+
+    assert logga_in_status(ny_klient, namn, "Nytt-losen-1") == 200
