@@ -3,6 +3,7 @@
 Uppdrag: `19 --paket 20,21 --i-bakgrunden`. GitHub-issue #19 "Webben ska inte spara en resa utan mätarställning när Home Assistant inte svarar" (`gh issue view 19`, inga kommentarer). Kandidater i paketet: #20 och #21.
 Branch: `team/issue-19` (worktree `.claude/worktrees/ai-team-issue-19`)
 Tracker: lokal, `.scratch/issue-19/` (repot har ingen `docs/agents/issue-tracker.md`)
+Paket: inget (#20 och #21 prövade av PO och arkitekt och lämnade i kön, se dialog.md)
 Allvar: medel, från ett förslag: kedjan stannar. #20 och #21 kommer också från förslag (låg).
 
 ## Verifiering (alla CI-jobb i `.github/workflows/ci.yml`, inga `paths`-filter)
@@ -12,12 +13,17 @@ Allvar: medel, från ett förslag: kedjan stannar. #20 och #21 kommer också fr�
 ## Roster
 | Roll | Agent-id |
 |---|---|
+| po | abcad42ba1be61d61 |
+| architect | a31f0db724299262f |
+| tester | a9c0914dd189fc2e9 |
 
 ## Körningar
 - id a3ec8d73, startad 2026-12-29
 
 ## Läge
 - förberedd: branch och teamyta skapade
+- förfinad: spec och tickets i .scratch/issue-19/ (01, 02)
+- ticket 01: pågår
 
 ## Miljö
 - Testcontainrar enligt WORKING_AGREEMENT.md, namn `korjournal-issue19-*`. `korjournal-*`-containrar i drift rörs aldrig, inte heller driftens databas.
