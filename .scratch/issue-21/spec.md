@@ -37,6 +37,9 @@ Exempelvärden: regnr `ABC123`, datum i 2025.
 - Given ett syfte med `✓ ★ ☎ ①`, when PDF:en hämtas, then tecknen går att läsa ur texten, som i dag.
 - Given ett syfte med en emoji (till exempel 😀), kinesisk och arabisk text, when PDF:en hämtas, then 200, varje sådant tecken visas som `■` (inte en tom ruta eller NUL vid kopiering) och övrig text är oförändrad.
 
+### Samtidiga exporter
+- Given flera exporter samtidigt, when de körs i samma API-process, then alla ger 200 och en PDF med riktiga tecken.
+
 ### Oförändrat
 - Given en vanlig journal, then datum (`2025-03-01`) och regnr på sex tecken (`ABC123`, `MMM99M`) står var för sig hela på en rad.
 - Befintliga exportprov är gröna: å ä ö, summor, nollvärden, svensk tid och fritext ordagrant.
@@ -53,11 +56,12 @@ Exempelvärden: regnr `ABC123`, datum i 2025.
 - All text i PDF:en, även rubriker och sidnummer, får Liberation Sans (normal och fet), incheckad i repot. Den har samma teckenbredder som dagens typsnitt, så sidindelningen ändras inte.
 - Tecken som Liberation saknar ritas med dagens reserv (Helvetica, som tar Symbol eller ZapfDingbats), annars `■`. Variantväljare (U+FE0E, U+FE0F) och U+FEFF tas bort, hårt bindestreck (U+2011) skrivs som `-`.
 - Reservtecknen bäddas inte in, precis som i dag. Text utan dem ritas bara med inbäddat typsnitt.
+- Typsnittet bäddas in under ett lås, en export i taget; resten av exporten körs parallellt.
 - Bara PDF-genereringen ändras: ingen ändring i endpoint, datamodell, webb, CSV eller beroenden för drift.
 
 ## Testing Decisions
 
-- En befintlig söm: PDF-exporten över HTTP mot en riktig API-process och MariaDB. Testerna prövar vad PDF:en innehåller, inte hur den byggs.
+- En befintlig söm: PDF-exporten över HTTP mot en riktig API-process och MariaDB. Testerna prövar vad PDF:en innehåller, inte hur den byggs. Ett undantag: att typsnittet bäddas in av en tråd i taget prövas direkt mot PDF-genereringen, eftersom felet inte går att framkalla pålitligt över HTTP.
 - Nya tester läggs i en egen testfil för PDF-exporten, så att de inte krockar med PR #32.
 - Tecken bevisas med textutdraget (pypdf): ett saknat tecken syns som `■` eller NUL. Inget nytt testberoende; en separat glyfkontroll körs bara mot byggd image i egen miljö.
 - Testdata skapad via API:t håller sig inom 10 000 tecken per fält och förutsätter ingen gräns i API:t.
@@ -79,4 +83,4 @@ Exempelvärden: regnr `ABC123`, datum i 2025.
 
 ## Further Notes
 
-PR #32 behövs inte för denna ändring och denna inte för den. Väntad konflikt är högst CHANGELOG.
+PR #32 är mergad och inmergad i sprintens branch.

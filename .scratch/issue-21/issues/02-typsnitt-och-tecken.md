@@ -111,3 +111,6 @@ Låset (9960911) och `main` (3770301, PR #32) inmergade. Ur `git archive 5755cd0
 - Belastningsprov, hela PDF:er, 8 trådar: 1600 av 1600 rätt (c655109: 7 fel av 1500).
 - Byggd image mot MariaDB: startar; namnen i alla fält 200 utan saknade glyfer, symboler läsbara, `■` utan NUL; 100 x 2 samtidiga exporter alla 200 med riktiga glyfer; inga spårutskrifter; typsnittsfilernas sha256 oförändrade.
 
+## Godkänd (PO)
+
+Godkänd på `5755cd0`: alla kriterier är belagda av testarens slutverifiering (592 gröna, `ci-smoke.sh`, byggd image mot MariaDB, belastningsprov 1600 av 1600) och granskaren har inget STOPP. CHANGELOG och README stämmer med det användaren märker. Samtidiga exporter, som kom fram i granskningen, är rättade och införda i specen.

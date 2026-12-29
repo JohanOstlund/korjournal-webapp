@@ -32,3 +32,7 @@ Underlag: `design.md` (444835c) och `risks.md` (3f408a4).
 ## Symboler som går att läsa i dag (po, 2026-12-29)
 - Fråga (arkitekt): cirka 225 symboler går att läsa i dag men hade blivit `■` med Liberation. Behålla dem via Helvetica-reserven (`design.md` beslut 3, 9bae630)?
 - Beslut: ja. Att tappa dem vore en försämring, och kostnaden är cirka sex rader. U+2329/232A som `■` accepteras. Inbäddningskravet gäller text utan reservtecken. Spec och ticket 02 uppdaterade.
+
+## Demo och avslut (po, 2026-12-29)
+- Ticket 02 godkänd på `5755cd0`. Spec: kriterium för samtidiga exporter och undantaget i testbesluten.
+- Inga issues. Tre låga rader i `docs/backlog/issue-21.md`. Releasenivå: patch.
