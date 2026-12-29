@@ -230,7 +230,12 @@ export default function Home() {
   const endOdoRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setEndOdo(null); }, [activeTrip?.id]);
-  useEffect(() => { kortRef.current = kortNyckel; setKortFel(null); }, [kortNyckel]);
+  useEffect(() => {
+    kortRef.current = kortNyckel;
+    setKortFel(null);
+    // Lämnar föraren sidan syns inget kort, och ett sent fel ska komma i en ruta.
+    return () => { kortRef.current = ''; };
+  }, [kortNyckel]);
 
   // Fälten är spärrade medan något pågår och går att fokusera först efteråt.
   useEffect(() => {
@@ -355,9 +360,9 @@ export default function Home() {
       const body = { trip_id: activeTrip.id, end_odometer_km: endVal ?? undefined };
       if (!await sparaResa('finish', body, forsok, reg)) return;
       setEndOdo(null);
-      // Ett startsvar som tappats lämnar värdet kvar, fast resan sparades. Har
-      // föraren bytt bil får fältet vara: då kan det vara skrivet för den.
-      if (kortRef.current === forsok) setStartOdo(null);
+      // Ett startsvar som tappats lämnar värdet kvar, fast resan sparades. Fältet
+      // är spärrat under avslutet, så inget nytt kan ha skrivits där.
+      setStartOdo(null);
       await loadTrips();
     } finally { setStopping(false); }
   };

@@ -501,6 +501,51 @@ def tappat_startsvar(p):
     krav(len(nya) == 1 and nya[0]["start_odometer_km"] == 12360.0, f"{nya}")
 
 
+def tappat_startsvar_bilbyte(p):
+    """Som tappat_startsvar, men regnr byts medan avslutet är på väg."""
+    def tappa(r):
+        r.fetch()
+        r.abort()
+
+    p.page.route("**/api/trips/start", tappa)
+    p.oppna()
+    p.startfalt().press_sequentially("12345,6")
+    p.starta()
+    p.page.unroute("**/api/trips/start")
+    p.regnr("XYZ789")
+    p.regnr("ABC123")
+    ko = []
+    p.page.route("**/api/trips/finish", lambda r: ko.append(r))
+    p.slutfalt().press_sequentially("12358,1")
+    p.page.get_by_role("button", name="Avsluta resa").click()
+    p.page.wait_for_timeout(200)
+    p.regnr("DEF456")
+    ko.pop(0).continue_()
+    p.vanta_klart()
+    expect(p.startfalt()).to_have_value("")
+    p.regnr("ABC123")
+    ha_avlasning(p.ha, "12360.0")
+    p.starta()
+    nya = [t for t in p.resor() if not t["ended_at"]]
+    krav(len(nya) == 1 and nya[0]["start_odometer_km"] == 12360.0, f"{nya}")
+
+
+def fel_efter_sidbyte(p):
+    """Föraren byter sida under väntan och hämtningen faller: en ruta säger att resan inte sparades."""
+    slapp = ha_ko(p)
+    p.pagaende()
+    p.oppna()
+    p.page.get_by_role("button", name="Avsluta resa").click()
+    p.page.get_by_role("link", name="Mallar").first.click()
+    p.page.wait_for_url("**/templates")
+    p.page.wait_for_load_state("networkidle")
+    slapp()
+    p.page.wait_for_timeout(500)
+    krav(len(p.dialoger) == 1 and "ABC123" in p.dialoger[0] and HA_500 in p.dialoger[0]
+         and "inte sparad" in p.dialoger[0], f"{p.dialoger}")
+    krav(p.resa()["ended_at"] is None, f"{p.resa()}")
+
+
 def regnr_i_tomt_filter(p):
     """Samma resa visas när regnr skrivits under väntan: beskedet står på kortet."""
     slapp = ha_ko(p)
@@ -593,7 +638,8 @@ CHROMIUM = [avslut_ha_fel, start_ha_fel, avslut_andra_vagen, start_andra_vagen, 
             annan_bil, sparat_slutvarde, utvagen_redigera, tva_resor, byte_av_resa, kortet_visar_sparat_varde,
             mall_behaller_startvarde, mellanslag, natfel_sparande, natfel_hamtning, html_504, sidans_felbesked,
             sent_ha_svar_efter_bilbyte, byte_under_sparandet, sparrat_falt,
-            tappat_startsvar, regnr_i_tomt_filter, alert_vid_annan_resa, klart_efter_bilbyte, serverfel_sparande]
+            tappat_startsvar, regnr_i_tomt_filter, alert_vid_annan_resa, klart_efter_bilbyte, serverfel_sparande,
+            tappat_startsvar_bilbyte, fel_efter_sidbyte]
 DELAR = {"chromium": ("chromium", CHROMIUM), "webkit": ("webkit", [avslut_ha_fel, start_ha_fel]),
          "langsam": ("chromium", [langsam_force])}
 
