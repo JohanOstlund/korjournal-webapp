@@ -37,7 +37,7 @@ med egna `container_name`, images och portar. Ingen `up`, `stop` eller `down` ut
 ## Bygget
 
 **Dokument:** `README.md` (nytt avsnitt Uppgradera, felsökningsraden), `api/alembic/README.md` (omskriven),
-`.claude/commands/deploy.md` (steg 1-3 och ordningen), ADR 0001 (skriptnamnet ur alternativen),
+`.claude/commands/deploy.md` (steg 1-3 och ordningen), `.claude/commands/release.md` (steg 3), ADR 0001 (skriptnamnet ur alternativen),
 `docs/backlog/issue-23.md` (raden struken). `CHANGELOG.md` skrivs i ticket 02.
 
 **Körningar 2026-12-29** (arbetsträdet som committades som utvecklarens commit för ticket 01):
@@ -49,4 +49,7 @@ med egna `container_name`, images och portar. Ingen `up`, `stop` eller `down` ut
   gick igenom och värdena lästes som före. Avvikelser från ordagrant: platshållarna byttes, klientcontainern
   nådde testservern på containeradressen, och steg 1 hoppades över för PostgreSQL (imagen byggdes av `run`).
   `/deploy` kördes inte.
+- Efter granskningens varv 1: SQLite-undantaget (`--volumes-from`) provat mot byggd image med egna namn, på en
+  databas före 001, med README:s bygg-, stopp- och kopieringssteg. Nya API:t startar inte utan steget, och
+  efter det läses resan som före. `test_readme.py` och `test_migrationer.py` körda om.
 

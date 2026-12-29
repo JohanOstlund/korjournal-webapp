@@ -52,8 +52,8 @@ fråga inte om det är uppenbart.
    `## 🐛 Rättat`, `## ⬆️ Uppgradering`, och en fot som länkar `README.md`.
 
    Uppgraderingsavsnittet ska vara körbara kommandon i rätt ordning, inte prosa.
-   Nya databaskolumner måste stå **före** de nya images:erna — modellen
-   deklarerar dem, så varje query mot tabellen failar tills kolumnen finns.
+   Ordningen är: hämta image, säkerhetskopia, stoppa API:t, uppgradera databasen,
+   starta. Kommandona står i README under [Uppgradera](README.md#uppgradera).
 
 4. **Uppdatera `README.md`** om releasen ändrar hur appen sätts upp eller
    används. Funktionalitetslistan högst upp är lätt att glömma.

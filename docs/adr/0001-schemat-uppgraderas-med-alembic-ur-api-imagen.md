@@ -11,4 +11,4 @@ API:t skapar saknade tabeller vid start (`create_all`) men ändrar aldrig befint
 ## Följder
 
 - En ny kolumn läggs i `models.py` och i en migration som kontrollerar om den finns.
-- Uppgraderingen körs innan den nya API-versionen startas. Undantag: SQLite med bara `docker-compose.yml`. Databasen ligger då i en volym utan namn som en engångscontainer inte når, så samma kommando körs i den startade containern (`exec`).
+- Uppgraderingen körs innan den nya API-versionen startas. Undantag: SQLite med bara `docker-compose.yml`. Databasen ligger då i en volym utan namn som `compose run` inte når, så samma kommando körs i en engångscontainer som lånar den stoppade containerns volym (`docker run --volumes-from`).

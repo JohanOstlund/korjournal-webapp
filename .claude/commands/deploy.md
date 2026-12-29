@@ -44,7 +44,7 @@ docker inspect korjournal-api --format '{{index .Config.Labels "com.docker.compo
    Säkerhetskopia först, utanför repot (det är publikt):
 
    ```
-   E() { grep -E "^$1=" .env | cut -d= -f2- | awk '{print $1}'; }
+   E() { sed -n "s/^$1=//p" .env | sed -E "s/^\"([^\"]*)\".*/\1/;t;s/^'([^']*)'.*/\1/;t;s/[[:space:]]+#.*//;s/[[:space:]]+$//"; }
    PORT=$(E NAS_DB_PORT)
    (umask 077; MYSQL_PWD="$(E NAS_DB_PASS)" docker run --rm -e MYSQL_PWD mariadb:11 mariadb-dump \
      -h "$(E NAS_DB_HOST)" -P "${PORT:-3306}" -u "$(E NAS_DB_USER)" --single-transaction \
