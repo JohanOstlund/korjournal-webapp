@@ -82,6 +82,90 @@ Admin-användare skapas automatiskt vid första start utifrån `ADMIN_USERNAME` 
 
 ---
 
+## Uppgradera
+
+API:t skapar saknade tabeller vid start men ändrar aldrig befintliga. Uppgradera därför databasen
+med varje ny version, **innan** den nya versionen startas. Kommandot går att köra på varje
+databas, även en som redan är uppgraderad, och går att köra om efter ett avbrott.
+
+Kommandona nedan gäller `-f docker-compose.yml -f docker-compose.prod.yml`. Byt till **samma
+`-f`-filer som du startar med**, i alla stegen.
+
+**1. Hämta den nya versionen.**
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml pull
+```
+
+Bygger du själv från ett utcheckat repo (utan `docker-compose.prod.yml`): `git pull` och sedan
+`docker compose -f docker-compose.yml build`, med dina `-f`-filer.
+
+**2. Säkerhetskopiera databasen.**
+
+MariaDB på en annan dator (värdena i `NAS_DB_*`). Lösenordet frågas efter och hamnar inte i
+skalets historik:
+
+```bash
+read -rsp 'Databaslösenord: ' MYSQL_PWD && export MYSQL_PWD && echo
+docker run --rm -e MYSQL_PWD mariadb:11 mariadb-dump -h <NAS_DB_HOST> -P <NAS_DB_PORT> -u <NAS_DB_USER> --single-transaction <NAS_DB_NAME> > korjournal-fore.sql
+```
+
+PostgreSQL i Docker:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.postgres.yml exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > korjournal-fore.sql
+```
+
+SQLite med bara `docker-compose.prod.yml` (kör den här efter steg 3, när API:t står stilla):
+
+```bash
+docker compose -f docker-compose.prod.yml cp api:/app/data/app.db korjournal-fore.db
+```
+
+En dump från MariaDB eller MySQL skriver mätarställningarna med sex siffror. En **återläst dump
+saknar därför de decimaler** som databasen har sparat men inte visar (123456,7 blir 123457). Den
+ger tillbaka journalen så som den visades före uppgraderingen.
+
+Så läses MariaDB-dumpen tillbaka i en tom databas:
+
+```bash
+docker run --rm -i -e MYSQL_PWD mariadb:11 mariadb -h <NAS_DB_HOST> -P <NAS_DB_PORT> -u <NAS_DB_USER> <TOM_DATABAS> < korjournal-fore.sql
+```
+
+Kontrollera att filen inte är tom innan du går vidare.
+
+**3. Stoppa API:t.**
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml stop api
+```
+
+**4. Uppgradera.**
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm --no-deps api alembic upgrade head
+```
+
+Kontrollera raden `Databas:` i utskriften innan du går vidare. Har du MariaDB eller MySQL ska det
+stå `Databas: mysql` och databasens namn (`Databas: mariadb` om din `DATABASE_URL` börjar med
+`mariadb`), och med PostgreSQL `Databas: postgresql`. Står det `Databas: sqlite` fast du inte
+använder SQLite saknas en `-f`-fil: **starta inte API:t**, kör om kommandot med rätt filer.
+
+**5. Starta.**
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+```
+
+Kontrollera några resor efteråt. Den förra versionen av API:t fungerar mot en uppgraderad
+databas, så det går att backa utan att läsa tillbaka säkerhetskopian.
+
+**Undantag: SQLite med bara `docker-compose.yml`.** Databasen saknar då namngiven volym, och
+`run` får en egen, tom databas. Hoppa över steg 3 och 4, starta den nya versionen (steg 5) och
+kör sedan `docker compose -f docker-compose.yml exec api alembic upgrade head`.
+
+---
+
 ## Åtkomst utifrån
 
 Appen anropar API:t på `/api` på samma origin som webben. Det gör att den
@@ -352,11 +436,8 @@ filen mot API:t, så en ändring här eller i API:t kan göra sviten röd.
   i slutet av `CORS_ORIGINS` under `api` i `docker-compose.yml`, och även i
   `docker-compose.prod.yml` om du använder den (dess rad går före). Adresserna skiljs med komma,
   utan mellanslag och utan avslutande `/`. Kör sedan `docker compose up -d` med samma `-f` som förut.
-- **DB/migration** – API:t skapar saknade tabeller vid start men lägger aldrig till kolumner,
-  och `alembic.ini` och migrationerna finns inte i imagen. Saknas `ha_settings.vehicle_reg` men
-  `users.is_admin` finns, kör `scripts/migrate-ha-vehicle-reg.sh` (bara MariaDB). Saknas även `users.is_admin`,
-  kör bara `alembic upgrade head` (från `api/` i ett utcheckat repo, med `DATABASE_URL` satt).
-  På en databas som redan har någon av kolumnerna misslyckas alembic.
+- **DB/migration** – fel om en kolumn som saknas betyder att databasen inte är uppgraderad,
+  se [Uppgradera](#uppgradera).
 - **HA-integration** – kontrollera `HA_TOKEN` och nätverksåtkomst från API-containern.
 
 ---

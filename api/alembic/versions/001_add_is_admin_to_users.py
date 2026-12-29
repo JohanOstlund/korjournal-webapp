@@ -5,6 +5,8 @@ Revises:
 Create Date: 2025-10-12
 
 """
+import logging
+
 from alembic import op
 import sqlalchemy as sa
 
@@ -17,6 +19,13 @@ depends_on = None
 
 
 def upgrade() -> None:
+    schema = sa.inspect(op.get_bind())
+    if not schema.has_table('users'):
+        logging.getLogger("alembic.001").warning(
+            "Databasen är tom (saknar tabellen users): inget uppgraderas.")
+        return
+    if any(k['name'] == 'is_admin' for k in schema.get_columns('users')):
+        return
     # Add is_admin column to users table with default False
     op.add_column('users', sa.Column('is_admin', sa.Boolean(), nullable=False, server_default='0'))
 

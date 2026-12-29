@@ -33,3 +33,20 @@ med egna `container_name`, images och portar. Ingen `up`, `stop` eller `down` ut
 - [ ] README säger att en återläst dump saknar de dolda decimalerna. Alembic-README och `/deploy` har samma ordning.
 - [ ] `git grep -n 'migrate-ha-vehicle-reg\|make migrate' -- ':!.team' ':!.scratch' ':!CHANGELOG.md' ':!RELEASE_NOTES*'` är tom.
 - [ ] Raden om alembic-README i `docs/backlog/issue-23.md` är struken.
+
+## Bygget
+
+**Dokument:** `README.md` (nytt avsnitt Uppgradera, felsökningsraden), `api/alembic/README.md` (omskriven),
+`.claude/commands/deploy.md` (steg 1-3 och ordningen), ADR 0001 (skriptnamnet ur alternativen),
+`docs/backlog/issue-23.md` (raden struken). `CHANGELOG.md` skrivs i ticket 02.
+
+**Körningar 2026-12-29** (arbetsträdet som committades som utvecklarens commit för ticket 01):
+
+- `scripts/test-api.sh`: 197 gröna, 1 xfail (ticket 02). `ci-smoke.sh` mot mariadb:11: exit 0. Webbygget: exit 0.
+- Byggd image, README:s bash-block utlästa ur filen mot kopior av compose-filerna med egna namn, portar och
+  images (eget lokalt register för `pull`): MariaDB omärkt och före 001, dump och återläsning med uppgradering,
+  SQLite med bara prod-filen, PostgreSQL tom och omärkt, SQLite-undantaget med bara `docker-compose.yml`. Allt
+  gick igenom och värdena lästes som före. Avvikelser från ordagrant: platshållarna byttes, klientcontainern
+  nådde testservern på containeradressen, och steg 1 hoppades över för PostgreSQL (imagen byggdes av `run`).
+  `/deploy` kördes inte.
+

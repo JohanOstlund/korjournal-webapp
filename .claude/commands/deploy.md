@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: Deploya körjournalen — databaskolumner, images och nginx-grinden i rätt ordning. Använd när ändringar ska ut i produktion.
+description: Deploya körjournalen — images, databasuppgradering och nginx-grinden i rätt ordning. Använd när ändringar ska ut i produktion.
 argument-hint: [pull|build] (default: pull — färdiga images från ghcr)
 ---
 
@@ -27,34 +27,7 @@ docker inspect korjournal-api --format '{{index .Config.Labels "com.docker.compo
 
 ## Steg
 
-1. **Kolla om modellen fått nya kolumner** — före allt annat.
-
-   Schemat sköts av `Base.metadata.create_all()` i `main.py`s lifespan. Den
-   skapar tabeller men lägger **aldrig** till kolumner i befintliga. Databasen
-   har ingen `alembic_version`-tabell, och alembic ligger inte ens i imagen
-   (`api/Dockerfile` kopierar bara `app/`).
-
-   Startar en ny image med en kolumn databasen saknar kraschar varje query mot
-   den tabellen. Jämför modellen med databasen:
-
-   ```
-   git diff <förra-taggen>..HEAD -- api/app/models.py
-   docker exec -i korjournal-api python -c "
-   import os; from sqlalchemy import create_engine, text
-   e = create_engine(os.environ['DATABASE_URL'])
-   with e.connect() as c:
-       print([r[0] for r in c.execute(text('SHOW COLUMNS FROM ha_settings'))])"
-   ```
-
-   Saknas en kolumn: lägg till den med ett idempotent skript i `scripts/` innan
-   du fortsätter (se `scripts/migrate-ha-vehicle-reg.sh` för mönstret), och
-   skriv migreringsfilen i `api/alembic/versions/` för formens skull.
-
-   DDL mot produktionsdatabasen blockeras ofta av auto-mode-klassificeraren när
-   det körs som ett inline-kommando, men går igenom som ett granskat skript i
-   repot. Blockeras det ändå — lämna kommandot till Johan, kör inte runt det.
-
-2. **Hämta eller bygg images.**
+1. **Hämta eller bygg images.** Inget startas om än.
 
    ```
    # pull
@@ -64,7 +37,38 @@ docker inspect korjournal-api --format '{{index .Config.Labels "com.docker.compo
    docker compose -f docker-compose.yml -f docker-compose.prod.yml build
    ```
 
-3. **Starta om.**
+2. **Uppgradera databasen** — alltid, före `up -d`. `create_all` vid start skapar
+   saknade tabeller men ändrar aldrig befintliga. Kommandot går att köra även när
+   inget har ändrats, och går att köra om efter ett avbrott.
+
+   Säkerhetskopia först, utanför repot (det är publikt):
+
+   ```
+   E() { grep -E "^$1=" .env | cut -d= -f2- | awk '{print $1}'; }
+   PORT=$(E NAS_DB_PORT)
+   (umask 077; MYSQL_PWD="$(E NAS_DB_PASS)" docker run --rm -e MYSQL_PWD mariadb:11 mariadb-dump \
+     -h "$(E NAS_DB_HOST)" -P "${PORT:-3306}" -u "$(E NAS_DB_USER)" --single-transaction \
+     "$(E NAS_DB_NAME)" > ~/korjournal-fore-$(date +%F-%H%M).sql)
+   ```
+
+   Kontrollera att filen inte är tom. Dumpen skriver mätarställningarna med sex siffror: återläst saknar den de
+   dolda decimalerna.
+
+   Stoppa sedan API:t och uppgradera:
+
+   ```
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml stop api
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm --no-deps api alembic upgrade head
+   ```
+
+   Utskriften ska ha raden `Databas: mysql` följd av databasens namn
+   (`Databas: mariadb` om `DATABASE_URL` börjar så). Står det `Databas: sqlite`
+   saknas en `-f`-fil: **starta inte API:t**, kör om med rätt filer.
+
+   Migrerar mot produktionsdatabasen och blockeras det av auto-mode-klassificeraren:
+   lämna kommandot till Johan, kör inte runt det.
+
+3. **Starta.**
 
    ```
    docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
@@ -93,8 +97,8 @@ docker inspect korjournal-api --format '{{index .Config.Labels "com.docker.compo
      -d "{\"username\":\"$U\",\"password\":\"$P\"}" | grep -i '^set-cookie:' | sed -E 's/(session=)[^;]+/\1<TOKEN>/'
    ```
 
-   Rör ändringen databasen: hämta även `/api/settings` med cookien, så att den
-   nya kolumnen bevisligen fungerar mot den skarpa databasen.
+   Rör ändringen databasen: hämta även `/api/settings` och `/api/trips` med
+   cookien, så att schemat bevisligen fungerar mot den skarpa databasen.
 
 5. **nginx-grinden** — bara om `scripts/deploy-access.sh` eller vhosten ändrats.
 
@@ -123,6 +127,7 @@ docker inspect korjournal-api --format '{{index .Config.Labels "com.docker.compo
 
 ## Ordningen spelar roll
 
-Databaskolumn → images → grind. Grinden sist är säkert eftersom den gamla
-vhosten 404:ar på `/api` ändå, så det finns inget fönster där appen fungerar
-utifrån utan grind. Kolumnen först är däremot inte förhandlingsbart.
+Hämta image → säkerhetskopia → stoppa API:t → uppgradera → starta → grind.
+Grinden sist är säkert eftersom den gamla vhosten 404:ar på `/api` ändå, så det
+finns inget fönster där appen fungerar utifrån utan grind. Uppgraderingen före
+`up -d` är däremot inte förhandlingsbar.

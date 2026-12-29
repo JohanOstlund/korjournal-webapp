@@ -4,7 +4,7 @@ API:t skapar saknade tabeller vid start (`create_all`) men ändrar aldrig befint
 
 ## Alternativ
 
-- **Ett handskrivet skript per ändring** (som `migrate-ha-vehicle-reg.sh`): varje ändring skrivs två gånger, och ordningen mellan skripten finns bara i dokumenten.
+- **Ett handskrivet skript per ändring** (som det tidigare för HA-kolumnen): varje ändring skrivs två gånger, och ordningen mellan skripten finns bara i dokumenten.
 - **Märka databasen med rätt version först** (`alembic stamp`): någon, eller kod som måste underhållas, ska gissa versionen. Fel gissning hoppar över en ändring.
 - **Köra migrationerna när API:t startar**: inget steg att glömma, men databasen ändras då utan att någon hunnit ta en säkerhetskopia.
 

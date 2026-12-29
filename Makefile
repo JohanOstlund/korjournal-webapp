@@ -11,9 +11,6 @@ down:
 logs:
 	docker compose logs -f api
 
-migrate:
-	docker exec -it korjournal-api alembic upgrade head
-
 seed-admin:
 	@echo "ADMIN: $$ADMIN_USERNAME"
 	docker exec -e ADMIN_USERNAME -e ADMIN_PASSWORD korjournal-api \

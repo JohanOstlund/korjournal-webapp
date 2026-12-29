@@ -8,6 +8,5 @@
 
 ## Dokumentation
 
-- **Alembic-README säger att migrationerna körs i containern** (`api/alembic/README.md`). Den som uppgraderar en databas; alembic finns inte i imagen. Åtgärd: rätta tillsammans med #17. läst i koden
 - **HA-exemplet `kj_create_trip` kan inte köras två gånger inom en timme för samma bil** (`README.md`, `ended_at`). Andra anropet får 400 för överlappande resa. Den som provar exemplet upprepat. Åtgärd: säg det i README, eller sätt sluttiden till nu och starten tidigare. kört
 - **Felsökningen för HA nämner bara `HA_TOKEN`** (`README.md`, "HA-integration"). Den som sparat en egen token letar på fel ställe. Raden rördes inte medan PR #28 var öppen. Åtgärd: "`HA_TOKEN` eller din egen token". läst i koden

@@ -208,3 +208,13 @@ def test_sqlite_dagens_omarkta_databas_uppgraderas_utan_andrade_varden(tmp_path,
     uppgradera(url)
 
     assert klient.get("/trips").json() == fore
+
+
+def test_utskriften_namnger_databasen_forst_och_sager_nar_den_ar_tom(tmp_path):
+    databas = tmp_path / "tom.db"
+
+    utskrift = uppgradera(f"sqlite:///{databas}")
+
+    assert f"Databas: sqlite {databas}" in utskrift
+    assert utskrift.index("Databas: sqlite") < utskrift.index("Running upgrade")
+    assert "Databasen är tom (saknar tabellen users)" in utskrift
