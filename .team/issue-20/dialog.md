@@ -74,3 +74,7 @@ Mätt under arbetet med #20, inget av det är ändrat:
 - Gränsen i dag är ungefär 1400 tecken syfte (708 breda tecken), inte 6000. API:t tillåter nu högst 10 000 tecken i fritext, så PDF:en kan fortfarande falla.
 - `splitInRow=1` på `LongTable` gav `200` för 6000 tecken (5 sidor). Det hjälper även rader som redan är sparade, vilket en längdgräns inte gör.
 - DejaVu Sans visar "Łódź" men inte emoji. Typsnittsfilen måste följa med i imagen (`python:3.12-slim` har inga TTF-typsnitt).
+
+## Retro (facilitator)
+PO:s svar om vad som bromsade och hjälpte står i PO:s avslutsrapport: kriterier som fick rättas under bygget (kolumnlängd inte kontrollerad) bromsade, testarens mätning mot MariaDB före specen hjälpte. Övriga roller tillfrågades inte särskilt; lärdomarna är tagna ur deras rapporter.
+En kvarlämnad testserver (uvicorn ur jobbets venv, i sprintens worktree) stoppades av facilitatorn.

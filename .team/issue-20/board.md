@@ -28,6 +28,11 @@ Paket: inget (#21 prövat och lämnat i kön, se dialog.md)
 - förfining: runda 1 (po, arkitekt, testare)
 - förfinad: spec och tickets i .scratch/issue-20/ (01, 02, 03)
 - ticket 01: klar
+- origin/main (PR #31) inslagen i sprintens branch
+- ticket 02: klar
+- ticket 03: klar
+- slutverifiering på 28d31b1: 551 gröna, ci-smoke OK
+- avslutad 2026-12-29: rapport, lärdomar, PR
 
 ## Miljö
 - Driftens API lyssnar på port 8080 här: kör `scripts/ci-smoke.sh` bara med en ledig `PORT`.
