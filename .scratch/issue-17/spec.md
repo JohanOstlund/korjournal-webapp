@@ -23,7 +23,7 @@ Det jag matar in läses tillbaka oförändrat. Jag som driftar en befintlig data
 - `make migrate` och det fristående skriptet för HA-kolumnen tas bort.
 - Bara MariaDB/MySQL ändras. På PostgreSQL och SQLite lyckas kommandot utan att ändra värden.
 - **Återställningsregeln:** ett sparat km-värde under 100 000 läses efter uppgraderingen exakt som före. Från 100 000 avrundas det sparade värdet till en decimal. NULL och 0 förblir NULL och 0. Regeln gäller värdet, inte kolumnen.
-- Uppgraderingen går att köra om efter avbrott utan att ett värde blir oavrundat eller avrundas två gånger. Kolumner som redan är dubbel precision rörs inte. Nya värden avrundas aldrig.
+- Uppgraderingen går att köra om efter avbrott utan att ett värde blir oavrundat eller avrundas två gånger. Kolumner som redan är dubbel precision rörs inte. Inmatade värden avrundas aldrig. Home Assistants mätarvärde avrundas till en decimal när det hämtas: en sensor kan ge många decimaler (76543,2109375), som FLOAT hittills har dolt och som annars syns i lista, CSV och PDF.
 - Varje migration, även 003, hoppar över tabeller som saknas och loggar under `alembic.` så att raderna syns i utskriften.
 - Säkerhetskopiornas filnamn har datum och klockslag.
 - SQLite med bara grundfilens compose har ingen namngiven volym och uppgraderas enligt ett eget undantag i README (ADR 0001).
