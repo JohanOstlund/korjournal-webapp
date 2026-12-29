@@ -33,3 +33,8 @@ Arkitekt och testare har lämnat design.md och risks.md. Frågorna F1-F7 och ark
 Till avslutet:
 - `GET /trips` ger högst 500 resor och Milersättning räknar på det svaret. Finns varken i backlogg eller issues. Slås ihop med issuet om Milersättning (tyst för låg summa, medel).
 - #23: `scripts/populate_trips.sh` skickar samma okända fält som README-exemplet. Lägg till i issuet.
+
+## Avgöranden före bygget (facilitator)
+- F1: sidan Milersättning ingår inte (PO, omfattning). Testarens villkor tas med: CHANGELOG `Notes` säger att sidan fortfarande räknar i UTC.
+- year=1: kläms i hjälparen (PO). Inget nytt 500, så inget att anteckna i #20.
+- F3: fast klocka via `sitecustomize.py` i en extra API-process (testare, bevis). `TZ=UTC` sätts för API-processen i testerna.

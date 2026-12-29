@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** öppen
+**Status:** pågår
 
 - [ ] Nyår: 2025-01-01 00:30 finns i 2025 (datum och År rätt), inte i 2024.
 - [ ] Nyårsafton: 2024-12-31 23:30 finns i 2024, inte i 2025.
@@ -15,4 +15,4 @@
 - [ ] `year=1` ger som före: CSV 200 med bara rubriker, PDF 404.
 - [ ] Xfail-märket för svensk tid borta och testet grönt. Xfail för avrundade mätarställningar (#17) står kvar.
 - [ ] Byggd API-image har tidszonsdata.
-- [ ] README (exportavsnittet, raden "PDF kräver year") och CHANGELOG (`Fixed` och `Notes`) uppdaterade.
+- [ ] README (exportavsnittet, raden "PDF kräver year") och CHANGELOG (`Fixed` och `Notes`) uppdaterade. `Notes` säger också att sidan Milersättning fortfarande räknar i UTC.

@@ -26,3 +26,5 @@ Tracker: lokal, `.scratch/issue-18/` (repot har ingen `docs/agents/issue-tracker
 ## Läge
 - förberedd: branch och teamyta skapade
 - runda 1: design.md, risks.md, beslutsträd; paket #23 nej
+- förfinad: spec och ticket 01 i .scratch/issue-18/
+- ticket 01: pågår (testaren skriver röda tester)
