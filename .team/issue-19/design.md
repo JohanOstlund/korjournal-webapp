@@ -25,13 +25,13 @@ Allt sitter i `web/app/page.tsx`.
    4. HA
 2. **En funktion för avläsningen** ersätter de två hjälparna: tar regnr och ordning, returnerar `{ km }` eller `{ fel }`, kastar aldrig. Ordningen behålls: start frågar poll sedan force, avslut force sedan poll. Faller båda visas **pollens** fel. Lyckas den ena visas inget fel.
 3. **Kommer inget värde skickas inget.** Kortet visar felet och ber om mätarställningen, i befintlig `.alert-error` med `role="alert"`, och fältet får fokus. Vid avslut nämns också att resan kan avslutas utan värde under Redigera. Ingen knapp och ingen dialog för att spara ändå. Nytt tryck med tomt fält frågar HA igen.
-4. **Nätfel på själva sparandet** fångas i start och avslut: servern gick inte att nå, resan är inte sparad. I dag försvinner felet (`try`/`finally` utan `catch`).
+4. **Osäkert sparande.** Uteblivet svar eller 5xx på start och avslut: webben säger att det är osäkert om resan sparades och ber föraren ladda om och kontrollera. Servern kan ha hunnit spara, och webbens proxy svarar 500 när den bryter. 4xx betyder att inget sparades och visas i `alert` med regnr. En gemensam `sparaResa` för båda.
 
 ### Fälten hör till en resa (`page.tsx`)
 
-5. `startOdo` töms efter lyckad start, `endOdo` efter lyckat avslut (i dag sparas värdena kvar, 260 och 285).
-6. En effekt på `activeTrip?.id` tömmer `endOdo` och felrutan. Felrutan nollas också när `vehicle` ändras och vid varje nytt försök. Startfältet töms **inte** när `vehicle` ändras: en mall sätter bilen efter att värdet kan ha fyllts i.
-   Felrutan bär dessutom en nyckel, bilfilter och resans id, från när försöket började, och visas bara när nyckeln stämmer med det kort som syns. Hämtningen kan ta över en minut, och utan nyckeln hamnar ett sent fel på fel resa. Effekten behövs ändå: den gör att ett gammalt fel inte kommer tillbaka när föraren byter tillbaka.
+5. `startOdo` töms efter lyckad start, `endOdo` efter lyckat avslut. Avslutet tömmer också `startOdo` (ett tappat startsvar kan ha lämnat värdet kvar), men bara om samma resa fortfarande visas. Mätarfälten på korten är spärrade medan start eller avslut pågår.
+6. **Ett försök hör till en resa (avslut, resans id) eller ett regnr (start).** Kortet har samma sorts nyckel. Byts den töms felrutan, och `endOdo` när resans id ändras. Startfältet töms **inte** när `vehicle` ändras: en mall sätter bilen efter att värdet kan ha fyllts i.
+   Svaret kan dröja över en minut. När felet kommer jämförs försökets nyckel med kortet som visas då, genom en ref eftersom den pågående funktionen har de gamla värdena. Samma nyckel: felruta på kortet, och fältet får fokus först när det är öppet igen. Annan nyckel: `alert` med regnr och ingen flytt av fokus, så att inget fel blir tyst eller hamnar på fel resa. Listan hämtas av samma skäl om för det filter som gäller när svaret kommer.
 7. Kortet för pågående resa läser bara `activeTrip.start_odometer_km`, annars `–`. Även "Km" räknas därifrån, inte från `startOdo` (479-480).
 8. **`DecimalInput`:** en tolkningsfunktion tar bort alla blanksteg (`/\s/g`, som även tar hårt och smalt mellanslag) och byter komma mot punkt. Den används på **båda** ställena, `onChange` och effekten, annars skrivs `12 345` om medan föraren skriver. Gäller även Redigera.
 
