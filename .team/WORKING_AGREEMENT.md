@@ -142,6 +142,6 @@ Det sprinten inte hinner eller väljer bort sorteras efter allvar när sprinten 
 
 ## Spelregler i git
 
-- Allt arbete sker på sprintens branch. Du mergar aldrig till huvudbranchen (det gör människan, eller pollern om människan slagit på automerge), och ändrar aldrig `~/.config/ai-team/`. Teamet skapar aldrig taggar eller releaser och skriver aldrig om historik som redan är pushad.
+- Allt arbete sker på sprintens branch. Du mergar aldrig till huvudbranchen (det gör människan, eller pollern om människan slagit på automerge), och ändrar aldrig `~/.config/ai-team/`. Använd aldrig `ai-team-styr` eller dess nyckel: kommandona där är människans beslut. Teamet skapar aldrig taggar eller releaser och skriver aldrig om historik som redan är pushad.
 - Små commits i repots stil. Varje commit från teamet slutar med raden `ai-team: <roll>`. Commits utan den raden är människans, och det är så facilitatorn hittar dina justeringar.
 - Repots egna kontroller (tester, typning, lint, bygge) är sanningen. Hämta kommandona från `board.md`. **Verifieringen** är alla CI-jobb som branchens ändrade filer utlöser, dokument inräknade: jämför `git diff --name-only origin/<huvudbranch>...` med workflow-filernas `paths`, och lägg till det som saknas i `board.md`.
