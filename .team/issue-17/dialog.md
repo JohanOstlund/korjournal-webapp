@@ -1,1 +1,46 @@
 # Dialog issue-17
+
+## Grillning runda 1 (PO)
+
+### Beslutsträd
+Problem: den vars bil gått över 10 000 mil får fel mätarställning (och upp till 0,5 km fel sträcka) i underlaget till reseavdraget.
+Utfall: det som matas in läses tillbaka oförändrat, även redan sparade värden, och driften kan uppgradera utan att förlora eller förvanska något.
+
+- A. Vilka värden måste bli exakta (vilka kolumner)?
+  - B. Vad händer med redan sparade värden?
+    - C. Vad händer med redan sparade sträckor?
+- D. Hur får driften på ändringen (vilka databaser, vilket verktyg)?
+  - E. Vad händer om ny API-image körs mot en omigrerad databas (beror på D och borttagen `float_slack`)?
+  - F. `make migrate` och dokumenten (beror på D)
+- G. Paket med #20/#21
+
+### Mätt (mariadb:11, kastbar container)
+| sparat FLOAT, läst | `ALTER ... DOUBLE` direkt | via `DECIMAL(12,2)` till `DOUBLE` |
+|---|---|---|
+| 12.2 | 12.199999809265137 | 12.2 |
+| 99999.9 | 99999.8984375 | 99999.9 |
+| 123457 | 123456.703125 | 123456.7 |
+
+- Ett rakt typbyte, som issuet föreslår, förvanskar alla befintliga decimalvärden, även under 100 000 km.
+- Issuets "redan avrundade värden kan inte återskapas" stämmer inte för mätarställningar: FLOAT har kvar decimalen, det är utläsningen som visar sex siffror.
+- `DECIMAL(12,2)` räcker inte generellt: över 131 072 km är FLOAT-steget för grovt för två decimaler. Kortaste decimaltal som ger samma FLOAT, eller en decimal, klarar det.
+
+### Front
+| # | Fråga | Rekommenderat svar | Till |
+|---|---|---|---|
+| A | Vilka kolumner? | De fem km-kolumnerna: resans start, slut och sträcka, `odometer_snapshots.value_km`, mallens standardsträcka. Inte `places.lat/lon`. | po (avgjort) |
+| B | Befintliga värden? | Uppgraderingen ska ge det inmatade värdet tillbaka, aldrig binärt skräp. Metoden väljer arkitekten; förslag: kortaste decimaltal med samma FLOAT-värde. Antagande: inget verkligt värde har fler än sju signifikanta siffror. | po (mål), architect (metod), tester (bevis) |
+| C | Redan sparade `distance_km` som räknats på avrundat start- eller slutvärde? | Rör inte värdet utöver B. Journalen skrivs inte om tyst, och en sträcka kan vara inmatad för hand. Antagande för människan. | po (avgjort, antagande) |
+| D | Vilka databaser och vilket verktyg? | Bara MariaDB/MySQL behöver steget (verifiera att PostgreSQL och SQLite redan är dubbel precision). Ett idempotent skript mot API-containern, som `migrate-ha-vehicle-reg.sh`, plus migration 003 för schemalikheten. Människan kör det, efter säkerhetskopia. | architect |
+| E | Ny image mot omigrerad databas? | Steget körs före ny image, dokumenterat i README, CHANGELOG och `/deploy`. Ingen automatisk ALTER vid start. Behövs en varning i loggen vid start? Förslag: nej, om inte arkitekten ser att det är billigt. | architect |
+| F | `make migrate`? | Ta bort målet och rätta alembic-README:n (rad i `docs/backlog/issue-23.md` stryks). | po (avgjort) |
+| T | Vilka risker ska bevisas? | Mot riktig MariaDB: gammal databas med FLOAT-värden under och över 100 000 och 131 072 km, uppgradering två gånger, alla rader kvar, värden oförändrade mot inmatat. Avbruten körning går att köra om. | tester |
+
+### Paket
+Rekommendation: ta inget.
+- #21 rör PDF-layout och typsnitt, en annan del av koden. Faller på första villkoret.
+- #20 delar `api/app/main.py` och några km-fält, men är indatavalidering (export-år, token, HA), inte lagring. Granskaren skulle läsa två ändringar, och #17 har ett datasteg som förtjänar hela granskningen.
+- Alla tre blir dessutom cirka 6 tickets.
+
+Tickets för #17: 2. (1) Skelettet: km-kolumnerna i `DOUBLE`, uppgraderingssteget som återställer värdena, migration 003, dokument och `make migrate`. (2) `float_slack` bort.
+#20 uppskattas till 1-2, #21 till 2.
