@@ -4,20 +4,29 @@ Uppdrag: `20 --paket 21 --i-bakgrunden`. GitHub-issue #20 "Orimliga värden ger 
 Branch: `team/issue-20`
 Tracker: lokal, `.scratch/issue-20/` (repot har ingen `docs/agents/issue-tracker.md`)
 Allvar: låg, från ett förslag: kedjan stannar.
+Paket: inget (#21 prövat och lämnat i kön, se dialog.md)
 
 ## Verifiering (alla CI-jobb i `.github/workflows/ci.yml`, inga `paths`-filter)
 - api: `cd api && pip install -r requirements-dev.txt && ../scripts/ci-smoke.sh && python -m pytest` mot MariaDB 11 (env enligt ci.yml, även `TEST_DATABASE_URL`; lokalt alternativ för sviten: `scripts/test-api.sh`)
 - web: `cd web && npm ci && NEXT_PUBLIC_API_URL=/api npm run build` (Node 20, i docker: värden saknar node)
+- lokal svit: `NAMN=korjournal-issue20-svit TIDSGRANS=900 PYTHON=<venv>/bin/python scripts/test-api.sh` (tog 6 min 35 s på belastad dator)
 
 ## Roster
 | Roll | Agent-id |
 |---|---|
+| po | a35af85e572413751 |
+| architect | ae3feaaaf683efb82 |
+| tester | afc781af5c5d79ba4 |
+| developer | a8060c37a0a786b8f |
 
 ## Körningar
 - id a0497bce, startad 2026-12-29
 
 ## Läge
 - förberedd: branch och teamyta skapade
+- förfining: runda 1 (po, arkitekt, testare)
+- förfinad: spec och tickets i .scratch/issue-20/ (01, 02, 03)
+- ticket 01: pågår (byggd a03722b; granskning, test, design)
 
 ## Miljö
 - Driftens API lyssnar på port 8080 här: kör `scripts/ci-smoke.sh` bara med en ledig `PORT`.
