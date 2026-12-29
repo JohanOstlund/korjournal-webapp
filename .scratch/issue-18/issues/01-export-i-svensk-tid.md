@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** pågår
+**Status:** klar
 
 - [x] Nyår: 2025-01-01 00:30 finns i 2025 (datum och År rätt), inte i 2024.
 - [x] Nyårsafton: 2024-12-31 23:30 finns i 2024, inte i 2025.
@@ -50,3 +50,8 @@ Commit `70dd36d`, 2026-12-29, kommandon som ovan.
 - `scripts/test-api.sh`: 168 gröna, 1 xfail (#17), 2 min 41 s. `ci-smoke.sh`: OK. Webben är oförändrad och byggdes inte om.
 - Fallet mot riktig API-process och MariaDB (start 9999-12-31 kl. 23:00 och 23:30 UTC): CSV utan år svarar 200 och visar 9999-12-31. Avvikelsen ovan är rättad. `year=9999` svarar 500 som före sprinten (#20).
 
+## Godkänd (PO)
+
+Alla kriterier visade på `70dd36d`.
+
+Förslag till backloggen: `docs/backlog/issue-18.md`.
