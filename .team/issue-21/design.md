@@ -60,7 +60,10 @@ Liberation väljs för att vanliga journaler ser ut precis som förut. Vera, som
 - En PDF med en resa växer från 3 till 42 kB, 1000 resor från 116 till 155 kB.
 
 ## Beslut 3: tecken som typsnittet saknar blir `■`, som i dag
-Utan åtgärd blir de en tom ruta som ger ett NUL-tecken när texten kopieras. `_text()` byter därför tecken som saknas i `face.charToGlyph` mot `■` (blanktecken lämnas). Bytet görs före `escape`. Emoji visas alltså inte; det skulle kräva ett färgtypsnitt som reportlab inte stöder.
+Utan åtgärd blir de en tom ruta som ger ett NUL-tecken när texten kopieras. `_text()` byter därför tecken som saknas i `face.charToGlyph` mot `■` (blanktecken lämnas). Ordningen i `_text()`: `unicodedata.normalize("NFC", ...)`, byte till `■`, `escape`.
+
+NFC gör `o` + U+0301 till `ó`. Utan det finns accenten i typsnittet, men reportlab placerar den inte efter bokstaven, och radbrytningen kan skilja dem åt. Bara PDF:en normaliseras, inte sparade data eller CSV. Tester jämför därför med den NFC-normaliserade texten.
+ Emoji visas alltså inte; det skulle kräva ett färgtypsnitt som reportlab inte stöder.
 
 ## Sömmar
 En befintlig: `GET /exports/journal.pdf`, läst med `api/tests/pdftext.py`, i en egen testfil under `api/tests/`. Den räcker för allt, även sparade långa rader. Ingen ny söm; `_TripTable` och typsnittet är interna.
