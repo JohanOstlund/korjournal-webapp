@@ -80,3 +80,11 @@ Kvar, fanns före sprinten (låg): `PUT /templates/{id}` med `"name": ""` när e
 Rött på 904d964: 76 av 374 i de tre filerna. Gröna mot en tillfällig provisorisk lösning i en kopia (ej incheckad): 374 av 374. Längdtesterna för token och användarnamn är gröna sedan 01; utan gränsen i en kopia blir alla 5 röda.
 
 Provas inte: NUL i frågeparametern `vehicle` och i `force_data_json` (ingen strängtyp i en indatamodell; det senare sparas escapat). PostgreSQL provas inte, beviset är 422 mot MariaDB.
+
+## Ticket 02: utfall på 89b733f (tester)
+
+Godkänd. Prov mot riktig API-process och MariaDB 11 (engångsprov, 20 s): konton, API-token och mallar skapade med koden före ticketen och bcrypt 4.3.0 går att logga in med och använda med den nya koden och bcrypt 5.1.0 (lösenord på 12, 72, 80 och 101 byte; fel lösenord 401). En token med äldre giltighet över 36500 dagar gäller och listas. Export i båda ändar av `year` med resor år 1, 9998 och 9999: inga 5xx. R3, R5, R6 och R7 täckta för export, token och konton.
+
+Kvar, fanns före sprinten (låg):
+- Samtidiga anrop som skapar samma användare eller mall: ett ger 200, övriga 500 (unikhetsfel efter kontrollen).
+- CSV och PDF skriver år före 1000 utan inledande nollor (`1-01-01`), och PDF:ens månadssumma grupperar då per dag.
