@@ -42,6 +42,11 @@ kräva det. Min tidigare mätning av 7 siffror gällde en äldre variant och är
 | U13 | Dumpen läses tillbaka ovanpå den uppgraderade databasen. `alembic_version` blir kvar, nästa uppgradering hoppar över allt och säger ingenting. Återskapat i ticket 01: före 001, `is_admin` saknas efter andra körningen. | L | H | README säger "tom databas" men inte varför. Förslag: säg det, eller `DROP TABLE alembic_version` i återläsningssteget. |
 | U14 | `deploy.md`:s dumprad läser `.env` med `grep`/`awk`: citerat värde ger tom dump (exit 2), fast compose godtar det. | L | L | Ta bort citattecken i `E()`. Felet syns, ingen data rörs. |
 
+**Efter ticket 02 (a7c823a).** U1, U2, U4, U5, B1, B2 och B4 är täckta av sviten. Dessutom provat en gång:
+gamla API:t skrev 615 värden per kolumn, uppgraderingen dödades mitt i och kördes om, nya API:t läste.
+Inga avvikelser, och gamla API:t läste samma CSV mot den uppgraderade databasen. U6 är täckt av
+varningen och dess tester.
+
 Driftens databas och containrar används aldrig i prov. Att köra uppgraderingen i drift är människans steg.
 
 ## Beteendet efter ändringen
