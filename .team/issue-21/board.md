@@ -13,12 +13,16 @@ Allvar: låg, från ett förslag: kedjan stannar.
 ## Roster
 | Roll | Agent-id |
 |---|---|
+| po | ac7890ed2e4d51ee6 |
+| architect | a776508c420727bfa |
+| tester | a5117bddd62d39215 |
 
 ## Körningar
 - id 91e9a8e8, startad 2026-12-29
 
 ## Läge
 - förberedd: branch och teamyta skapade
+- förfinad: spec och tickets i .scratch/issue-21/ (01, 02)
 
 ## Miljö
 - Testcontainrar enligt WORKING_AGREEMENT.md, namn `korjournal-issue21-*`. `korjournal-*`-containrar i drift rörs aldrig, inte heller driftens databas.
