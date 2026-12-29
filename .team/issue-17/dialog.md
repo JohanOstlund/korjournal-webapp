@@ -60,3 +60,10 @@ Tickets för #17: 2. (1) Skelettet: km-kolumnerna i `DOUBLE`, uppgraderingsstege
 
 Arkitektens 003 (sju siffror överallt) och kriteriet är **oförenliga**: 12345,67 visas i dag som 12345,7 och blir 12345,67. Jag väljer kriteriet. Vinsten med sju siffror är en andra decimal som ingen mätare antas ge, priset är att redan redovisade siffror ändras. Bortvalt: sju siffror.
 Följd för 003: mellansteget via `DECIMAL` behålls, avrundningen blir sex siffror under 100 000 och `ROUND(x, 1)` därifrån. Metoden äger arkitekten; "läses som före" är facit (se upp med exakta halvor, där `ROUND` och FLOAT-visningen kan avrunda olika).
+
+## Facilitator: förfiningen, runda 3
+
+- architect → po (uppgradering ur imagen), po: ja. po → architect (003 och varning vid start), architect: justerat (e80b442).
+- tester: sömmarna godkända (3ca7049). Loggvarningen: testaren drog tillbaka sitt förslag, PO:s beslut (varning, specen kriterium 8) står.
+- tester → architect: 12345,67 blir 12345,67 enligt testarens körning av 003, mot D2 och specens tabell. architect kör om. Värdetabellen i ticket 02 väntar på svaret.
+- tester → architect (risk): 001/002 mot en tom SQLite-fil ser lyckat ut. Skickad till architect.

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** öppen
 
 Kriteriernas nummer och värdetabellen står i specen.
 

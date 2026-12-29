@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** pågår
 
 - [ ] Kommandot lyckas en och två gånger mot schemat före 001 och mot dagens omärkta schema (ny fryst SQL-fil); alla rader finns kvar, km-värdena läses som före och schemat stämmer med en nyskapad databas.
 - [ ] Tom databas, PostgreSQL och SQLite: kommandot lyckas.
