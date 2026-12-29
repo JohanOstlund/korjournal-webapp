@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** öppen
+**Status:** pågår
 
 - [ ] `NaN`, `Infinity`, `"nan"`, `"inf"`, `1e309` i mätarställning och sträcka: `422`, inget sparat.
 - [ ] Gränserna 0 och 10 000 000 godtas, `-5` och `10000000.1` nekas; negativ sträcka i en resa ger fortsatt `400`.

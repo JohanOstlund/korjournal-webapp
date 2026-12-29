@@ -62,3 +62,7 @@ De tre befintliga sömmarna räcker: HTTP mot riktig API-process och MariaDB, l�
 
 - `bcrypt>=4.0.0` är opinnad. Ett befintligt lösenord över 72 byte, hashat med bcrypt 4, ger 401 med bcrypt 5. Läst, inte provat mot bcrypt 4; driftens version inte kontrollerad.
 - Postgres sparar `NaN` och `inf`; sådana rader skulle ge 500 i listan även efter rättningen. Inte provat.
+
+## Ticket 01: acceptanstester (tester)
+
+I `api/tests/test_resor.py`, avsnitten för issue #20. Täcker R1, R2 (resor, mallar, surrogat i alla indatamodeller), R3, R6, R7 och R8. Rött på 2a0ac2c: 120 av 203 (500, sparade värden, felsvarets form). Gröna mot en tillfällig provisorisk lösning (ej incheckad): 203 av 203. Längdgränser för token, konton och HA-inställningar hör till 02 och 03. PDF med lång text provas inte (#21).

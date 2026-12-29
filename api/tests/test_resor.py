@@ -1,7 +1,12 @@
 """Resor: starta, avsluta, skapa i efterhand, ändra, ta bort. Mätarställning, sträcka och tid."""
+import json
+import uuid
 from datetime import datetime, timezone
 
 import pytest
+from sqlalchemy import create_engine, text
+
+from pdftext import pdf_text, utan_blanksteg
 
 DAG = "2025-03-01T"
 VAGAR = ["create", "update", "finish"]
@@ -303,3 +308,314 @@ def test_blandad_tid_med_och_utan_tidszon_sparas_som_utc(anvandare, regnr, vag, 
     [sparad] = resor(anvandare, regnr)
     assert utc(sparad["started_at"]) == datetime(2025, 3, 1, 8, 0)
     assert utc(sparad["ended_at"]) == datetime(2025, 3, 1, 9, 0)
+
+
+# ----- Orimliga indata (issue #20): 422 som pekar ut fältet, och inget sparas -----
+
+GILTIG_MAX_KM = 10_000_000
+# Vägen och fältet: varje ställe där ett km-värde skickas in.
+MATARFALT = [(vag, falt) for vag in ("create", "update") for falt in ("start_odometer_km", "end_odometer_km")] + [
+    ("start", "start_odometer_km"), ("finish", "end_odometer_km"), ("mall", "default_distance_km"),
+    ("mallandring", "default_distance_km"),
+]
+STRACKFALT = [(vag, "distance_km") for vag in ("create", "update", "finish")]
+# Rå JSON: httpx kan inte skicka alla av dem via json=.
+INTE_ANDLIGA = ["NaN", "Infinity", "-Infinity", '"nan"', '"inf"', "1e309"]
+
+
+def skicka(klient, metod, vag, kropp, ra=None):
+    """Skickar kroppen som rå JSON. `ra` byter värdet "@" mot JSON-text ordagrant."""
+    data = json.dumps(kropp)
+    if ra is not None:
+        data = data.replace('"@"', ra)
+    return klient.request(metod, vag, content=data.encode("ascii"), headers={"Content-Type": "application/json"})
+
+
+def mallar(klient):
+    r = klient.get("/templates")
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def forbered(klient, vag):
+    """Lägger upp det som anropet behöver. Ger (metod, sökväg, giltig kropp)."""
+    reg = f"T{uuid.uuid4().hex[:8].upper()}"
+    if vag == "create":
+        return "POST", "/trips", resa(reg, "10:00", "11:00")
+    if vag == "update":
+        trip = skapa(klient, reg, "10:00", "11:00", start_odometer_km=1000, end_odometer_km=1012)
+        return "PUT", f"/trips/{trip['id']}", resa(reg, "10:00", "11:00")
+    if vag == "start":
+        # En tidigare resa utan slut: ett avvisat anrop får inte fylla i den.
+        skapa(klient, reg, "06:00", "07:00", start_odometer_km=0)
+        return "POST", "/trips/start", {"vehicle_reg": reg, "started_at": f"{DAG}10:00:00"}
+    if vag == "finish":
+        trip = starta(klient, reg)
+        return "POST", "/trips/finish", {"trip_id": trip["id"], "ended_at": f"{DAG}11:00:00"}
+    if vag == "mall":
+        return "POST", "/templates", {"name": f"m-{reg}"}
+    r = klient.post("/templates", json={"name": f"m-{reg}"})
+    assert r.status_code == 200, r.text
+    return "PUT", f"/templates/{r.json()['id']}", {"name": f"m-{reg}"}
+
+
+def fel_i_svaret(r, falt, skickat):
+    """None om svaret är ett säkert 422 som pekar ut fältet, annars vad som är fel."""
+    vad = f"{falt}={skickat!s:.40}"
+    if r.status_code != 422:
+        return f"{vad}: {r.status_code} {r.text[:120]}"
+    detalj = r.json()["detail"]
+    if not all(set(d) == {"type", "loc", "msg"} for d in detalj):
+        return f"{vad}: fel form {r.text[:200]}"
+    if not any(falt in d["loc"] for d in detalj):
+        return f"{vad}: loc pekar inte ut fältet {r.text[:200]}"
+    return None
+
+
+def kravs_avvisade(klient, vag, falt, varden=(), raa=()):
+    """Varje värde (eller rå JSON) ska ge 422 och lämna resor och mallar orörda."""
+    metod, sokvag, kropp = forbered(klient, vag)
+    fore = klient.get("/trips").json(), mallar(klient)
+    fel = []
+    for varde, ra in [(v, None) for v in varden] + [("@", ra) for ra in raa]:
+        skickat = ra or ascii(varde)
+        fel.append(fel_i_svaret(skicka(klient, metod, sokvag, kropp | {falt: varde}, ra), falt, skickat))
+        assert (klient.get("/trips").json(), mallar(klient)) == fore, f"{falt}={skickat:.40} sparade något"
+    assert not any(fel), "\n".join(f for f in fel if f)
+
+
+def kravs_godtaget(klient, vag, falt, varde):
+    metod, sokvag, kropp = forbered(klient, vag)
+    r = skicka(klient, metod, sokvag, kropp | {falt: varde})
+    assert r.status_code == 200, f"{falt}={varde!r:.40}: {r.status_code} {r.text[:200]}"
+    return r.json()
+
+
+@pytest.mark.parametrize("vag,falt", MATARFALT + STRACKFALT)
+def test_tal_som_inte_ar_andliga_avvisas(anvandare, vag, falt):
+    kravs_avvisade(anvandare, vag, falt, raa=INTE_ANDLIGA)
+
+
+@pytest.mark.parametrize("vag,falt", MATARFALT)
+def test_matarstallning_utanfor_granserna_avvisas(anvandare, vag, falt):
+    kravs_avvisade(anvandare, vag, falt, [-5, -0.1, 10_000_000.1, 1e308])
+
+
+@pytest.mark.parametrize("vag,falt", STRACKFALT)
+def test_for_lang_stracka_avvisas(anvandare, vag, falt):
+    kravs_avvisade(anvandare, vag, falt, [10_000_000.1, 1e308])
+
+
+@pytest.mark.parametrize("varde", [0, 123456.7, GILTIG_MAX_KM])
+@pytest.mark.parametrize("vag,falt", MATARFALT + STRACKFALT)
+def test_km_varden_inom_granserna_godtas(anvandare, vag, falt, varde):
+    assert kravs_godtaget(anvandare, vag, falt, varde)[falt] == varde
+
+
+def test_oandlig_skillnad_mellan_matarstallningar_avvisas(anvandare, regnr):
+    kropp = resa(regnr, start_odometer_km=-1e308, end_odometer_km=1e308)
+
+    r = skicka(anvandare, "POST", "/trips", kropp)
+
+    assert r.status_code == 422, f"{r.status_code} {r.text}"
+    assert resor(anvandare, regnr) == []
+
+
+# ----- Tidpunkter -----
+
+GAR_INTE_TILL_UTC = ["0001-01-01T00:00:00+02:00", "9999-12-31T23:00:00-02:00"]
+TIDSFALT = [("create", "started_at"), ("create", "ended_at"), ("update", "started_at"), ("update", "ended_at"),
+            ("start", "started_at"), ("finish", "ended_at")]
+
+
+@pytest.mark.parametrize("vag,falt", TIDSFALT)
+def test_tidpunkt_som_inte_gar_att_rakna_om_till_utc_avvisas(anvandare, vag, falt):
+    kravs_avvisade(anvandare, vag, falt, GAR_INTE_TILL_UTC)
+
+
+@pytest.mark.parametrize("tid,sparad", [
+    ("0001-01-01T00:00:00", datetime(1, 1, 1)),
+    ("0001-01-01T02:00:00+02:00", datetime(1, 1, 1)),
+    ("9999-12-31T21:00:00-02:00", datetime(9999, 12, 31, 23)),
+], ids=["ar-1-utan-zon", "ar-1-precis-i-utc", "ar-9999-precis-i-utc"])
+def test_tidpunkter_i_kalenderns_andar_godtas(anvandare, regnr, tid, sparad):
+    r = anvandare.post("/trips/start", json={"vehicle_reg": regnr, "started_at": tid})
+
+    assert r.status_code == 200, f"{r.status_code} {r.text}"
+    assert utc(resor(anvandare, regnr)[0]["started_at"]) == sparad
+
+
+# ----- Texter -----
+
+# Gränsen är kolumnens längd för fält med fast bredd, annars 10 000 tecken.
+TEXTFALT = (
+    [(vag, "vehicle_reg", 32) for vag in ("create", "update", "start")]
+    + [(vag, "driver_name", 190) for vag in ("create", "update", "start", "finish")]
+    + [(vag, falt, 10_000) for vag in ("create", "update", "start") for falt in ("purpose", "start_address", "end_address")]
+    + [("finish", "purpose", 10_000), ("finish", "end_address", 10_000)]
+    + [(vag, falt, langd) for vag in ("mall", "mallandring") for falt, langd in [
+        ("name", 190), ("default_driver_name", 190), ("default_vehicle_reg", 64), ("default_purpose", 10_000),
+        ("default_start_address", 10_000), ("default_end_address", 10_000),
+    ]]
+)
+SURROGAT = ["\ud800", "Växjö \udfff"]
+
+
+@pytest.mark.parametrize("vag,falt,langd", TEXTFALT)
+def test_for_lang_text_avvisas_och_langsta_tillatna_godtas(anvandare, vag, falt, langd):
+    kravs_avvisade(anvandare, vag, falt, ["å" * (langd + 1)])
+    # Slumpad början: regnr och mallnamn är unika.
+    langst = uuid.uuid4().hex[:8].upper().ljust(langd, "Å")
+
+    svar = kravs_godtaget(anvandare, vag, falt, langst)
+
+    assert svar[falt] == langst
+
+
+def test_syfte_pa_10000_emoji_ryms(anvandare, regnr):
+    """Flest byte per tecken: gränsen får inte släppa igenom mer än kolumnen rymmer."""
+    syfte = "\U0001F697" * 10_000
+
+    skapa(anvandare, regnr, purpose=syfte)
+
+    assert resor(anvandare, regnr)[0]["purpose"] == syfte
+
+
+@pytest.mark.parametrize("vag,falt", [(vag, falt) for vag, falt, _ in TEXTFALT])
+def test_ensamt_surrogat_och_nan_i_textfalt_avvisas(anvandare, vag, falt):
+    kravs_avvisade(anvandare, vag, falt, SURROGAT, raa=["NaN"])
+
+
+def test_nan_i_falt_av_annan_typ_avvisas(anvandare):
+    kravs_avvisade(anvandare, "create", "business", raa=["NaN"])
+    kravs_avvisade(anvandare, "finish", "trip_id", raa=["NaN", "Infinity"])
+
+
+# Övriga indatamodeller: ingen strängtyp får släppa igenom ett ensamt surrogat.
+OVRIGA_STRANGFALT = [
+    ("POST", "/trips/finish", "vehicle_reg", {}),
+    ("POST", "/auth/change-password", "current_password", {"new_password": "Nytt-losen-1"}),
+    ("POST", "/auth/change-password", "new_password", {"current_password": "Test-losen-1"}),
+    ("POST", "/auth/tokens", "name", {}),
+    ("POST", "/auth/tokens", "scope", {"name": "t"}),
+    ("POST", "/admin/users", "username", {"password": "Test-losen-1"}),
+    ("POST", "/admin/users", "password", {"username": "surrogat"}),
+    ("POST", "/integrations/home-assistant/poll", "vehicle_reg", {}),
+    ("POST", "/integrations/home-assistant/poll", "entity_id", {}),
+] + [("PUT", "/settings", falt, {}) for falt in (
+    "ha_base_url", "ha_odometer_entity", "ha_vehicle_reg", "ha_token", "force_domain", "force_service",
+)]
+
+
+@pytest.mark.parametrize("metod,sokvag,falt,ovrigt", OVRIGA_STRANGFALT,
+                         ids=[f"{s}-{f}" for _, s, f, _ in OVRIGA_STRANGFALT])
+def test_ensamt_surrogat_avvisas_i_alla_indatamodeller(admin, anvandare, metod, sokvag, falt, ovrigt):
+    klient = admin if sokvag.startswith("/admin") else anvandare
+    fore = klient.get("/settings").json(), klient.get("/auth/tokens").json(), admin.get("/admin/users").json()
+
+    r = skicka(klient, metod, sokvag, ovrigt | {falt: "Ab-12345\ud800"})
+
+    assert fel_i_svaret(r, falt, "surrogat") is None, fel_i_svaret(r, falt, "surrogat")
+    assert (klient.get("/settings").json(), klient.get("/auth/tokens").json(), admin.get("/admin/users").json()) == fore
+
+
+@pytest.mark.parametrize("sokvag", ["/auth/login", "/auth/token"])
+@pytest.mark.parametrize("falt", ["username", "password"])
+@pytest.mark.parametrize("ra", ["NaN", '"\\ud800"'], ids=["nan", "surrogat"])
+def test_oinloggad_far_422_utan_eko(ny_klient, sokvag, falt, ra):
+    kropp = {"username": "admin", "password": "Hemligt-losen-9"} | {falt: "@"}
+
+    r = skicka(ny_klient(), "POST", sokvag, kropp, ra)
+
+    assert fel_i_svaret(r, falt, ra) is None, fel_i_svaret(r, falt, ra)
+    assert "Hemligt-losen-9" not in r.text
+
+
+def test_valideringsfelet_ekar_inte_det_avvisade_vardet(anvandare, regnr):
+    r = anvandare.post("/trips", json=resa(regnr, driver_name="hemlighet-" * 20))
+
+    assert r.status_code == 422, f"{r.status_code} {r.text}"
+    assert "hemlighet" not in r.text
+
+
+def test_saknat_falt_ger_type_loc_och_msg(anvandare):
+    r = anvandare.post("/trips", json={"started_at": f"{DAG}08:00:00"})
+
+    assert r.status_code == 422, r.text
+    [fel] = r.json()["detail"]
+    assert set(fel) == {"type", "loc", "msg"}, fel
+    assert (fel["type"], fel["loc"]) == ("missing", ["body", "vehicle_reg"])
+
+
+@pytest.mark.parametrize("ra", ["NaN", "[NaN]", '"\\ud800"'])
+def test_kropp_som_inte_ar_ett_objekt_avvisas(anvandare, ra):
+    r = skicka(anvandare, "POST", "/trips", "@", ra)
+
+    assert r.status_code == 422, f"{r.status_code} {r.text}"
+
+
+# ----- Redan sparade udda värden -----
+
+def i_databasen(api, sql, **varden):
+    """Lägger in det som API:t inte längre tar emot."""
+    motor = create_engine(api.databas_url)
+    with motor.begin() as c:
+        assert c.execute(text(sql), varden).rowcount == 1
+    motor.dispose()
+
+
+def test_resa_med_sparad_negativ_start_kan_avslutas_visas_exporteras_och_rattas(api, anvandare, regnr):
+    trip = starta(anvandare, regnr)
+    i_databasen(api, "UPDATE trips SET start_odometer_km = -5 WHERE id = :id", id=trip["id"])
+
+    r = avsluta(anvandare, trip, end_odometer_km=100)
+
+    assert r.status_code == 200, r.text
+    assert resor(anvandare, regnr)[0]["start_odometer_km"] == -5
+    for format in ("csv", "pdf"):
+        export = anvandare.get(f"/exports/journal.{format}", params={"year": 2025})
+        assert export.status_code == 200, f"{format}: {export.status_code} {export.text}"
+        innehall = utan_blanksteg(pdf_text(export.content)) if format == "pdf" else export.content.decode("utf-8-sig")
+        assert regnr in innehall
+
+    fore = resor(anvandare, regnr)
+    tillbaka = resa(regnr, "10:00", "11:00", start_odometer_km=-5, end_odometer_km=100)
+    r = anvandare.put(f"/trips/{trip['id']}", json=tillbaka)
+    assert fel_i_svaret(r, "start_odometer_km", -5) is None, f"{r.status_code} {r.text}"
+    assert resor(anvandare, regnr) == fore
+
+    r = anvandare.put(f"/trips/{trip['id']}", json=tillbaka | {"start_odometer_km": 5})
+    assert r.status_code == 200, r.text
+    assert resor(anvandare, regnr)[0]["distance_km"] == 95
+
+
+def test_sparade_varden_over_granserna_visas_och_kan_rattas(api, anvandare, regnr):
+    trip = skapa(anvandare, regnr)
+    i_databasen(
+        api,
+        "UPDATE trips SET start_odometer_km = 2e7, end_odometer_km = 1e308, distance_km = 1e308, "
+        "purpose = REPEAT('x', 12000) WHERE id = :id",
+        id=trip["id"],
+    )
+
+    [sparad] = resor(anvandare, regnr)
+
+    assert (sparad["end_odometer_km"], len(sparad["purpose"])) == (1e308, 12000)
+    export = anvandare.get("/exports/journal.csv", params={"year": 2025})
+    assert export.status_code == 200, export.text
+    r = anvandare.put(f"/trips/{trip['id']}", json=resa(regnr, start_odometer_km=1000, end_odometer_km=1012))
+    assert r.status_code == 200, r.text
+
+
+def test_mall_med_sparad_negativ_stracka_listas_och_kan_rattas(api, anvandare, regnr):
+    r = anvandare.post("/templates", json={"name": regnr, "default_distance_km": 5})
+    assert r.status_code == 200, r.text
+    mall = r.json()
+    i_databasen(api, "UPDATE trip_templates SET default_distance_km = -5 WHERE id = :id", id=mall["id"])
+
+    assert [m["default_distance_km"] for m in mallar(anvandare)] == [-5]
+
+    r = anvandare.put(f"/templates/{mall['id']}", json={"name": regnr, "default_distance_km": -5})
+    assert fel_i_svaret(r, "default_distance_km", -5) is None, f"{r.status_code} {r.text}"
+    r = anvandare.put(f"/templates/{mall['id']}", json={"name": regnr, "default_distance_km": 5})
+    assert r.status_code == 200, r.text
