@@ -38,3 +38,11 @@ Till avslutet:
 - F1: sidan Milersättning ingår inte (PO, omfattning). Testarens villkor tas med: CHANGELOG `Notes` säger att sidan fortfarande räknar i UTC.
 - year=1: kläms i hjälparen (PO). Inget nytt 500, så inget att anteckna i #20.
 - F3: fast klocka via `sitecustomize.py` i en extra API-process (testare, bevis). `TZ=UTC` sätts för API-processen i testerna.
+
+## Granskning och test av ticket 01 (facilitator)
+- Arkitekt: ingen designglidning. Testare: alla kriterier visade (a6170a4).
+- Granskare STOPP: resa 9999-12-31 sent UTC ger 500 i CSV utan år (nytt fel). Arkitekt och testare föreslog att acceptera (#20). Avgjort: rättas, eftersom sprinten infört felet, det är tre rader och följer PO:s linje för year=1. Utvecklaren rättar.
+
+## Avslut (facilitator)
+- PO godkände ticket 01. Kan mergas: PO ja, testare ja, arkitekt ja. Releasenivå patch (PO).
+- Arkitekten föreslog issue för sidan Milersättning. PO: backlog (`medel`), eftersom kedjan stannar.
