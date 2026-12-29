@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Acceptansprov för ticket 01 (issue #19). Kör: .team/issue-19/prov/kor.sh [chromium] [webkit] [langsam]
+# Acceptansprov för issue #19. Kör: .team/issue-19/prov/kor.sh [chromium] [webkit] [langsam] [sidor]
+# chromium, webkit och langsam hör till ticket 01, sidor till ticket 02.
 # Utan argument körs allt. FALL=namn1,namn2 väljer enskilda fall (fallen står i prov.py).
 # WEB=<mapp> bygger webben från en annan källmapp.
 # Varje del får egen webb, eget API (tom databas) och eget låtsas-HA, och delarna körs samtidigt.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; root="$(cd "$here/../../.." && pwd)"
 P="${P:-korjournal-issue19-prov}"
-delar="${*:-chromium webkit langsam}"
+delar="${*:-chromium webkit langsam sidor}"
 mkdir -p "$HOME/.cache"; tmp="$(mktemp -d -p "$HOME/.cache" issue19-prov.XXXXXX)"
 stada() {
   for d in $delar; do

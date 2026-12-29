@@ -1,7 +1,7 @@
 """Acceptansfall för ticket 01 (issue #19): webbläsare mot byggd web-image, riktigt API, låtsas-HA.
 
 Förväntade värden och texter kommer från specen i .scratch/issue-19/spec.md. Varje fall läser
-tillbaka resorna genom API:t. Körs av kor.sh: python prov.py chromium|webkit|langsam
+tillbaka resorna genom API:t. Körs av kor.sh: python prov.py chromium|webkit|langsam|sidor
 """
 import os
 import re
@@ -634,6 +634,175 @@ def langsam_force(p):
     krav(tid >= 35 and not p.dialoger, f"{tid:.0f} s, {p.dialoger}")
 
 
+# --- ticket 02: felsvar på övriga sidor -----------------------------------
+
+def meddelanden(p):
+    """Det sidan säger om fel: dialogrutor, felrutor och statusraden."""
+    return "\n".join(p.dialoger + p.page.locator(".alert-error, .status-bar").all_inner_texts())
+
+
+def vanta_besked(p, var, monster):
+    for _ in range(40):
+        text = meddelanden(p)
+        if re.search(monster, text):
+            break
+        p.page.wait_for_timeout(100)
+    krav(re.search(monster, text), f"{var}: väntade /{monster}/, fick {text!r}")
+    krav(not re.search(r'[{}<>]|"detail"|"error"', text), f"{var}: rått svar: {text!r}")
+
+
+def falla(p, monster, metod, **svar):
+    """Anrop med rätt metod får det styrda svaret (inget svar alls = nätfel). Övriga går till API:t."""
+    def hantera(r):
+        if r.request.method != metod:
+            r.fallback()
+        elif svar:
+            r.fulfill(**svar)
+        else:
+            r.abort()
+
+    p.page.route(monster, hantera)
+
+
+def tre_svar(p, monster, metod, utlos):
+    """`detail` som text, svar som inte är JSON och nätfel. utlos() öppnar sidan och trycker."""
+    for var, svar, vantat in (
+            ("detail", {"status": 400, "json": {"detail": "Provets felbesked"}}, "Provets felbesked"),
+            ("inte JSON", {"status": 502, "content_type": "text/html", "body": "<html>Bad Gateway</html>"}, "HTTP 502"),
+            ("nätfel", {}, r"(?i)server[^\n]*\bnå|\bnå(dde)?\b[^\n]*server")):
+        falla(p, monster, metod, **svar)
+        p.dialoger.clear()
+        utlos()
+        vanta_besked(p, var, vantat)
+        p.page.unroute(monster)
+
+
+def sida(p, vag):
+    p.page.goto(B + vag)
+    p.page.wait_for_load_state("networkidle")
+
+
+def knapp(scope, namn):
+    scope.get_by_role("button", name=namn, exact=True).click()
+
+
+def rad(p, text):
+    return p.page.locator("table.data-table tbody tr", has_text=text)
+
+
+def fyll_mall(p, namn):
+    sida(p, "/templates")
+    p.falt("Namn").fill(namn)
+    knapp(p.page, "Skapa mall")
+
+
+def admin_skapa(p):
+    def utlos():
+        sida(p, "/admin")
+        p.falt("Användarnamn").fill("provare")
+        p.falt("Lösenord (minst 8 tecken)").fill("Bara-for-prov-456")
+        knapp(p.page, "Skapa användare")
+
+    tre_svar(p, "**/api/admin/users", "POST", utlos)
+
+
+def admin_ta_bort(p):
+    if not any(u["username"] == "tabort" for u in p.api("GET", "/admin/users")):
+        p.api("POST", "/admin/users", {"username": "tabort", "password": "Bara-for-prov-456"})
+
+    def utlos():
+        sida(p, "/admin")
+        knapp(rad(p, "tabort"), "Ta bort")
+
+    tre_svar(p, re.compile(r".*/api/admin/users/\d+$"), "DELETE", utlos)
+
+
+def mall_spara(p):
+    tre_svar(p, "**/api/templates", "POST", lambda: fyll_mall(p, "Ny mall"))
+
+
+def mall_ta_bort(p):
+    if not any(m["name"] == "Kvar" for m in p.api("GET", "/templates")):
+        p.api("POST", "/templates", {"name": "Kvar", "business": True})
+
+    def utlos():
+        sida(p, "/templates")
+        knapp(rad(p, "Kvar"), "Ta bort")
+
+    tre_svar(p, re.compile(r".*/api/templates/\d+$"), "DELETE", utlos)
+
+
+def installningar_spara(p):
+    def utlos():
+        sida(p, "/settings")
+        knapp(p.page, "Spara")
+
+    tre_svar(p, "**/api/settings", "PUT", utlos)
+
+
+def testknapp(p, namn, vag):
+    p.api("PUT", "/settings", {"ha_vehicle_reg": ""})
+
+    def utlos():
+        sida(p, "/settings")
+        knapp(p.page, namn)
+
+    utlos()  # riktig kedja: låtsas-HA svarar 500
+    vanta_besked(p, "HA-fel", HA_500)
+    tre_svar(p, f"**/api/integrations/home-assistant/{vag}", "POST", utlos)
+
+
+def testa_poll(p):
+    testknapp(p, "Testa Poll", "poll")
+    # Ett lyckat svar visas som förut.
+    p.ha.svarar_varde("4711.0")
+    p.dialoger.clear()
+    sida(p, "/settings")
+    knapp(p.page, "Testa Poll")
+    vanta_tills = time.monotonic() + 5
+    while not p.dialoger and time.monotonic() < vanta_tills:
+        p.page.wait_for_timeout(100)
+    krav(p.dialoger and p.dialoger[0].startswith("Poll OK:") and "4711" in p.dialoger[0], f"lyckad poll: {p.dialoger}")
+
+
+def testa_force(p):
+    testknapp(p, "Testa Force", "force-update-and-poll")
+
+
+def logga_in(p, losen):
+    sida(p, "/login")
+    p.falt("Användarnamn").fill(ADMIN[0])
+    p.falt("Lösenord").fill(losen)
+    knapp(p.page, "Logga in")
+
+
+def inloggning(p):
+    logga_in(p, "fel-losenord")
+    vanta_besked(p, "fel lösenord", "Fel användarnamn eller lösenord")
+    tre_svar(p, "**/api/auth/login", "POST", lambda: logga_in(p, "x"))
+    falla(p, "**/api/auth/login", "POST", status=429, json={"error": "Rate limit exceeded: 5 per 1 minute"})
+    logga_in(p, "x")
+    vanta_besked(p, "hastighetsgränsen", "Rate limit exceeded")
+    p.page.unroute("**/api/auth/login")
+    logga_in(p, ADMIN[1])
+    p.page.wait_for_url(B + "/")
+
+
+def lista_422(p):
+    """422: fält och meddelande, aldrig det inskickade värdet (vid inloggning är det lösenordet)."""
+    for var, monster, falt, utlos in (
+            ("mall", "**/api/templates", "name", lambda: fyll_mall(p, "Ny mall")),
+            ("inloggning", "**/api/auth/login", "password", lambda: logga_in(p, "x"))):
+        falla(p, monster, "POST", status=422, json={"detail": [
+            {"type": "string_type", "loc": ["body", falt], "msg": "Input should be a valid string",
+             "input": "HEMLIGT-INSKICKAT"}]})
+        p.dialoger.clear()
+        utlos()
+        vanta_besked(p, var, f"{falt}: Input should be a valid string")
+        krav("HEMLIGT" not in meddelanden(p), f"{var}: det inskickade värdet visas: {meddelanden(p)!r}")
+        p.page.unroute(monster)
+
+
 CHROMIUM = [avslut_ha_fel, start_ha_fel, avslut_andra_vagen, start_andra_vagen, pollens_fel_visas, inte_installt,
             annan_bil, sparat_slutvarde, utvagen_redigera, tva_resor, byte_av_resa, kortet_visar_sparat_varde,
             mall_behaller_startvarde, mellanslag, natfel_sparande, natfel_hamtning, html_504, sidans_felbesked,
@@ -641,7 +810,9 @@ CHROMIUM = [avslut_ha_fel, start_ha_fel, avslut_andra_vagen, start_andra_vagen, 
             tappat_startsvar, regnr_i_tomt_filter, alert_vid_annan_resa, klart_efter_bilbyte, serverfel_sparande,
             tappat_startsvar_bilbyte, fel_efter_sidbyte]
 DELAR = {"chromium": ("chromium", CHROMIUM), "webkit": ("webkit", [avslut_ha_fel, start_ha_fel]),
-         "langsam": ("chromium", [langsam_force])}
+         "langsam": ("chromium", [langsam_force]),
+         "sidor": ("chromium", [admin_skapa, admin_ta_bort, mall_spara, mall_ta_bort, installningar_spara,
+                                testa_poll, testa_force, inloggning, lista_422])}
 
 
 def vanta_pa_stacken(ctx):
