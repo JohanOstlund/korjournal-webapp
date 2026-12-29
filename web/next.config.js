@@ -10,6 +10,9 @@ const nextConfig = {
   output: "standalone",
   // Appen använder inte next/image, så bildoptimeringen (/_next/image) är avstängd.
   images: { unoptimized: true },
+  // Force-update mot Home Assistant kan ta 165 s. Next bryter annars rewriten
+  // efter 30 s med 500, och då går slutvärdet aldrig att hämta den vägen.
+  experimental: { proxyTimeout: 180_000 },
   async rewrites() {
     return [
       { source: '/api/:path*', destination: `${INTERNAL_API}/:path*` },

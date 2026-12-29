@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { felText, INGEN_SERVER } from '../api';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const fetchAuth = (url: string, options: RequestInit = {}) =>
@@ -53,13 +54,14 @@ export default function AdminPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: newUsername.trim(), password: newPassword }),
       });
-      if (!r.ok) { const txt = await r.text(); alert(`Kunde inte skapa användare: ${txt}`); return; }
+      if (!r.ok) { alert(`Kunde inte skapa användare: ${await felText(r)}`); return; }
       setNewUsername('');
       setNewPassword('');
       setStatus('Användare skapad!');
       await loadUsers();
-    } catch (e: any) {
-      setError(`Fel: ${e?.message || e}`);
+    } catch {
+      // loadUsers fångar sina egna fel, så här är det anropet som inte fick svar.
+      setError(INGEN_SERVER);
     } finally {
       setCreating(false);
     }
@@ -70,11 +72,11 @@ export default function AdminPage() {
     try {
       setError('');
       const r = await fetchAuth(`${API}/admin/users/${userId}`, { method: 'DELETE' });
-      if (!r.ok) { const txt = await r.text(); alert(`Kunde inte ta bort: ${txt}`); return; }
+      if (!r.ok) { alert(`Kunde inte ta bort: ${await felText(r)}`); return; }
       setStatus(`"${username}" borttagen`);
       await loadUsers();
-    } catch (e: any) {
-      setError(`Fel: ${e?.message || e}`);
+    } catch {
+      setError(INGEN_SERVER);
     }
   };
 
