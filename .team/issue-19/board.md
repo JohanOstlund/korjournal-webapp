@@ -16,6 +16,7 @@ Allvar: medel, från ett förslag: kedjan stannar. #20 och #21 kommer också fr�
 | po | abcad42ba1be61d61 |
 | architect | a31f0db724299262f |
 | tester | a9c0914dd189fc2e9 |
+| developer | af418d759d738dfdf |
 
 ## Körningar
 - id a3ec8d73, startad 2026-12-29
@@ -23,7 +24,9 @@ Allvar: medel, från ett förslag: kedjan stannar. #20 och #21 kommer också fr�
 ## Läge
 - förberedd: branch och teamyta skapade
 - förfinad: spec och tickets i .scratch/issue-19/ (01, 02)
-- ticket 01: pågår
+- ticket 01: klar
+- ticket 02: klar
+- avslutad 2026-12-29: rapport, lärdomar, PR
 - acceptansprov 01: 0be8ceb, `.team/issue-19/prov/kor.sh`, 56 s utan bygge, rött mot nuläget (16 av 21)
 
 ## Miljö
