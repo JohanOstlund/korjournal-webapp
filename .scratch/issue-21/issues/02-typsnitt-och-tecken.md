@@ -17,7 +17,7 @@
 - [x] Testerna från 01 och befintliga exportprov gröna.
 - [x] CHANGELOG: en rad under Unreleased / Fixed.
 
-Dokument: CHANGELOG (`Fixed`), `api/app/fonts/LICENSE` följer med typsnitten. README och agentinstruktionerna: inget ändrat, de säger inget om typsnitt eller tecken i PDF:en; README lämnas dessutom orörd enligt designen (PR #32).
+Dokument: CHANGELOG (`Fixed`), `api/app/fonts/LICENSE` följer med typsnitten. README (avsnittet Licens: typsnittets egen licens). Agentinstruktionerna: inget behövdes, de säger inget om typsnitt eller licens.
 
 ## Typsnittets källa
 
@@ -97,3 +97,8 @@ Rött test `test_samtidiga_exporter_bygger_inte_samma_typsnitt_samtidigt` i comm
 Belastningsprov (8 trådar, hela PDF:er, `setswitchinterval(1e-5)`, innehållet kontrollerat): c655109 gav 7 undantag av 1500 (`KeyError`, `IndexError`), kopian med lås 1500 av 1500 rätt.
 
 Hela sviten med `main` (3770301, PR #32) inmergad i 68367c7: 591 gröna, 1 röd (det nya testet), 13 min på en hårt belastad dator.
+
+## Rättning av STOPP: samtidiga exporter (utvecklare)
+
+`addObjects` i en underklass till `TTFont` går under ett `threading.Lock`; resten av exporten körs parallellt. Kört på samma träd som rättningens commit (Python 3.13, datorns last cirka 30): `test_export_pdf.py` 41 gröna, `scripts/test-api.sh` 264 gröna, `ci-smoke.sh` OK (ledig port, MariaDB 11).
+

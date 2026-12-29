@@ -1,3 +1,4 @@
+import threading
 import unicodedata
 from io import BytesIO
 from typing import List, Dict, Any
@@ -17,12 +18,23 @@ from reportlab.platypus import (
 )
 
 
+class _LockedTTFont(TTFont):
+    """Typsnittet delas av alla exporter, men reportlab läser filen med en gemensam
+    position när det bäddas in. Bara en export i taget får göra det."""
+
+    _lock = threading.Lock()
+
+    def addObjects(self, doc):
+        with self._lock:
+            super().addObjects(doc)
+
+
 # Liberation Sans (SIL OFL, se fonts/LICENSE) har samma teckenbredder som Helvetica.
 # Hel sökväg och ingen reserv: saknas filen ska API:t inte starta.
 FONT = "KorjournalSans"
 FONT_BOLD = "KorjournalSans-Bold"
 for _name, _file in ((FONT, "LiberationSans-Regular.ttf"), (FONT_BOLD, "LiberationSans-Bold.ttf")):
-    pdfmetrics.registerFont(TTFont(_name, str(Path(__file__).parent / "fonts" / _file)))
+    pdfmetrics.registerFont(_LockedTTFont(_name, str(Path(__file__).parent / "fonts" / _file)))
 pdfmetrics.registerFontFamily(FONT, normal=FONT, bold=FONT_BOLD, italic=FONT, boldItalic=FONT_BOLD)
 
 _GLYPHS = pdfmetrics.getFont(FONT).face.charToGlyph

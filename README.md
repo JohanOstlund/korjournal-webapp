@@ -475,3 +475,5 @@ filen mot API:t, så en ändring här eller i API:t kan göra sviten röd.
 ## Licens
 
 MIT
+
+Typsnittet Liberation Sans i `api/app/fonts/` har en egen licens, SIL OFL 1.1: se [LICENSE](api/app/fonts/LICENSE).
