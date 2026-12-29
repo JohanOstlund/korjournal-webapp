@@ -37,7 +37,8 @@ Bil ABC123, kopplingen gäller den bilen om inget annat står.
 - **Byte av resa:** Given ett ifyllt slutfält för ABC123, when bilfiltret byts så att en annan pågående resa visas, then är slutfältet tomt och inget gammalt felbesked visas.
 - **Kortet för pågående resa** visar bara resans sparade startvärde; saknas det visas `–`.
 - **Mellanslag:** Given `12 345` i ett mätarfält, when det sparas, then sparas 12345.
-- **Nätfel:** Given att start- eller avslutsanropet inte når servern, then säger webben att servern inte gick att nå och att resan inte är sparad, och knappen går att trycka igen.
+- **Nätfel:** Given att start- eller avslutsanropet inte får något svar, then säger webben att servern inte gick att nå och att det är osäkert om resan sparades, ber föraren ladda om sidan och kontrollera, och knappen går att trycka igen.
+- **Spärrat fält:** Given att en start eller ett avslut pågår, then går kortets mätarfält inte att skriva i; när det är klart går det igen, och vid misslyckad hämtning får det fokus.
 - **Svar som inte är JSON:** Given att hämtningen får 504 med HTML, then visas `HTTP 504`, ingen HTML, och inget sparas.
 - **Långsam hämtning:** Given ett HA där force-hämtningen tar minst 35 s, when resan avslutas direkt mot webben (utan nginx), then sparas det nya värdet.
 - **Övriga sidor:** Given att API:t svarar fel med `detail` `X`, when admin, mallar, inställningar (spara och testknapparna) eller inloggning får det, then visas `X` utan klamrar eller nyckelnamn. En 422-lista visas som fält och meddelande, utan det inskickade värdet.

@@ -35,3 +35,8 @@ Spec och tickets: `.scratch/issue-19/`.
 
 - Sparat slutvärde avslutar resan även för annan bil än den kopplade. Inskrivet i kriteriet.
 - R13 (startvärde kvar vid bilbyte): accepteras, värdet syns i fältet. Att tömma vid bilbyte skulle radera det föraren skrivit före regnumret.
+
+## po: efter granskningen av ticket 01
+
+- Uteblivet svar vid sparandet: servern kan ha sparat, så texten säger att det är osäkert och ber föraren ladda om och kontrollera. Gäller start och avslut.
+- R9 omprövad: kortets mätarfält spärras medan start eller avslut pågår. Väntan är nu upp till cirka 70 s, och ett värde skrivet då raderades.
