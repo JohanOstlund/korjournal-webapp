@@ -51,7 +51,7 @@ Resor och mallar
 2. Given samma anrop, when mätarställningen är `-5`, `10000000.1` eller `1e308`, then `422`. When den är `0`, `123456.7` eller `10000000`, then godtas den.
 3. Given en mall, when förvald sträcka är `-5`, then `422`. Given en resa, when sträckan är `-5`, then `400` som förut.
 4. Given en ny resa, when starttiden är `0001-01-01T00:00:00+02:00` eller `9999-12-31T23:00:00-02:00`, then `422`. When den är `0001-01-01T00:00:00` utan zon, then godtas den som förut.
-5. Given `vehicle_reg` på 65 tecken eller förare på 191, then `422`; 64 respektive 190 godtas. Given syfte på 10 001 tecken, then `422`; 10 000 med `å` godtas. Samma gäller mallens namn, regnr, förare och texter.
+5. Given en resas `vehicle_reg` på 33 tecken eller förare på 191, then `422`; 32 respektive 190 godtas. Given mallens regnr på 65 tecken, then `422`; 64 godtas. Given syfte på 10 001 tecken, then `422`; 10 000 med `å` godtas. Samma gäller mallens namn, förare och texter.
 6. Given `"purpose": "\ud800"` eller `"vehicle_reg": NaN`, then `422`, aldrig `500`.
 7. Given en sparad resa med startmätarställning `-5` utan sluttid, when den avslutas med slutvärde `100`, then `200`. Listan och CSV och PDF för året svarar `200`. When `PUT` skickar tillbaka `-5`, then `422`; med rättat värde `200`.
 
