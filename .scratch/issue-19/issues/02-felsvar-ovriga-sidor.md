@@ -14,7 +14,7 @@ Dessutom: spara och ta bort under Redigera får inte vara tysta när servern int
 - [x] 422-lista visas som fält och meddelande, utan det inskickade värdet.
 - [x] Svar som inte är JSON visas som `HTTP <status>`, nätfel som text.
 - [x] CHANGELOG.
-- [ ] Redigera: spara och ta bort utan svar säger att det är osäkert om det gick igenom (specen, "Redigera utan svar"). Tillagt efter bygget.
+- [x] Redigera: spara och ta bort utan svar säger att det är osäkert om det gick igenom (specen, "Redigera utan svar"). Tillagt efter bygget.
 
 ## Acceptansprov (testare)
 
@@ -24,3 +24,4 @@ Dessutom: spara och ta bort under Redigera får inte vara tysta när servern int
 - Sidornas laddfel (`GET /... 500`) ingår inte: ticketen nämner spara, ta bort, testknapparna och inloggningen. CHANGELOG provas inte.
 - Resultat (utvecklare): commit 0b8550b, `.team/issue-19/prov/kor.sh` 40 av 40 gröna (varav `sidor` 9), 78 s utan bygge. Web-bygget i board.md gick igenom. api är orört.
 
+- Redigera utan svar (utvecklare): commit 7315ce7, hela provet 42 av 42 gröna (varav `sidor` 11), 81 s utan bygge. Web-bygget gick igenom.
