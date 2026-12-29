@@ -99,7 +99,7 @@ def ensure_admin(db: Session):
             db.commit()
         logger.info(f"Admin user '{username}' already exists")
 
-def varna_om_km_kolumner_inte_uppgraderats():
+def warn_if_km_columns_not_upgraded():
     """create_all ändrar aldrig befintliga kolumner. Med FLOAT avrundas mätarställningarna."""
     try:
         if engine.dialect.name not in ("mysql", "mariadb"):
@@ -127,7 +127,7 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("Starting up Körjournal API...")
     Base.metadata.create_all(bind=engine)
-    varna_om_km_kolumner_inte_uppgraderats()
+    warn_if_km_columns_not_upgraded()
     db = SessionLocal()
     try:
         ensure_admin(db)

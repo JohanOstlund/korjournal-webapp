@@ -172,8 +172,9 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 ```
 
 Kontrollera några resor efteråt. Har du MariaDB eller MySQL sedan tidigare skriver steg 4 vilka
-km-kolumner det ändrar; decimaler som varit dolda från 100 000 km syns sedan igen. Den förra versionen av API:t fungerar mot en uppgraderad
-databas, så det går att backa utan att läsa tillbaka säkerhetskopian.
+km-kolumner det ändrar; decimaler som varit dolda från 100 000 km syns sedan igen. Den förra
+versionen av API:t fungerar mot en uppgraderad databas, så det går att backa utan att läsa
+tillbaka säkerhetskopian.
 
 **Undantag: SQLite med bara `docker-compose.yml`.** Databasen ligger då i en volym utan namn, och
 `run` i steg 4 får en egen, tom databas. Ta inte bort containern efter steg 3 (inget `down`), och

@@ -183,7 +183,7 @@ def test_negativ_stracka_avvisas(anvandare, regnr, vag):
 
 # ----- Mätarställningar från 100 000 km (issue #17) -----
 
-def test_start_och_avslut_over_100000_lases_tillbaka_ofortandrade(anvandare, regnr):
+def test_start_och_avslut_over_100000_lases_tillbaka_oforandrade(anvandare, regnr):
     trip = starta(anvandare, regnr, start_odometer_km=123456.7)
 
     r = avsluta(anvandare, trip, end_odometer_km=123468.9)
