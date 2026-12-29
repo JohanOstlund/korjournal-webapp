@@ -62,3 +62,10 @@ Iakttagelser:
 1. Byter föraren sida (t.ex. till Mallar) under väntan och hämtningen sedan faller, sägs ingenting, varken där eller tillbaka på Resor. Inget sparas, resan är pågående.
 2. Medan ett avslut eller en start pågår är även det andra kortets mätarfält spärrat, men dess knapp går att trycka på. Båda resorna sparades rätt i provet.
 3. Tryck igen efter "osäkert" när resan var sparad ger "Trip already finished" (engelska, inte nytt).
+
+## Varv 3 (utvecklare)
+
+- Startfältet töms efter varje lyckat avslut. Ett fel som kommer efter sidbyte visas i en ruta. Nya fall: `tappat_startsvar_bilbyte`, `fel_efter_sidbyte`.
+- Commit 7fdd1b9, `.team/issue-19/prov/kor.sh`: 31 av 31 gröna, 80 s utan bygge. Web-bygget i board.md gick igenom. api är orört.
+- Dokument: CHANGELOG.md (sidbyte), README.md oförändrad.
+
