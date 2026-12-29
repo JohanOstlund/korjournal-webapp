@@ -1,0 +1,89 @@
+# Design issue-21
+
+All kod hör hemma i `api/app/pdf.py`. Datamodell, migreringar, endpoint, webb, `Dockerfile` och `requirements.txt` ändras inte. Mätt med reportlab 4.2.2 och pypdf 7.4.2 (Python 3.13 lokalt; CI och image har 3.12).
+
+## Orsak
+- `LongTable(..., splitByRow=1)` (`pdf.py:150`) delar bara mellan rader. En rad högre än en sida ger `LayoutError`, och därmed 500 för hela året. Alla celler kan utlösa det, men bara syfte och adresser når dit: 190 tecken förare och 32 tecken regnr (kolumnernas längd i `models.py`) ryms.
+- `Helvetica` är ett inbyggt PDF-typsnitt med bara Latin-1-tecken (ungefär). Övriga blir `■`.
+
+## Beslut 1: dela raden bara när den inte ryms på en hel sida
+| Alternativ | Resultat |
+|---|---|
+| A. `splitInRow=1` på `LongTable` | Inga fel, ingen text tappad. Men en **vanlig** kort rad som är först i sin månad kan delas mitt i när månaden börjar längst ned på en sida (återgång från 1.5.0 i CHANGELOG) |
+| **B. Liten underklass av `LongTable` (valt)** | Som A, men en rad som ryms på en sida delas aldrig |
+| C. Längdgräns på fritext | Hjälper inte sparade rader. Gränsen i dag är cirka 1400 tecken. Avvisat |
+| D. Egen uppdelning i fortsättningsrader | Mer kod, ingen vinst för läsaren. Avvisat |
+
+Skiss (`full_height` = `doc.height` minus ramens 12 punkters innermarginal):
+
+```python
+class _TripTable(LongTable):
+    def split(self, availWidth, availHeight):
+        parts = super().split(availWidth, availHeight)
+        if parts or sum(self._rowHeights[:2]) <= full_height:   # rubrik + första raden
+            return parts
+        self.splitInRow = 1
+        try:
+            return super().split(availWidth, availHeight)
+        finally:
+            self.splitInRow = 0
+```
+
+Underklassen skapas om av reportlab med samma konstruktor, så höjden ska vara en konstant eller ett klassattribut, inte ett nytt konstruktorargument. `_rowHeights` är internt i reportlab; versionen är låst och sömmens tester fångar ett byte.
+
+Mätt med B:
+- 120 lägen (0–23 rader före × fem längder) och 240 längder runt sidgränsen: inga fel, ingen text borta, ingen kort rad delad.
+- 10 000 tecken i syfte och båda adresserna samtidigt: 25 sidor, 2,7 s.
+- 10 000 radbrytningar, eller 10 000 blanksteg: en sida (blanktecken slås ihop, som i dag). `"a\n"` × 5000: 7 sidor (mätt med A).
+- 65 000 tecken (ryms i `TEXT`, kan vara sparat före #20): 53 sidor, 16 s (mätt med A). Tiden växer kvadratiskt med en rads längd men linjärt med antalet rader, cirka 0,4 s per resa med 10 000 tecken.
+- 1000 vanliga resor: 60 sidor, cirka 1 s, som i dag.
+
+Känt utseende: tabellrubriken upprepas mitt på sidan ovanför den långa raden, och fortsättningen på nästa sida har tomma celler i övriga kolumner. Accepteras.
+
+## Beslut 2: Liberation Sans, incheckad
+| | Liberation Sans 2.1.5 | DejaVu Sans 2.37 |
+|---|---|---|
+| Bredd | samma som Helvetica: 300 resor gav **samma text och sidindelning** | bredare: annan sidindelning, `Mätarställning start` blir 102 pt i en cell på 77 (i dag 83) |
+| Tecken | hela Latin Extended A/B, vietnamesiska, kyrilliska, hebreiska, nästan all grekiska | dessutom arabiska (utan rätt formning), `✓` och fler symboler |
+| Emoji, kinesiska | nej | nej (några äldre symboler finns, som `☺`) |
+| Storlek normal + fet | 825 kB (424 kB packat) | 1 463 kB |
+| Licens | SIL OFL 1.1 | Bitstream Vera, fri |
+
+Liberation väljs för att vanliga journaler ser ut precis som förut. Vera, som följer med reportlab, saknar `ź`.
+
+**Incheckad fil, inte apt-paket.** CI och `scripts/test-api.sh` kör utanför imagen, så ett paket i `Dockerfile` skulle inte provas där och ge en miljöberoende app. `COPY app ./app` tar med filerna utan ändring.
+
+- `api/app/fonts/`: `LiberationSans-Regular.ttf`, `LiberationSans-Bold.ttf`, `LICENSE` (OFL kräver att den följer med). Oförändrade filer från utgåva 2.1.5 på github.com/liberationfonts/liberation-fonts.
+- sha256: Regular `76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8`, Bold `788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173`.
+- Registreras en gång när modulen laddas, med sökväg från `Path(__file__)`. Saknas filen startar inte API:t, så felet syns direkt (`ci-smoke.sh`). Samtidig export i 8 trådar gav rätt text.
+- `registerFontFamily` behövs, och **alla** `Helvetica` byts: stilar, tabellrubrik och sidnumret i `_page_fn`.
+- En PDF med en resa växer från 3 till 42 kB, 1000 resor från 116 till 155 kB.
+
+## Beslut 3: tecken som typsnittet saknar blir `■`, som i dag
+Utan åtgärd blir de en tom ruta som ger ett NUL-tecken när texten kopieras. `_text()` byter därför tecken som saknas i `face.charToGlyph` mot `■` (blanktecken lämnas). Bytet görs före `escape`. Emoji visas alltså inte; det skulle kräva ett färgtypsnitt som reportlab inte stöder.
+
+## Sömmar
+En befintlig: `GET /exports/journal.pdf`, läst med `api/tests/pdftext.py`, i `api/tests/test_export.py`. Den räcker för allt, även sparade långa rader. Ingen ny söm; `_TripTable` och typsnittet är interna.
+
+`render_journal_pdf(rows)` är ett internt anrop som får användas för svepet över sidlägen, om testaren tycker att det blir för långsamt genom API:t. `pdf_text` lägger blanksteg mellan sidor; jämför med `utan_blanksteg`.
+
+Imagen: bygg och hämta en PDF en gång, eftersom CI inte bygger den.
+
+## Verifiering
+`ci.yml` saknar `paths`, så båda jobben körs alltid. Kommandona i `board.md` stämmer med filen:
+- api, i `api/`: `pip install -r requirements-dev.txt`, `../scripts/ci-smoke.sh`, `python -m pytest`. Lokalt från roten: `PYTHON=<venv>/bin/python scripts/test-api.sh`.
+- web, i `web/`: `npm ci`, `npm run build` med `NEXT_PUBLIC_API_URL=/api`.
+- Utöver CI: `docker build api`. `docker-publish` körs bara på taggar.
+
+## PR #32 (`team/issue-20`)
+- Båda rör: `api/tests/test_export.py` och `CHANGELOG.md` ("Fixed" under Unreleased). Lägg nya tester sist i filen och CHANGELOG-raden sist i avsnittet, inte bredvid #32:s rader. Troligen enkla konflikter.
+- `api/app/main.py` och `README.md` rörs av #32 och ska inte röras här.
+- Beroende: inget. #32 begränsar ny fritext till 10 000 tecken. Utan den finns ingen gräns, och testerna får inte förutsätta någon.
+
+## Backloggen
+- `docs/backlog/` på den här branchen: inget fynd rör `pdf.py`, `test_export.py` eller typsnitt.
+- På #32:s branch, `issue-20.md`: år före 1000 grupperas per dag i PDF:en. **Låt stå**: rättas i `main.py`, som #32 har öppen.
+- Samma fil: olåsta beroenden. **Låt stå**: `reportlab` är redan låst.
+
+## ADR
+Ingen. Typsnitt och radbrytning är billiga att byta och påverkar bara `pdf.py`.
