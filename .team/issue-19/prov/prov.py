@@ -462,6 +462,110 @@ def sparrat_falt(p):
         expect(falt()).to_be_focused()
 
 
+def ha_ko(p):
+    """Håller HA-anropen tills fallet släpper dem. Returnerar släpp(): båda vägarna svarar 502."""
+    ko = []
+    p.page.route("**/api/integrations/home-assistant/*", lambda r: ko.append(r))
+
+    def slapp():
+        for _ in range(2):
+            for _ in range(100):
+                if ko:
+                    break
+                p.page.wait_for_timeout(50)
+            ko.pop(0).fulfill(status=502, json={"detail": HA_500})
+        p.vanta_klart()
+
+    return slapp
+
+
+def tappat_startsvar(p):
+    """Servern sparar men svaret tappas: efter avslutet ligger startvärdet inte kvar till nästa resa."""
+    def tappa(r):
+        r.fetch()
+        r.abort()
+
+    p.page.route("**/api/trips/start", tappa)
+    p.oppna()
+    p.startfalt().press_sequentially("12345,6")
+    p.starta()
+    p.page.unroute("**/api/trips/start")
+    p.regnr("XYZ789")
+    p.regnr("ABC123")
+    p.slutfalt().press_sequentially("12358,1")
+    p.avsluta()
+    expect(p.startfalt()).to_have_value("")
+    ha_avlasning(p.ha, "12360.0")
+    p.starta()
+    nya = [t for t in p.resor() if not t["ended_at"]]
+    krav(len(nya) == 1 and nya[0]["start_odometer_km"] == 12360.0, f"{nya}")
+
+
+def regnr_i_tomt_filter(p):
+    """Samma resa visas när regnr skrivits under väntan: beskedet står på kortet."""
+    slapp = ha_ko(p)
+    p.pagaende()
+    p.oppna(None)
+    p.page.get_by_role("button", name="Avsluta resa").click()
+    p.regnr("ABC123")
+    slapp()
+    text = p.kort().inner_text()
+    krav(HA_500 in text and not p.dialoger, f"{text!r} {p.dialoger}")
+    expect(p.slutfalt()).to_be_focused()
+
+
+def alert_vid_annan_resa(p):
+    """Annan resa eller annat regnr visas när felet kommer: en ruta med det ursprungliga regnumret."""
+    slapp = ha_ko(p)
+    p.pagaende()
+    p.pagaende("DEF456", start=700)
+    for reg, knapp, annan in (("ABC123", "Avsluta resa", "DEF456"), ("XYZ789", "Starta resa", "GHI012")):
+        p.api("PUT", "/settings", {"ha_vehicle_reg": ""})
+        p.oppna(reg)
+        p.dialoger.clear()
+        p.page.get_by_role("button", name=knapp).click()
+        p.regnr(annan)
+        slapp()
+        krav(len(p.dialoger) == 1 and reg in p.dialoger[0] and HA_500 in p.dialoger[0]
+             and "inte sparad" in p.dialoger[0], f"{knapp}: {p.dialoger}")
+        krav(HA_500 not in p.kort().inner_text(), f"{knapp}: {p.kort().inner_text()!r}")
+
+
+def klart_efter_bilbyte(p):
+    """Avslutet blir klart efter bilbyte: listan och kortet gäller den bil som visas."""
+    p.pagaende()
+    p.pagaende("DEF456", start=700)
+    p.oppna("ABC123")
+    ko = []
+    p.page.route("**/api/trips/finish", lambda r: ko.append(r))
+    p.slutfalt().press_sequentially("12358,1")
+    p.page.get_by_role("button", name="Avsluta resa").click()
+    p.page.wait_for_timeout(200)
+    p.regnr("DEF456")
+    ko.pop(0).continue_()
+    p.vanta_klart()
+    p.page.wait_for_load_state("networkidle")
+    p.page.wait_for_timeout(300)
+    text = p.kort().inner_text()
+    krav("Start-odo: 700" in text, f"{text!r}")
+
+
+def serverfel_sparande(p):
+    """500 på sparandet: osäkert om resan sparades."""
+    for knapp, vag, falt, varde in (("Starta resa", "**/api/trips/start", p.startfalt, "12345,6"),
+                                    ("Avsluta resa", "**/api/trips/finish", p.slutfalt, "12358,1")):
+        if knapp == "Avsluta resa":
+            p.pagaende()
+        p.oppna()
+        p.page.route(vag, lambda r: r.fulfill(status=500, body="Internal Server Error"))
+        falt().press_sequentially(varde)
+        p.tryck(knapp)
+        text = p.kort().inner_text()
+        krav("HTTP 500" in text and "osäkert" in text and re.search("ladda om", text, re.I) and not p.dialoger,
+             f"{knapp}: {text!r} {p.dialoger}")
+        p.page.unroute(vag)
+
+
 def langsam_force(p):
     """Riktig force (minst 35 s) genom webbens rewrite. HA:s värde ändras först vid cacheuppdateringen."""
     p.ha.svarar_varde("12345.6")
@@ -488,7 +592,8 @@ def langsam_force(p):
 CHROMIUM = [avslut_ha_fel, start_ha_fel, avslut_andra_vagen, start_andra_vagen, pollens_fel_visas, inte_installt,
             annan_bil, sparat_slutvarde, utvagen_redigera, tva_resor, byte_av_resa, kortet_visar_sparat_varde,
             mall_behaller_startvarde, mellanslag, natfel_sparande, natfel_hamtning, html_504, sidans_felbesked,
-            sent_ha_svar_efter_bilbyte, byte_under_sparandet, sparrat_falt]
+            sent_ha_svar_efter_bilbyte, byte_under_sparandet, sparrat_falt,
+            tappat_startsvar, regnr_i_tomt_filter, alert_vid_annan_resa, klart_efter_bilbyte, serverfel_sparande]
 DELAR = {"chromium": ("chromium", CHROMIUM), "webkit": ("webkit", [avslut_ha_fel, start_ha_fel]),
          "langsam": ("chromium", [langsam_force])}
 
