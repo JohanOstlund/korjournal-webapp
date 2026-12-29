@@ -1,0 +1,79 @@
+# Spec: PDF-exporten tål lång text och visar europeiska tecken (issue #21)
+
+Status: ready-for-agent
+
+## Problem Statement
+
+Föraren som ska lämna underlag till deklarationen får inte ut årets PDF om en enda resa har för lång text: hela exporten svarar 500, redan vid cirka 990 tecken syfte. Namn och orter med till exempel Ł eller ź blir svarta rutor.
+
+## Solution
+
+PDF:en går alltid att hämta och innehåller all sparad text. En resa som inte ryms på en sida fortsätter på nästa. Latinska, grekiska och kyrilliska bokstäver går att läsa. I övrigt ser journalen ut som förut.
+
+## User Stories
+
+1. Som deklarant vill jag kunna hämta årets PDF även om någon resa har mycket lång text, så att jag får ut mitt underlag.
+2. Som deklarant vill jag att all text finns med, så att journalen är fullständig.
+3. Som deklarant vill jag att redan sparade långa resor fungerar utan att jag behöver korta dem.
+4. Som förare vill jag kunna läsa namn och orter som Łódź, Plzeň, Rīga, Θεσσαλονίκη och Київ.
+5. Som mottagare av journalen vill jag att en vanlig resa hålls samlad på en sida och att datum och regnr inte bryts.
+6. Som förare vill jag att en emoji eller ett kinesiskt tecken syns som en ruta och aldrig fäller exporten.
+
+## Acceptanskriterier
+
+Exempelvärden: regnr `ABC123`, datum i 2025.
+
+### Lång text
+- Given en resa med 10 000 tecken i syfte, startadress och slutadress (numrerade ord), when årets PDF hämtas, then 200 inom 30 s och varje ord finns i PDF:en.
+- Given en sådan resa mellan två korta resor, when PDF:en hämtas, then alla tre finns med och månadssumma och totalsumma räknar varje resa en gång.
+- Given ett syfte på 6000 tecken, when årets PDF hämtas, then 200.
+- Given en lång resa som är först i sin månad, eller där månaden börjar långt ned på en sida, when PDF:en hämtas, then 200 och ingen text saknas.
+- Given många resor som var och en ryms på en sida, även en som är först i sin månad längst ned på en sida, when PDF:en hämtas, then ingen av dem är delad mellan två sidor.
+
+### Tecken
+- Given syfte, förare, startadress, slutadress och regnr med latinska (svenska, polska, tjeckiska, baltiska), grekiska och kyrilliska bokstäver, till exempel `Łódź`, `Źródlana`, `Plzeň`, `Šiauliai`, `Rīga`, `Θεσσαλονίκη`, `Київ`, when PDF:en hämtas, then varje tecken ritas med en riktig glyf och går att läsa ur texten.
+- Given samma namn inskrivet med kombinerande accenter (`o` följt av U+0301), then det går att läsa som `ó`.
+- Given ett syfte med en emoji, kinesisk och arabisk text, when PDF:en hämtas, then 200, varje sådant tecken visas som `■` (inte en tom ruta eller NUL vid kopiering) och övrig text är oförändrad.
+
+### Oförändrat
+- Given en vanlig journal, then datum (`2025-03-01`) och regnr på sex tecken (`ABC123`, `MMM99M`) står var för sig hela på en rad.
+- Befintliga exportprov är gröna: å ä ö, summor, nollvärden, svensk tid och fritext ordagrant.
+
+### Leverans
+- Given den byggda API-imagen, when en PDF med `Łódź` hämtas, then 200 och namnet går att läsa. Exporten är inte beroende av typsnitt installerade i systemet.
+- Typsnittets licens följer med i repot och imagen. CHANGELOG har en rad under Unreleased.
+
+## Implementation Decisions
+
+- Ingen längdgräns läggs till eller ändras. Raddelning löser även redan sparad text.
+- Bara en rad som inte ryms på en hel sida (tillsammans med tabellrubriken) delas.
+- Över en sådan rad får tabellrubriken upprepas mitt på sidan, och fortsättningen har tomma celler för datum, regnr och övriga kolumner.
+- All text i PDF:en, även rubriker och sidnummer, får Liberation Sans (normal och fet), incheckad i repot. Den har samma teckenbredder som dagens typsnitt, så sidindelningen ändras inte.
+- Tecken som typsnittet saknar ersätts med `■`.
+- Bara PDF-genereringen ändras: ingen ändring i endpoint, datamodell, webb, CSV eller beroenden för drift.
+
+## Testing Decisions
+
+- En befintlig söm: PDF-exporten över HTTP mot en riktig API-process och MariaDB. Testerna prövar vad PDF:en innehåller, inte hur den byggs.
+- Nya tester läggs i en egen testfil för PDF-exporten, så att de inte krockar med PR #32.
+- Testaren avgör hur glyferna kontrolleras.
+- Testdata skapad via API:t håller sig inom 10 000 tecken per fält och förutsätter ingen gräns i API:t.
+- Provet "vanliga rader delas inte" ska gå rött om alla rader tillåts delas.
+- Imagen byggs och provas en gång för hand, eftersom CI inte bygger den.
+
+## Out of Scope
+
+- Emoji, kinesiska, japanska och koreanska tecken. Arabiska och hebreiska lovas inte (höger-till-vänster stöds inte).
+- Ny kolumnlayout, bättre ordbrytning, CSV.
+- Gränser för fritext (PR #32), ändringar i API:ts indata.
+
+## Antaganden att verifiera
+
+1. Latin, grekiska och kyrilliska räcker. Emoji och övriga skriftsystem får visas som `■`.
+2. Det är godtagbart att en mycket lång resa fortsätter på nästa sida utan datum och regnr, med upprepad tabellrubrik ovanför.
+3. Extrema mängder redan sparad text får ta lång tid: uppmätt 137 s för en resa med 65 000 tecken i tre fält och 39 s för 336 resor med 10 000 tecken. Webben bryter vid 180 s, en nginx-grind framför redan vid 60 s.
+4. Ett typsnitt på cirka 825 kB (SIL OFL 1.1) får checkas in i det publika repot.
+
+## Further Notes
+
+PR #32 behövs inte för denna ändring och denna inte för den. Väntad konflikt är högst CHANGELOG.
