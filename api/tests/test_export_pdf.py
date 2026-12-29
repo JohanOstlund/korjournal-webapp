@@ -1,6 +1,5 @@
 """PDF-exporten med lång text: allt finns med, och bara en rad som inte ryms på en sida delas."""
 import io
-import re
 import time
 from datetime import datetime, timedelta
 
@@ -27,8 +26,8 @@ def sidor(klient, **params):
     r = klient.get("/exports/journal.pdf", params={"year": 2025} | params, timeout=60)
     assert r.status_code == 200, f"{r.status_code} {r.text[:200]}"
     return [
-        re.sub(r"Sida\d+", "", utan_blanksteg(sida.extract_text())).replace(RUBRIK, "")
-        for sida in PdfReader(io.BytesIO(r.content)).pages
+        utan_blanksteg(sida.extract_text()).replace(f"Sida{nr}", "", 1).replace(RUBRIK, "")
+        for nr, sida in enumerate(PdfReader(io.BytesIO(r.content)).pages, start=1)
     ]
 
 
@@ -129,3 +128,19 @@ def test_vanlig_resa_forst_i_sin_manad_langst_ned_delas_inte(anvandare, fore):
     skapa(anvandare, 0, manad=2, purpose=" ".join(ord_))
 
     odelade(sidor(anvandare), [ord_])
+
+
+def test_vanliga_resor_efter_en_lang_resa_delas_inte(anvandare):
+    # Tabellen som delats inne i den långa raden får inte fortsätta dela raderna efter den.
+    lang = numrerade("s", 2100)
+    skapa(anvandare, 0, purpose=" ".join(lang))
+    resor = []
+    for nr in range(1, 41):
+        ord_ = numrerade(f"r{nr:02d}w", 200)
+        resor.append(ord_)
+        skapa(anvandare, nr, purpose=" ".join(ord_))
+
+    texter = sidor(anvandare)
+
+    ingen_text_fel("".join(texter), lang)
+    odelade(texter, resor)
