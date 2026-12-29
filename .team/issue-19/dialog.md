@@ -16,3 +16,17 @@ Beslutsträd (rekommendationer tills arkitekt och testare svarat):
 6. Utanför: HA svarar med ett gammalt värde; API:et oförändrat.
 
 Storlek: 2-3 tickets.
+
+## Paketval (facilitator)
+PO och arkitekt: nej till #20 (API-validering) och #21 (PDF). Testaren föreslog #20 för felvisningens skull. PO och arkitekt äger omfattningen och säger nej; #19 ändrar bara hur webben visar `detail`, inte API:ts svar. Beslut: inget paket. Raden `paket=` borttagen ur registreringen.
+
+## po: beslut runda 2
+
+- a) Ingen knapp och ingen confirm; testarens väg. Redigera kan redan avsluta utan slutvärde, och nästa start fyller i det. Beskedet hänvisar dit. Valt bort: arkitektens knapp (mer tillstånd och risken att gälla fel resa) och min confirm. Arkitektens beslut 3 utgår. Start utan värde går inte i webben.
+- b) Annan bil oförändrat. Utan HA samma väg, med svensk text.
+- c) Proxyns tidsgräns och tömning av fälten ingår. Slutfältet töms även när den visade pågående resan byts, och kortet visar bara sparat startvärde.
+- d) F4 och F5 ja. F6: vid dubbelt fel visas den vanliga avläsningens fel (arkitekten), inte "det sista"; vid start är de olika. Ej tolkbart svar: `HTTP <status>`.
+- e) Övriga sidor i ticket 02. R10 (`12 345`) tas med i 01: ett par rader, och fler kommer att skriva värdet för hand.
+- nginx-grinden (`proxy_read_timeout`) ingår inte: kräver driftsättning med sudo, och felet ger ett gammalt värde, inte en resa utan värde. Förslag vid avslutningen (allvar medel, obekräftat hur ofta force tar över 60 s).
+
+Spec och tickets: `.scratch/issue-19/`.
