@@ -24,6 +24,7 @@ Allvar: medel, från ett förslag: kedjan stannar. #20 och #21 kommer också fr�
 - förberedd: branch och teamyta skapade
 - förfinad: spec och tickets i .scratch/issue-19/ (01, 02)
 - ticket 01: pågår
+- acceptansprov 01: 0be8ceb, `.team/issue-19/prov/kor.sh`, 56 s utan bygge, rött mot nuläget (16 av 21)
 
 ## Miljö
 - Testcontainrar enligt WORKING_AGREEMENT.md, namn `korjournal-issue19-*`. `korjournal-*`-containrar i drift rörs aldrig, inte heller driftens databas.
