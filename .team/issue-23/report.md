@@ -23,7 +23,7 @@ Ett åtgärdsvarv: ett nytt CORS-råd pekade på `PUBLIC_ORIGIN`, som också sty
 Dokument: README.md, CHANGELOG.md.
 
 ## PR #28 (issue 18)
-Ändrar också README och CHANGELOG. Provmergen gav inga konflikter (på 22b92ac, före de sista README-rättningarna).
+Ändrar också README och CHANGELOG. Provmerge av hela branchen: inga konflikter. Raden om HA i felsökningen står kvar i backloggen tills #28 är mergad.
 
 ## Förslag att granska
 Inga. Uppdraget var självt ett lågt förslag, och inget högt hittades.
