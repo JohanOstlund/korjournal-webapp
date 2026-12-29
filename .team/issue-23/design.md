@@ -47,8 +47,8 @@ Svarade `200` mot API:t med API-token, även med citattecken i adressen, **kört
 |---|---|---|
 | `IMPROVEMENTS.md` | Beskriver en gren från oktober 2025. Fel nu: tester och CI "ej gjorda", admin-lösenord "måste sättas", 30 → 24 timmar, alembic via containern, radnummer, `docker-compose exec db` | **Ta bort.** Inget i repot länkar dit (bara teamets egna filer nämner den). Historiken finns i git och CHANGELOG, uppdelningen av `main.py` i #11 |
 | `scripts/populate_trips.sh` | Båda anropen `422`, ändå "Seeded example trips." och slutkod 0, **kört**. Port 8000 | **Ta bort.** Inget pekar på det. Rättat till 8080 skulle det skriva påhittade resor i en riktig journal |
-| `Makefile` | `BASE` har port 8000; `ha-force` saknar kropp (`422`); `seed-admin` kör ett skript som inte finns | Rätta `BASE` och `ha-force`, ta bort `seed-admin`. `migrate` rörs inte |
-| `postman/` | Fel port, fel fält i Create och Finish, `limit`/`offset`, Force utan kropp | PO avgör. Jag föreslår **ta bort**: `/docs` och `/openapi.json` visar alltid rätt |
+| `Makefile` | `BASE` har port 8000; `ha-force` saknar kropp (`422`); `seed-admin` kör ett skript som inte finns | **Orörd** (PO, `dialog.md` runda 2): issuet och README handlar inte om den. Felen blir en rad i backloggen |
+| `postman/` | Fel port, fel fält i Create och Finish, `limit`/`offset`, Force utan kropp | **Ta bort** (PO): `/docs` och `/openapi.json` visar alltid rätt |
 | `scripts/delete_all_trips.sh` | Port 8000, högst 500 resor per körning, säger "Deleted" även när anropen nekas | **Utanför**, rad i backloggen. Byt inte porten: förvalet skulle då radera driftens journal |
 | `api/alembic/README.md` | Säger att alembic körs i containern, där migrationerna inte finns | **Utanför**, hör ihop med `make migrate` |
 
@@ -79,8 +79,7 @@ Inga `paths`-filter i `ci.yml`, så båda jobben gäller. `docker-publish.yml` k
 - **api**, i `api/`: `pip install -r requirements-dev.txt`, `../scripts/ci-smoke.sh`, `python -m pytest` (env enligt `ci.yml`)
 - Lokalt, från roten: `NAMN=korjournal-issue23-test PYTHON=<venv>/bin/python scripts/test-api.sh`, under arbetet med `tests/test_readme.py`
 - **web**, från roten: `docker run --rm --memory 4g --name korjournal-issue23-web -v "$PWD/web:/src:ro" -e NEXT_TELEMETRY_DISABLED=1 -e NEXT_PUBLIC_API_URL=/api node:20-alpine sh -c 'cp -r /src /app && cd /app && npm ci && npm run build'`
-- Makefile: `make -n ha-force export-year YEAR=2025`
-- Kvarvarande hänvisningar: `git grep -n 'IMPROVEMENTS\|populate_trips' -- ':!.team' ':!.scratch' ':!CHANGELOG.md'` ska vara tom
+- Kvarvarande hänvisningar: `git grep -n 'IMPROVEMENTS\|populate_trips\|postman' -- ':!.team' ':!.scratch' ':!CHANGELOG.md'` ska vara tom
 
 ## 6. Storlek
-Ryms i en sprint. **En ticket:** testet rött, README rättad, filerna borttagna, Makefile och CHANGELOG. Delas den hamnar testet och README i olika tickets, och då är ingen av dem klar för sig. Ingen ADR: inget beslut är svårt att ändra.
+Ryms i en sprint. **En ticket:** testet rött, README rättad, filerna borttagna och CHANGELOG. Delas den hamnar testet och README i olika tickets, och då är ingen av dem klar för sig. Ingen ADR: inget beslut är svårt att ändra.
