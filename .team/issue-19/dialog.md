@@ -66,3 +66,8 @@ Granskare varv 2: STOPP, startvärdet töms inte när föraren byter bil under a
 - Inga issues: inget högt fynd, inget medel eller högt som sprinten infört, inget ogjort. Resten i `docs/backlog/issue-19.md`.
 - Kan mergas utan granskning: nej. Testarens risk R11 (HA svarar med gammalt värde) är hög och öppen, start utan mätarställning går inte längre i webben (obekräftat antagande), och inloggningssidans felvisning ändras.
 - Releasenivå: patch. Det är en rättning; att lämna fältet tomt har alltid betytt "hämta från Home Assistant", och för annan bil fylls värdet redan i för hand. Människan kan höja den om någon medvetet sparar utan värde.
+
+## po: allvar för R11 (gammalt värde från HA)
+
+- Medel, inte hög: force följs redan av `<domain>/update`, övrigt kräver att force faller eller att integrationen släpar, och hur ofta det händer är inte mätt. Vid tvekan gäller den lägre nivån. Rad i backloggen, inget issue.
+- Mergebedömningen är fortfarande nej, på de två andra skälen (start utan mätarställning går inte längre, inloggningssidans felvisning ändras). R11 räknas inte längre som hög öppen risk.

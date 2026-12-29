@@ -7,6 +7,7 @@
 
 ## Resor
 
+- `medel` **Svarar Home Assistant med ett gammalt värde sparas resan med 0 km utan varning** (`web/app/page.tsx`, `finishTrip`). Föraren som avslutar i webben innan bilens integration hunnit uppdatera mätaren. API:t ber redan om färskt värde efter force; hur ofta det ändå är gammalt är inte mätt. Åtgärd: säg till när slutvärdet från Home Assistant är lika med startvärdet, och spara först när föraren bekräftat. läst i koden
 - `medel` **nginx-grinden bryter force-hämtningen efter 60 s** (`scripts/deploy-access.sh`, `location ^~ /api/`, saknar `proxy_read_timeout`). Föraren utifrån som avslutar en resa: webben går då över till vanlig avläsning, som kan ge mätarställningen från före resan utan varning. Hur ofta force tar över 60 s är inte mätt. Åtgärd: `proxy_read_timeout 180s` för `/api/` och driftsätt nginx. läst i koden
 - **Vid 502 eller 504 under Redigera sägs bara `HTTP <status>`** (`web/app/page.tsx`, `saveEdit`, `deleteEdit`). Ändringen kan ha gått igenom utan att föraren får veta att det är osäkert. Åtgärd: samma besked vid 5xx som vid uteblivet svar. kört
 - **Medan ett start eller avslut pågår är det andra kortets mätarfält spärrat men knappen går att trycka på** (`web/app/page.tsx`, `starting`, `stopping`). Föraren som byter bil under väntan; resorna sparas rätt. Åtgärd: spärra knappen och fältet på samma villkor. kört
