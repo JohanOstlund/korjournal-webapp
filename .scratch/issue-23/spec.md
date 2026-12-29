@@ -23,7 +23,7 @@ README:s vägar, parametrar och exempel fungerar som de står, med egna värden 
 ## Implementation Decisions
 
 - Skiljer sig text och API rättas texten. Inga nya parametrar eller vägar.
-- README rättas enligt inventeringen i designen: HA-inställningarnas väg, parametrarna för `GET /trips` (och gränsen 500), svaret från `/auth/token`, variabelblocket före första exemplet, obligatorisk JSON-kropp för HA-anropen, `ACCESS_PEOPLE`, `PUBLIC_ORIGIN`/`SERVER_HOST`/`WEB_PORT` i stället för `CORS_ORIGINS`, sessionstidens förval, att SQLite-datan inte överlever `docker compose down`, och att kolumnskriptet bara gäller MariaDB.
+- README rättas enligt inventeringen i designen: HA-inställningarnas väg, parametrarna för `GET /trips` (och gränsen 500), svaret från `/auth/token`, variabelblocket före första exemplet, obligatorisk JSON-kropp för HA-anropen, `ACCESS_PEOPLE`, CORS-rådet (webben behöver ingen CORS, `PUBLIC_ORIGIN` är appens egen adress, en annan webbsidas adress läggs i `CORS_ORIGINS` i compose-filerna, inte i `.env`), sessionstidens förval, att SQLite-datan inte överlever `docker compose down`, och att kolumnskriptet bara gäller MariaDB.
 - Versionslistan överst ersätts av en länk till CHANGELOG. README förblir på svenska och blir ingen fullständig API-referens.
 - HA-exemplet: `!secret` står ensamt som helt värde, `secrets.yaml` har hela URL:er och hela `Bearer <token>`, uppdateringsanropet har kropp `{}`, `Content-Type` och timeout 180 s, resans kropp har API:ts fältnamn och fritext går genom `tojson`.
 - Förbättringsdokumentet, skriptet som skapar exempelresor och Postman-samlingen tas bort.

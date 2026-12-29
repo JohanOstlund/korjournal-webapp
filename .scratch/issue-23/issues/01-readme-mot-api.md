@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately). Kontrollera först om PR #28 är mergad (spec, Implementation Decisions).
 
-**Status:** pågår
+**Status:** klar
 
 Dokument: README.md (vägar, parametrar, exempel, installation, felsökning, testavsnittet) och CHANGELOG.md. IMPROVEMENTS.md, exempelskriptet och Postman-samlingen borttagna. `.claude/commands/` genomsökt: inget behövdes (samma variabelnamn som förut).
 
@@ -53,3 +53,7 @@ Det `api/tests/test_readme.py` inte visar. Kontrollerad på 50b4fd8.
 - Nytt i `test_readme.py`: varje GET-rad med frågeparametrar anropas som den står och ska ge `200`. Röd mot 85f2083 (`/trips?vehicle=&include_active=` gav `422`). Hela sviten: 166 passed, 3 xfailed.
 - Fynd 3 (lågt): raden för `GET /trips` säger att `vehicle` jämförs exakt. Mot MariaDB ger `qqq111` samma träff som `QQQ111`. Förslag: stryk "jämförs exakt mot sparat regnummer" och skriv "är ett regnummer".
 - På 30aaa6e (påståendet om exakt jämförelse av `vehicle` struket): samma `test_readme.py`-kommando gav 13 passed.
+
+## Demo (po, 2026-12-29)
+
+Godkänd på 053f841. Kriterium 1-6 bevisas av `test_readme.py` (sviten 166 passed, 3 xfailed), 7-8 av checklistan, HA-exemplet dessutom i en engångs-HA. `ci-smoke.sh` och webbygget gröna. Den okryssade raden i checklistan gällde CORS-rådet, som är löst (testresultat åtgärdsvarv 1). Dokumentraden stämmer.
