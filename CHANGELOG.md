@@ -77,6 +77,9 @@ All notable changes to this project will be documented in this file.
   som inte är ett tal skrivs aldrig in.
 - **`<`, `>` och `&` i PDF-exporten** tolkades som formatering och kunde ge
   serverfel. Syfte, förare, adresser och regnr skrivs nu ut ordagrant.
+- **PDF-exporten går att hämta även med mycket lång text.** En enda resa med
+  syfte eller adresser som inte rymdes på en sida gav `500` för hela året. Den
+  resan fortsätter nu på nästa sida, och sparade resor behöver inte kortas.
 
 ### Notes
 - En ny export kan skilja sig från en tidigare hämtad för resor nära midnatt.

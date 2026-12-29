@@ -12,6 +12,28 @@ from reportlab.platypus import (
 )
 
 
+TOP_MARGIN = 18 * mm
+BOTTOM_MARGIN = 15 * mm
+
+
+class _TripTable(LongTable):
+    """Månadens resor. En rad delas bara om den inte ryms på en hel sida."""
+
+    # Sidan minus marginalerna och ramens 6 punkters innermarginal uppe och nere.
+    full_height = A4[1] - TOP_MARGIN - BOTTOM_MARGIN - 12
+
+    def split(self, availWidth, availHeight):
+        parts = super().split(availWidth, availHeight)
+        # [:2] är rubriken och första resan. Ryms de på en sida flyttas raden hel.
+        if parts or sum(self._rowHeights[:2]) <= self.full_height:
+            return parts
+        self.splitInRow = 1
+        try:
+            return super().split(availWidth, availHeight)
+        finally:
+            self.splitInRow = 0
+
+
 def _format_bool_tjanst(val):
     if val is True:
         return "Tjänst"
@@ -52,8 +74,8 @@ def render_journal_pdf(rows: List[Dict[str, Any]]) -> bytes:
     doc = SimpleDocTemplate(
         buf,
         pagesize=A4,
-        topMargin=18 * mm,
-        bottomMargin=15 * mm,
+        topMargin=TOP_MARGIN,
+        bottomMargin=BOTTOM_MARGIN,
         leftMargin=15 * mm,
         rightMargin=15 * mm,
         title="Körjournal",
@@ -147,7 +169,7 @@ def render_journal_pdf(rows: List[Dict[str, Any]]) -> bytes:
             data.append(row)
 
         # LongTable för månaden
-        tbl = LongTable(data, colWidths=col_widths, repeatRows=1, splitByRow=1)
+        tbl = _TripTable(data, colWidths=col_widths, repeatRows=1, splitByRow=1)
         tbl.setStyle(TableStyle([
             ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 9),
             ("ALIGN", (0, 0), (-1, 0), "LEFT"),
